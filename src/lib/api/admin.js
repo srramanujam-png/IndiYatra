@@ -1,0 +1,94 @@
+import { supabaseClient } from "./client";
+
+// ─── Admin helpers ───────────────────────────────────────────────────────────
+
+export async function adminGetUsers() {
+  const { data, error } = await supabaseClient.rpc("admin_get_users");
+  if (error) console.error("[adminGetUsers] RPC failed:", JSON.stringify(error));
+  return { data, error };
+}
+
+export async function adminGetBadgeCounts() {
+  const { data, error } = await supabaseClient.rpc("admin_get_badge_counts");
+  if (error) console.error("[adminGetBadgeCounts] RPC failed:", JSON.stringify(error));
+  return { data, error };
+}
+
+export async function adminToggleBadge(badgeId, isActive) {
+  const { data, error } = await supabaseClient
+    .from("badges")
+    .update({ is_active: isActive })
+    .eq("badge_id", badgeId);
+  if (error) console.error("[adminToggleBadge] failed:", JSON.stringify(error));
+  return { data, error };
+}
+
+export async function adminAddTerm(termId, name, type) {
+  const { data, error } = await supabaseClient
+    .from("taxonomy_terms")
+    .insert({ term_id: termId, name, type });
+  if (error) console.error("[adminAddTerm] failed:", JSON.stringify(error));
+  return { data, error };
+}
+
+export async function adminUpdateTerm(termId, name) {
+  const { data, error } = await supabaseClient
+    .from("taxonomy_terms")
+    .update({ name })
+    .eq("term_id", termId);
+  if (error) console.error("[adminUpdateTerm] failed:", JSON.stringify(error));
+  return { data, error };
+}
+
+export async function adminDeleteTerm(termId) {
+  const { data, error } = await supabaseClient
+    .from("taxonomy_terms")
+    .delete()
+    .eq("term_id", termId);
+  if (error) console.error("[adminDeleteTerm] failed:", JSON.stringify(error));
+  return { data, error };
+}
+
+// ─── Badge admin helpers ──────────────────────────────────────────────────────
+
+export async function adminUpdateBadge(badgeId, fields) {
+  const { data, error } = await supabaseClient
+    .from("badges")
+    .update(fields)
+    .eq("badge_id", badgeId);
+  if (error) console.error("[adminUpdateBadge]", error);
+  return { data, error };
+}
+
+export async function adminAddBadge(fields) {
+  const { data, error } = await supabaseClient
+    .from("badges")
+    .insert(fields);
+  if (error) console.error("[adminAddBadge]", error);
+  return { data, error };
+}
+
+export async function adminDeleteBadge(badgeId) {
+  const { data, error } = await supabaseClient
+    .from("badges")
+    .delete()
+    .eq("badge_id", badgeId);
+  if (error) console.error("[adminDeleteBadge]", error);
+  return { data, error };
+}
+
+// ─── Token admin helpers ──────────────────────────────────────────────────────
+
+export async function adminAwardToken(profileId, tokenType, quantity) {
+  const { data, error } = await supabaseClient
+    .from("user_tokens")
+    .insert({
+      profile_id:  profileId,
+      token_type:  tokenType,
+      quantity:    parseInt(quantity, 10),
+      source_type: "manual_admin",
+      source_id:   "admin",
+    });
+  if (error) console.error("[adminAwardToken]", error);
+  return { data, error };
+}
