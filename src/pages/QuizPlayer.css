@@ -1,0 +1,417 @@
+  .qp-wrap { min-height: 100vh; min-height: 100dvh; background: #FAFAF7; display: flex; flex-direction: column; }
+
+  /* ── Top bar ── */
+  .qp-topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.97); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--color-border);
+    padding: 0 1rem; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .qp-back {
+    display: flex; align-items: center; gap: 5px; padding: 6px 0; font-family: inherit; background: none; border: none;
+    cursor: pointer; font-size: 0.875rem; font-weight: 500; color: var(--color-text-body);
+    transition: color 0.2s; flex-shrink: 0;
+  }
+  .qp-back:hover { color: #FF8E00; }
+  /* Title + counter share the middle: the title truncates, the counter and both buttons never do */
+  .qp-title-wrap { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+  .qp-title {
+    font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1rem; font-weight: 500;
+    color: #00509E; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .qp-counter { font-size: 0.8125rem; color: var(--color-text-body); font-weight: 500; flex-shrink: 0; }
+  .qp-finish {
+    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+    background: #00924A; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 12px; cursor: pointer;
+    font-size: 0.875rem; font-weight: 500; font-family: inherit;
+    transition: opacity 0.15s;
+  }
+  .qp-finish:hover { opacity: 0.88; }
+
+  /* ── Quiz timer bar (top-level) ── */
+  .qp-quiz-timer {
+    background: #FFF3E0; padding: 6px 1.5rem;
+    display: flex; align-items: center; gap: 10px; font-size: 0.8125rem; color: #B45309; font-weight: 600;
+  }
+  .qp-quiz-timer-bar { flex: 1; height: 6px; background: #FEE0A0; border-radius: 999px; overflow: hidden; }
+  .qp-quiz-timer-fill { height: 100%; background: #FF8E00; transition: width 0.5s linear; border-radius: 999px; }
+
+  /* ── Body ── */
+  .qp-body { position: relative; flex: 1; max-width: 1120px; width: 100%; margin: 0 auto; padding: 28px 1.5rem 120px; }
+  @media (max-width: 899px) { .qp-body { padding: 12px 12px 24px; } }
+
+  /* ── Question timer (per-question) ── */
+  .qp-q-timer {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+    font-size: 0.8125rem; font-weight: 600; color: #B45309;
+  }
+  .qp-q-timer-bar { flex: 1; height: 8px; background: #FEE0A0; border-radius: 999px; overflow: hidden; }
+  .qp-q-timer-fill { height: 100%; background: #FF8E00; transition: width 0.25s linear; border-radius: 999px; }
+  .qp-q-timer-fill.urgent { background: #DC2626; }
+
+  /* ── Unified two-column panel ── */
+  .qp-main {
+    display: grid; grid-template-columns: 1fr 340px; gap: 0;
+    background: white; border-radius: 14px; border: 1px solid var(--color-border);
+    overflow: hidden; animation: qpFadeIn 0.2s ease both;
+  }
+  @keyframes qpFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+  @media (max-width: 899px) {
+    .qp-main { grid-template-columns: 1fr; }
+    .qp-right-col { border-left: none; border-top: 1px solid var(--color-border); }
+  }
+
+  /* ── Left column (question card — no own border) ── */
+  .qp-card { overflow: hidden; }
+
+  .qp-card-body { padding: 16px 16px 2px; }
+  @media (min-width: 900px) { .qp-card-body { padding: 20px 20px 4px; } }
+
+  .qp-edit-row { display: flex; justify-content: flex-end; margin-bottom: 2px; }
+  .qp-question {
+    font-family: 'Literata', serif; font-size: calc(1.375rem + 1pt); font-weight: 500;
+    color: var(--color-text-main); line-height: 1.35; margin-bottom: 4px;
+  }
+  @media (max-width: 480px) { .qp-question { font-size: calc(1.25rem + 1pt); } }
+
+  /* ── Options ── */
+  .qp-options { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 12px; }
+  @media (min-width: 900px) { .qp-options { gap: 10px; padding: 12px 20px 16px; } }
+  .qp-option {
+    border: 1.5px solid var(--color-border); border-radius: 10px; padding: 10px 14px;
+    cursor: pointer; display: flex; align-items: center; gap: 12px;
+    transition: border-color 0.15s, background 0.15s; background: white;
+    font-family: 'Literata', serif; font-size: calc(1rem + 1pt); font-weight: 400; color: var(--color-text-main); text-align: left;
+  }
+  .qp-option:hover:not(.locked) { border-color: #FF8E00; background: #FFF8EE; }
+  .qp-option:disabled { pointer-events: none; } /* let taps pass through to open the explanation sheet */
+  .qp-option.selected  { border-color: #FF8E00; background: #FFF8EE; }
+  .qp-option.correct   { border-color: #00924A;   background: #EDFBF3; color: #065F3E; animation: qpFlashBgCorrect 0.6s ease; }
+  .qp-option.wrong     { border-color: #DC2626;     background: #FEF2F2; color: #7F1D1D; animation: qpFlashBgWrong 0.6s ease; }
+  .qp-option.locked    { cursor: default; }
+  .qp-option-result-icon { margin-left: auto; font-size: 1.25rem; flex-shrink: 0; }
+  .qp-option.correct .qp-option-result-icon { color: #00924A; animation: qpFlashPopIn 0.5s ease; }
+  .qp-option.wrong   .qp-option-result-icon { color: #DC2626;   animation: qpFlashShake 0.5s ease; }
+  @keyframes qpFlashBgCorrect { 0%, 100% { background: #EDFBF3; } 30% { background: #B9F2D3; } }
+  @keyframes qpFlashBgWrong   { 0%, 100% { background: #FEF2F2; } 30% { background: #FBC8C8; } }
+  @keyframes qpFlashPopIn { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes qpFlashShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+  .qp-option-marker {
+    flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 600; background: var(--color-border-muted); color: var(--color-text-muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .qp-option.correct .qp-option-marker  { background: #00924A; color: white; }
+  .qp-option.wrong   .qp-option-marker  { background: #DC2626;   color: white; }
+  .qp-option.selected:not(.correct):not(.wrong) .qp-option-marker { background: #FF8E00; color: white; }
+
+  /* ── Right column (image — shares panel border) ── */
+  .qp-right-col {
+    border-left: 1px solid var(--color-border);
+    display: flex; flex-direction: column;
+  }
+  .qp-right-col-img {
+    flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+    background: white; min-height: 200px;
+  }
+  @media (max-width: 899px) { .qp-right-col-img { min-height: 0; } .qp-right-col-img img { max-height: min(300px, 30vh); } .qp-right-col-empty { display: none !important; } }
+  .qp-right-col-img img { width: 100%; max-height: 480px; object-fit: contain; display: block; }
+  .qp-right-col-empty {
+    flex: 1; width: 100%; min-height: 200px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: #F9F9F7; color: var(--color-text-muted); font-size: 0.8125rem; gap: 8px;
+  }
+  /* ── Explanation panel — flash on reveal ── */
+  @keyframes qpExplainFlash {
+    0%   { background: #FEF3C7; box-shadow: 0 0 0 3px #FF8E0050; }
+    55%  { background: #FEF3C7; box-shadow: 0 0 0 3px #FF8E0020; }
+    100% { background: #F5F1EB; box-shadow: none; }
+  }
+  .qp-explain-section {
+    margin: 16px 20px 20px; background: #F5F1EB; border-radius: 14px; padding: 16px;
+    animation: qpExplainFlash 1.4s ease both;
+    scroll-margin-top: 80px;
+  }
+  .qp-explain-label {
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--color-text-main); margin-bottom: 12px;
+  }
+  .qp-explain-text { font-size: 0.9375rem; color: var(--color-text-main); line-height: 1.65; margin-bottom: 12px; }
+  .qp-explain-source { font-size: 0.8125rem; color: var(--color-text-muted); font-style: italic; margin-top: 10px; }
+
+  /* ── Shared reveal blocks (used in explain panel + review) ── */
+  .qp-reveal-block { margin-bottom: 10px; }
+  .qp-reveal-block-label { font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .qp-reveal-block-value { font-size: 0.875rem; color: var(--color-text-main); margin-top: 2px; line-height: 1.6; }
+
+  /* ── Explanation sheet — mobile slide-up, matches snippet reveal sheet ── */
+  @keyframes qpSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .qp-sheet-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 140;
+    background: transparent; /* full-screen tap-catcher: tapping anywhere outside the sheet closes it */
+  }
+  .qp-sheet {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 145;
+    background: var(--color-sheet-tint); border-radius: 20px 20px 0 0;
+    border-top: 2px solid var(--color-browse); box-shadow: 0 -10px 28px rgba(16,24,40,0.22);
+    max-height: 78vh; max-height: 78dvh; min-height: 60vh; min-height: 60dvh;
+    display: flex; flex-direction: column;
+    animation: qpSlideUp 0.3s cubic-bezier(0.25,0.46,0.45,0.94) both;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .qp-sheet-grab { position: relative; flex-shrink: 0; touch-action: none; }
+  .qp-sheet-handle {
+    width: 44px; height: 5px; background: var(--color-browse); border-radius: 3px;
+    margin: 12px auto 0; flex-shrink: 0;
+  }
+  .qp-sheet-close {
+    position: absolute; top: 10px; right: 10px; width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff; border: none; border-radius: 999px;
+    color: var(--color-text-body); font-size: 1.25rem; cursor: pointer;
+  }
+  .qp-sheet-close:hover { color: var(--color-text-body); background: var(--color-border-muted); }
+  .qp-sheet-header {
+    padding: 14px 56px 14px 20px; flex-shrink: 0;
+    border-bottom: 1px solid var(--color-border);
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Oswald', 'Arial Narrow', sans-serif;
+    font-size: 1.25rem; font-weight: 500; line-height: 1.3;
+  }
+  .qp-sheet-header.correct { color: #00924A; }
+  .qp-sheet-header.wrong   { color: #DC2626; }
+  .qp-sheet-body {
+    flex: 1; overflow-y: auto; padding: 16px 20px calc(32px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+  .qp-sheet-finish {
+    display: block; width: 100%; margin-top: 16px; padding: 13px;
+    border-radius: 999px; border: none; background: #00924A; color: white;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  @media (min-width: 900px) {
+    .qp-sheet-overlay, .qp-sheet { display: none !important; }
+  }
+
+  /* ── Floating action bar shown while the explanation sheet is open ── */
+  .qp-float-social {
+    position: fixed; left: 10px; right: 10px; top: 64px; z-index: 150;
+    background: var(--color-panel-tint); border: 1px solid var(--color-browse);
+    border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+    opacity: 0; pointer-events: none; transform: translateY(-6px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .qp-float-social .qp-social-btn { color: var(--color-teal-ink); }
+  .qp-float-social .qp-social-btn.active { color: #FF8E00; }
+  .qp-float-social.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .qp-float-social .qp-social { border-top: none; margin-top: 0; padding: 4px 12px; }
+  @media (min-width: 900px) {
+    .qp-float-social { display: none !important; }
+  }
+  @media (max-width: 899px) {
+    .qp-explain-section { display: none; }
+  }
+
+  /* ── Last-question Finish button (phones; desktop uses the bottom bar) ── */
+  .qp-last-cta { padding: 0 16px 14px; }
+  .qp-inline-finish {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px; border: none; border-radius: 999px; background: #00924A; color: #fff;
+    font-size: 0.9375rem; font-weight: 500; font-family: inherit; cursor: pointer;
+  }
+  @media (min-width: 900px) { .qp-last-cta { display: none; } }
+  /* ── Unanswered indicator ── */
+  .qp-unanswered-badge {
+    margin-bottom: 16px; padding: 10px 14px; border-radius: 8px;
+    background: #FFF3E0; border: 1px solid #FED7AA;
+    font-size: 0.8125rem; color: #92400E; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Confirmation overlay ── */
+  .qp-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .qp-confirm-card {
+    background: white; border-radius: 16px; padding: 28px 24px; max-width: 380px; width: 100%;
+    text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .qp-confirm-icon { font-size: 2rem; margin-bottom: 8px; color: #00924A; }
+  .qp-confirm-title { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.5rem; font-weight: 500; color: var(--color-text-main); margin-bottom: 8px; }
+  .qp-confirm-body  { font-size: 0.9375rem; color: var(--color-text-body); margin-bottom: 24px; line-height: 1.6; }
+  .qp-confirm-btns  { display: flex; flex-direction: column; gap: 10px; }
+  .qp-confirm-btn   { border-radius: 999px; padding: 12px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; border: 2px solid transparent; }
+  .qp-confirm-btn.primary { background: #00509E; color: white; border-color: #00509E; }
+  .qp-confirm-btn.cancel  { background: white; color: var(--color-text-body); border-color: var(--color-border); }
+
+  /* ── Score screen ── */
+  .qp-score-wrap { width: 100%; min-width: 0; max-width: 680px; margin: 0 auto; padding: 32px 1rem 120px; }
+  .qp-score-card {
+    background: white; border-radius: 16px; border: 1px solid var(--color-border);
+    padding: 32px 24px; text-align: center; margin-bottom: 24px;
+    overflow-wrap: anywhere;
+  }
+  .qp-score-emoji { font-size: 2.25rem; margin-bottom: 8px; }
+  .qp-score-title { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.75rem; font-weight: 500; color: var(--color-text-main); margin-bottom: 4px; }
+  .qp-score-subtitle { font-size: 0.9375rem; color: var(--color-text-body); margin-bottom: 20px; }
+  .qp-score-numbers {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; margin-bottom: 16px;
+  }
+  .qp-score-stat { text-align: center; }
+  .qp-score-stat-num { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 2rem; font-weight: 500; line-height: 1; }
+  .qp-score-stat-lbl { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); margin-top: 2px; }
+  .qp-score-stat-num.correct  { color: #00924A; }
+  .qp-score-stat-num.wrong    { color: #DC2626; }
+  .qp-score-stat-num.skipped  { color: #D97706; }
+
+  .qp-pass-badge {
+    display: inline-block; border-radius: 999px; padding: 5px 20px; font-size: 0.875rem; font-weight: 600;
+    letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 16px;
+  }
+  .qp-pass-badge.pass { background: #EDFBF3; color: #065F3E; border: 1.5px solid #00924A; }
+  .qp-pass-badge.fail { background: #FEF2F2; color: #7F1D1D; border: 1.5px solid #DC2626; }
+
+  .qp-score-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .qp-score-btn {
+    border-radius: 999px; padding: 13px; font-size: 1rem; font-weight: 600;
+    cursor: pointer; border: 2px solid transparent;
+  }
+  .qp-score-btn.primary  { background: #FF8E00; color: white; border-color: #FF8E00; }
+  .qp-score-btn.secondary { background: white; color: #00509E; border-color: #00509E; }
+  .qp-score-btn.ghost    { background: white; color: var(--color-text-body); border-color: var(--color-border); }
+
+  /* ── Answer review ── */
+  .qp-review-title {
+    font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.25rem; font-weight: 500;
+    color: var(--color-text-main); margin-bottom: 16px; padding: 0 4px;
+  }
+  .qp-review-item {
+    background: white; border-radius: 12px; border: 1px solid var(--color-border);
+    margin-bottom: 14px; overflow: hidden;
+  }
+  .qp-review-header {
+    padding: 14px 16px 10px; border-bottom: 1px solid var(--color-border-muted);
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .qp-review-icon { font-size: 1.125rem; flex-shrink: 0; margin-top: 2px; }
+  .qp-review-q    { font-size: 0.9375rem; font-weight: 600; color: var(--color-text-main); line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+  .qp-review-answers { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .qp-review-ans-row  { font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .qp-review-ans-label { font-weight: 600; color: var(--color-text-muted); }
+  .qp-review-ans-val.correct { color: #00924A; font-weight: 600; }
+  .qp-review-ans-val.wrong   { color: #DC2626;   font-weight: 600; }
+  .qp-review-ans-val.skipped { color: #D97706;  font-weight: 600; }
+  .qp-review-explanation {
+    padding: 10px 16px 14px; border-top: 1px solid var(--color-border-muted);
+    font-size: 0.875rem; color: var(--color-text-body); line-height: 1.7; overflow-wrap: anywhere;
+  }
+
+  .qp-loading { display: flex; align-items: center; justify-content: center; min-height: 60vh; font-size: 1rem; color: var(--color-text-muted); }
+  .qp-error   { max-width: 480px; margin: 80px auto; text-align: center; color: #DC2626; font-size: 0.9375rem; padding: 1rem; }
+
+  /* ── Social strip (explain panel footer + score screen) ── */
+  .qp-social {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0 2px; border-top: 1px solid var(--color-border); margin-top: 10px; gap: 6px;
+  }
+  .qp-social-left  { display: flex; align-items: center; gap: 2px; }
+  .qp-social-right { display: flex; align-items: center; gap: 2px; }
+  .qp-social-btn {
+    display: flex; align-items: center; gap: 4px;
+    background: none; border: none; padding: 8px; min-height: 40px; border-radius: 999px;
+    font-size: 0.9375rem; color: var(--color-text-body);
+    transition: color 0.2s, background 0.15s, transform 0.12s;
+    font-family: 'Inter', system-ui, sans-serif; font-weight: 500; cursor: pointer;
+  }
+  .qp-social-btn:active { transform: scale(0.86); }
+  .qp-social-btn:hover:not(:disabled)  { color: #FF8E00; }
+  .qp-social-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .qp-social-btn.active   { color: #FF8E00; background: #FF8E0018; }
+  .qp-social-btn.copied   { color: #00924A; }
+  .qp-social-icon { font-size: 1.25rem; line-height: 1; display: flex; align-items: center; }
+  .qp-social-icon svg { width: 1em; height: 1em; max-width: none; flex: none; display: block; }
+  @media (min-width: 900px) {
+    .qp-social-icon { font-size: 1.375rem; }
+  }
+
+  /* ── Edit button (admin/creator only) ── */
+  .qp-edit-btn {
+    display: flex; align-items: center; gap: 5px; background: none; border: none;
+    cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--color-text-muted);
+    padding: 4px 6px; border-radius: 6px; transition: color 0.15s, background 0.15s;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .qp-edit-btn:hover { color: #00509E; background: var(--color-border-muted); }
+
+  /* ── Edit slide-in panel ── */
+  .qp-edit-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 300;
+    animation: qpFadeIn 0.18s ease both;
+  }
+  .qp-edit-panel {
+    position: fixed; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(580px, 100vw);
+    background: #fff; z-index: 301; display: flex; flex-direction: column;
+    box-shadow: -4px 0 32px rgba(0,0,0,0.14);
+    animation: qpSlideIn 0.22s ease both;
+  }
+  @keyframes qpSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  .qp-edit-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--color-border); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .qp-edit-header-title { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.125rem; font-weight: 500; color: var(--color-text-main); }
+  .qp-edit-header-sub   { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 1px; }
+  .qp-edit-close {
+    background: none; border: none; cursor: pointer; font-size: 1.125rem;
+    color: var(--color-text-muted); padding: 4px 8px; border-radius: 6px;
+  }
+  .qp-edit-close:hover { color: var(--color-text-main); background: var(--color-border-muted); }
+  .qp-edit-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+  .qp-edit-section-label {
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+    color: #FF8E00; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border-muted);
+  }
+  .qp-edit-field { margin-bottom: 14px; }
+  .qp-edit-field label {
+    display: block; font-size: 0.8125rem; font-weight: 600; color: #374151;
+    text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .qp-edit-field textarea, .qp-edit-field input {
+    width: 100%; box-sizing: border-box;
+    border: 1.5px solid var(--color-border); border-radius: 8px; padding: 8px 11px;
+    font-size: 0.9375rem; font-family: 'Nunito Sans', system-ui, sans-serif;
+    background: white; resize: vertical; outline: none; transition: border-color 0.15s;
+    color: var(--color-text-main);
+  }
+  .qp-edit-field textarea:focus, .qp-edit-field input:focus { border-color: #00509E; }
+  .qp-edit-divider { border: none; border-top: 1px solid var(--color-border); margin: 18px 0 16px; }
+  .qp-edit-footer {
+    padding: 12px 20px; border-top: 1px solid var(--color-border); flex-shrink: 0;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .qp-edit-msg { font-size: 0.875rem; flex: 1; }
+  .qp-edit-msg.ok  { color: var(--color-secondary); }
+  .qp-edit-msg.err { color: #DC2626; }
+  .qp-edit-save-btn {
+    padding: 9px 24px; border-radius: 10px; border: none;
+    background: #00509E; color: white; cursor: pointer;
+    font-size: 0.9375rem; font-weight: 600; font-family: 'Inter', system-ui, sans-serif;
+    transition: opacity 0.15s;
+  }
+  .qp-edit-save-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .qp-edit-save-btn:not(:disabled):hover { opacity: 0.88; }
+  .qp-edit-cancel-btn {
+    padding: 9px 18px; border-radius: 10px; border: 1.5px solid var(--color-border);
+    background: white; color: var(--color-text-body); cursor: pointer;
+    font-size: 0.9375rem; font-weight: 600; font-family: 'Inter', system-ui, sans-serif;
+  }
+  .qp-edit-cancel-btn:hover { background: var(--color-border-muted); }

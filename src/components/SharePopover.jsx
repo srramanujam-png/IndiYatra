@@ -1,49 +1,12 @@
 import { useState, useEffect } from "react";
 import { track } from "../lib/track";
+import styles from "./SharePopover.css?raw";
 
 // Shared share sheet for the Snippet and Quiz players.
 //   text : full message. If it does not already contain `url`, the url is appended.
 //   url  : deep link to the shared item (falls back to the site root at call site).
 // Channels: native phone share sheet (when the browser has one), WhatsApp, X, copy.
 
-const styles = `
-  .sp-overlay {
-    position: fixed; inset: 0; z-index: 260;
-    background: rgba(0,0,0,0.35); backdrop-filter: blur(2px);
-    display: flex; align-items: flex-end; justify-content: center;
-    animation: fadeIn 0.15s ease;
-  }
-  .sp-sheet {
-    background: white; border-radius: 16px 16px 0 0; width: 100%; max-width: 680px;
-    padding: 20px 24px calc(32px + env(safe-area-inset-bottom, 0px));
-    animation: spSlideUp 0.25s cubic-bezier(0.25,0.46,0.45,0.94) both;
-    box-shadow: 0 -4px 24px rgba(0,0,0,0.10);
-  }
-  @keyframes spSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  .sp-handle { width: 40px; height: 4px; background: var(--color-border); border-radius: 2px; margin: 0 auto 16px; }
-  .sp-title { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.125rem; font-weight: 500; color: var(--color-text-main); margin-bottom: 6px; }
-  .sp-sub { font-size: 0.875rem; color: var(--color-text-body); margin-bottom: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Nunito Sans', system-ui, sans-serif; }
-  .sp-btns { display: flex; flex-direction: column; gap: 10px; }
-  .sp-btn {
-    display: flex; align-items: center; gap: 12px; width: 100%;
-    padding: 13px 18px; border-radius: 12px; border: 1px solid; background: white; cursor: pointer;
-    font-family: 'Inter', system-ui, sans-serif; font-size: 0.9375rem; font-weight: 500;
-    transition: opacity 0.15s; text-decoration: none; min-height: 48px;
-  }
-  .sp-btn:hover { opacity: 0.82; }
-  .sp-native { border-color: var(--color-accent); color: var(--color-accent); }
-  .sp-wa   { border-color: #25D366; color: #25D366; }
-  .sp-tw   { border-color: var(--color-text-main); color: var(--color-text-main); }
-  .sp-copy { border-color: var(--color-primary); color: var(--color-primary); }
-  .sp-copy.copied { border-color: var(--color-secondary); color: var(--color-secondary); }
-  .sp-copy.failed { border-color: #DC2626; color: #DC2626; }
-  .sp-cancel {
-    margin-top: 8px; padding: 12px; border-radius: 12px; border: none; width: 100%; min-height: 44px;
-    background: var(--color-border-muted); color: var(--color-text-body); cursor: pointer;
-    font-family: 'Inter', system-ui, sans-serif; font-size: 0.9375rem; font-weight: 500;
-  }
-  .sp-cancel:hover { background: var(--color-border); }
-`;
 
 async function copyText(text) {
   try {

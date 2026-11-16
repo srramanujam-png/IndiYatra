@@ -1,107 +1,12 @@
 import { useState, useEffect } from "react";
 import { getQuizzesForLessons } from "../lib/auth";
-import { supabase, SAFFRON, HERITAGE, GREEN, logoUrl, LEVEL_LABELS } from "../lib/supabase";
+import { supabase, SAFFRON, logoUrl, LEVEL_LABELS } from "../lib/supabase";
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
 import { SkeletonLessonList } from "../components/Skeletons";
 import { useEntityPreview } from "../components/EntityPreview";
+import styles from "./LessonsPage.css?raw";
 
-const styles = `
-  .module-banner { max-width: 860px; margin: 0 auto 24px; padding: 0 1.5rem; }
-  .module-banner-inner {
-    border-radius: 14px; padding: 14px 20px;
-    background: rgba(255,142,0,0.05);
-    border: 1px solid rgba(255,142,0,0.15); display: flex; align-items: center; gap: 16px;
-  }
-  .module-banner-accent  { width: 5px; height: 40px; border-radius: 3px; background: ${HERITAGE}; flex-shrink: 0; }
-  .module-banner-body    { flex: 1; min-width: 0; }
-  .module-banner-number  { font-size: 0.6875rem; color: var(--color-text-muted); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px; }
-  .module-banner-title   { font-family: 'Alumni Sans', sans-serif; font-size: 1.1875rem; font-weight: 700; color: ${HERITAGE}; }
-  .module-banner-count   {
-    flex-shrink: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em;
-    padding: 3px 10px; border-radius: 999px; background: ${HERITAGE}12; color: ${HERITAGE};
-  }
-
-  .lessons-content { max-width: 860px; margin: 0 auto; padding: 0 1.5rem 80px; }
-  .lesson-row {
-    display: flex; align-items: center; gap: 16px;
-    background: white; border-radius: 14px; border: 1px solid rgba(0,0,0,0.07);
-    padding: 16px 20px; margin-bottom: 12px; cursor: pointer;
-    transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
-    animation: fadeUp 0.35s ease both; box-shadow: 0 2px 10px rgba(255,142,0,0.05);
-  }
-  .lesson-row:hover { transform: translateX(4px); box-shadow: 0 6px 24px rgba(255,142,0,0.12); border-color: ${SAFFRON}66; }
-  .lesson-row.completed { border-color: ${GREEN}44; background: rgba(0,146,74,0.04); border-left: 3px solid ${GREEN}; }
-  .lesson-row.completed:hover { border-color: ${GREEN}88; transform: translateX(4px); }
-  .lesson-num {
-    flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-family: 'Alumni Sans', sans-serif; font-size: 1.0625rem; font-weight: 800;
-    color: white; background: ${SAFFRON};
-  }
-  .lesson-num.done { background: ${GREEN}; }
-  .lesson-divider { width: 1px; height: 36px; background: rgba(0,0,0,0.10); flex-shrink: 0; }
-  .lesson-thumb {
-    width: 52px; height: 52px; border-radius: 10px; overflow: hidden;
-    background: var(--color-border); flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .lesson-thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .lesson-info { flex: 1; min-width: 0; }
-  .lesson-title { font-family: 'Alumni Sans', sans-serif; font-size: 1.1875rem; font-weight: 700; color: var(--color-text-main); margin-bottom: 3px; line-height: 1.2; }
-  .lesson-meta  { font-size: 0.75rem; color: var(--color-text-muted); }
-  .lesson-cta {
-    flex-shrink: 0; border: 1.5px solid ${SAFFRON}; color: ${SAFFRON}; border-radius: 999px;
-    padding: 6px 16px; font-family: 'Alumni Sans', sans-serif; font-size: 0.8125rem;
-    font-weight: 700; cursor: pointer; background: transparent;
-    transition: background 0.2s, color 0.2s; white-space: nowrap;
-  }
-  .lesson-cta:hover { background: ${SAFFRON}; color: white; }
-  .lesson-cta.done { border-color: ${GREEN}; color: ${GREEN}; }
-  .lesson-cta.done:hover { background: ${GREEN}; color: white; }
-  .lesson-row.locked {
-    opacity: 0.4; cursor: not-allowed;
-  }
-  .lesson-row.locked:hover {
-    transform: none !important; box-shadow: none !important;
-  }
-  .lesson-cta-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .lesson-cta-quiz {
-    flex-shrink: 0; border: 1.5px solid var(--color-primary); color: var(--color-primary); border-radius: 999px;
-    padding: 6px 14px; font-family: 'Alumni Sans', sans-serif; font-size: 0.8125rem;
-    font-weight: 700; cursor: pointer; background: transparent;
-    transition: background 0.2s, color 0.2s; white-space: nowrap;
-  }
-  .lesson-cta-quiz:hover { background: var(--color-primary); color: white; }
-  .lesson-cta-quiz:disabled { opacity: 0.3; cursor: not-allowed; border-color: var(--color-text-muted); color: var(--color-text-muted); }
-  @media (max-width: 480px) {
-    .lesson-cta-quiz { padding: 5px 10px; font-size: 0.75rem; }
-    .lesson-cta-group { gap: 4px; }
-  }
-  .lesson-lock { flex-shrink: 0; font-size: 0.9rem; color: var(--color-text-muted); }
-  .bm-btn, .like-btn {
-    flex-shrink: 0; background: none; border: none; cursor: pointer;
-    font-size: 1.125rem; line-height: 1; padding: 4px 6px; border-radius: 8px;
-    color: var(--color-text-muted); transition: color 0.15s, transform 0.15s;
-  }
-  .bm-btn:hover { color: var(--color-accent); transform: scale(1.15); }
-  .bm-btn.saved { color: var(--color-accent); }
-  .like-btn:hover { color: #D85A30; transform: scale(1.15); }
-  .like-btn.liked { color: #D85A30; }
-  .lesson-row-right { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .lesson-row-actions { display: flex; gap: 2px; }
-
-  @media (max-width: 768px) {
-    .lessons-content { padding: 0 1rem 60px; }
-    .module-banner   { padding: 0 1rem; margin-bottom: 18px; }
-    .lesson-row { padding: 14px; gap: 12px; }
-  }
-  @media (max-width: 480px) {
-    .lesson-divider { display: none; }
-    .lesson-title { font-size: 1rem; }
-    .lesson-cta { padding: 5px 12px; font-size: 0.75rem; }
-  }
-`;
 
 export default function LessonsPage({ course, theme, module, levelId, completedLessons = new Set(), onLessonClick, onQuizClick, onBack, onBackToCourse, onBackToModules, onLessonsLoaded, bookmarks = new Set(), onToggleBookmark, likes = new Set(), onToggleLike }) {
   const [lessons, setLessons] = useState([]);

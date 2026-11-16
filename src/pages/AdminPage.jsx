@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import * as XLSX from "xlsx";
-import { supabase, SAFFRON, HERITAGE, GREEN } from "../lib/supabase";
+import { supabase, SAFFRON, GREEN } from "../lib/supabase";
 import {
   supabaseClient,
   adminGetUsers, adminGetBadgeCounts, 
@@ -16,6 +16,7 @@ import {
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
 import MapAdminTab from "../components/map/MapAdminTab";
+import styles from "./AdminPage.css?raw";
 
 const TABS = ["Overview", "Users", "Team", "Comments", "Tokens", "Content", "Taxonomy", "Badges", "Map", "Featured", "Order", "Import"];
 
@@ -29,113 +30,6 @@ const EDITORIAL_ROLE_OPTIONS = [
 ];
 const CONTENT_SUBS = ["Levels", "Courses", "Themes", "Modules", "Lessons", "Snippets"];
 
-const styles = `
-  .admin-tabs {
-    max-width: 1100px; margin: 0 auto; padding: 20px 1.25rem 0;
-    display: flex; gap: 4px; border-bottom: 2px solid rgba(0,0,0,0.07); flex-wrap: wrap;
-  }
-  .admin-tab-btn {
-    padding: 10px 20px; font-family: 'Alumni Sans', sans-serif;
-    font-size: 1rem; font-weight: 700; border: none; background: none;
-    cursor: pointer; color: var(--color-text-muted); border-bottom: 3px solid transparent;
-    margin-bottom: -2px; transition: color 0.15s, border-color 0.15s;
-    letter-spacing: 0.02em; white-space: nowrap;
-  }
-  .admin-tab-btn:hover { color: ${SAFFRON}; }
-  .admin-tab-btn.active { color: ${SAFFRON}; border-bottom-color: ${SAFFRON}; }
-  .admin-sub-tabs {
-    display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 20px;
-    border-bottom: 1.5px solid rgba(0,0,0,0.07); padding-bottom: 0;
-  }
-  .admin-sub-btn {
-    padding: 7px 16px; font-size: 0.875rem; font-weight: 700;
-    border: none; background: none; cursor: pointer; color: #aaa;
-    border-bottom: 2.5px solid transparent; margin-bottom: -1.5px;
-    transition: color 0.15s, border-color 0.15s; font-family: 'Alumni Sans', sans-serif;
-    letter-spacing: 0.02em;
-  }
-  .admin-sub-btn:hover { color: ${HERITAGE}; }
-  .admin-sub-btn.active { color: ${HERITAGE}; border-bottom-color: ${HERITAGE}; }
-  .admin-stat-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 16px; margin-bottom: 24px;
-  }
-  .admin-stat-card {
-    background: white; border-radius: 14px; border: 1px solid rgba(0,0,0,0.07);
-    padding: 18px 20px; box-shadow: none;
-  }
-  .admin-stat-val { font-family: 'Alumni Sans', sans-serif; font-size: 2rem; font-weight: 800; color: ${HERITAGE}; line-height: 1; }
-  .admin-stat-lbl { font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 4px; font-weight: 600; }
-  .admin-table-wrap { overflow-x: auto; }
-  .admin-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-  .admin-table th {
-    text-align: left; padding: 10px 14px; font-size: 0.75rem; font-weight: 700;
-    color: #aaa; text-transform: uppercase; letter-spacing: 0.06em;
-    border-bottom: 1.5px solid rgba(0,0,0,0.07); white-space: nowrap;
-  }
-  .admin-table td { padding: 11px 14px; border-bottom: 1px solid #f5efe4; vertical-align: middle; color: var(--color-text-main); }
-  .admin-table tr:last-child td { border-bottom: none; }
-  .admin-table tr:hover td { background: #FAFAF7; }
-  .role-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-  .role-pill.admin { background: ${SAFFRON}22; color: #b86000; border: 1px solid ${SAFFRON}44; }
-  .role-pill.learner { background: #f0f0f0; color: var(--color-text-muted); border: 1px solid #e0e0e0; }
-  .admin-search { padding: 8px 14px; border-radius: 10px; border: 1.5px solid #e0d4bc; font-size: 0.9375rem; width: 280px; outline: none; font-family: 'Source Sans 3', sans-serif; color: var(--color-text-main); transition: border-color 0.15s; }
-  .admin-search:focus { border-color: ${SAFFRON}; }
-  .icon-btn { background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: 6px; font-size: 0.875rem; transition: background 0.15s; color: #aaa; line-height: 1; }
-  .icon-btn:hover { background: #f5f0e8; color: #555; }
-  .icon-btn.danger:hover { background: #fff0f0; color: #c00; }
-  .crud-form-row { background: #FAFAF7; border-bottom: 1px solid rgba(0,0,0,0.07); }
-  .crud-form-row td { padding: 12px 14px; }
-  .crud-input { padding: 7px 10px; border-radius: 8px; border: 1.5px solid #e0d4bc; font-size: 0.875rem; font-family: 'Source Sans 3', sans-serif; color: var(--color-text-main); outline: none; transition: border-color 0.15s; width: 100%; box-sizing: border-box; }
-  .crud-input:focus { border-color: ${SAFFRON}; }
-  .crud-select { padding: 7px 10px; border-radius: 8px; border: 1.5px solid #e0d4bc; font-size: 0.875rem; background: white; color: var(--color-text-main); outline: none; transition: border-color 0.15s; }
-  .crud-select:focus { border-color: ${SAFFRON}; }
-  .crud-textarea { padding: 7px 10px; border-radius: 8px; border: 1.5px solid #e0d4bc; font-size: 0.875rem; font-family: 'Source Sans 3', sans-serif; color: var(--color-text-main); outline: none; transition: border-color 0.15s; width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; }
-  .crud-textarea:focus { border-color: ${SAFFRON}; }
-  .crud-msg { padding: 8px 14px; border-radius: 8px; font-size: 0.875rem; margin-bottom: 12px; }
-  .crud-msg.ok  { background: #f0fdf4; color: ${GREEN}; }
-  .crud-msg.err { background: #fff0f0; color: #c00; }
-  .tax-type-label { font-size: 0.75rem; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.07em; margin: 20px 0 10px; }
-  .tax-term-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.07); background: white; margin-bottom: 8px; }
-  .tax-term-id  { font-size: 0.6875rem; color: #bbb; font-weight: 600; min-width: 72px; }
-  .tax-term-name { flex: 1; font-size: 0.9375rem; font-weight: 600; color: var(--color-text-main); }
-  .tax-term-count { font-size: 0.75rem; color: #aaa; min-width: 80px; text-align: right; }
-  .tax-edit-input { flex: 1; padding: 5px 10px; border-radius: 8px; border: 1.5px solid ${SAFFRON}; font-size: 0.9375rem; font-family: 'Source Sans 3', sans-serif; outline: none; color: var(--color-text-main); }
-  .tax-add-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 16px; background: #FAFAF7; border-radius: 12px; border: 1.5px dashed rgba(0,0,0,0.10); margin-top: 20px; }
-  .tax-add-input { padding: 8px 12px; border-radius: 8px; border: 1.5px solid #e0d4bc; font-size: 0.875rem; font-family: 'Source Sans 3', sans-serif; outline: none; color: var(--color-text-main); transition: border-color 0.15s; }
-  .tax-add-input:focus { border-color: ${SAFFRON}; }
-  .tax-type-select { padding: 8px 12px; border-radius: 8px; border: 1.5px solid #e0d4bc; font-size: 0.875rem; background: white; color: var(--color-text-main); outline: none; cursor: pointer; }
-  .badge-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-  .badge-admin-card { background: white; border-radius: 14px; border: 1px solid rgba(0,0,0,0.07); padding: 16px; transition: box-shadow 0.15s;  }
-  .badge-admin-card.inactive { opacity: 0.5; }
-  .badge-cat-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
-  .badge-cat-pill.progression { background: ${HERITAGE}18; color: ${HERITAGE}; }
-  .badge-cat-pill.volume { background: ${GREEN}18; color: ${GREEN}; }
-  .badge-cat-pill.streak { background: white; color: #b86000; }
-  .badge-cat-pill.daily { background: rgba(0,80,158,0.08); color: var(--color-primary); }
-  .badge-icon-big { font-size: 1.75rem; line-height: 1; margin-bottom: 6px; display: block; }
-  .badge-admin-name { font-family: 'Alumni Sans', sans-serif; font-size: 1rem; font-weight: 700; color: var(--color-text-main); margin-bottom: 2px; }
-  .badge-admin-criteria { font-size: 0.75rem; color: var(--color-text-muted); margin-bottom: 10px; line-height: 1.4; }
-  .badge-admin-earned { font-size: 0.6875rem; color: #aaa; margin-bottom: 10px; }
-  .badge-toggle-wrap { display: flex; align-items: center; gap: 8px; }
-  .toggle-switch { position: relative; width: 36px; height: 20px; cursor: pointer; }
-  .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-  .toggle-track { position: absolute; inset: 0; border-radius: 999px; background: #ddd; transition: background 0.2s; }
-  .toggle-switch input:checked + .toggle-track { background: ${GREEN}; }
-  .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: white; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
-  .toggle-switch input:checked ~ .toggle-thumb { transform: translateX(16px); }
-  .toggle-label { font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
-  .token-icon { font-size: 1rem; }
-  .admin-denied { text-align: center; padding: 80px 24px; }
-  .admin-denied h2 { font-family: 'Alumni Sans', sans-serif; font-size: 1.5rem; color: #c00; margin-bottom: 8px; }
-  .admin-denied p { font-size: 0.9375rem; color: var(--color-text-muted); }
-  @media (max-width: 600px) {
-    .admin-tabs { padding: 16px 1rem 0; }
-    .admin-tab-btn { padding: 8px 12px; font-size: 0.875rem; }
-    .badge-admin-grid { grid-template-columns: 1fr 1fr; }
-    .admin-search { width: 100%; }
-  }
-`;
 
 export default function AdminPage({
   isAdmin, 

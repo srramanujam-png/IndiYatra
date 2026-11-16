@@ -1,0 +1,97 @@
+  .bmp-hero {
+    text-align: center; padding: 40px 1.5rem 28px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .bmp-hero h1 {
+    font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 2rem; font-weight: 700;
+    color: var(--color-text-main); margin-bottom: 6px;
+  }
+  .bmp-hero p { color: var(--color-text-body); font-size: 0.9375rem; font-family: 'Nunito Sans', system-ui, sans-serif; }
+
+  .bmp-filters {
+    max-width: 1100px; margin: 0 auto; padding: 20px 1.5rem 0;
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+  }
+  .bmp-filter-label { font-size: 0.8125rem; font-weight: 600; color: var(--color-text-body); font-family: 'Inter', system-ui, sans-serif; }
+  .bmp-filter-select {
+    padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--color-border);
+    background: white; font-size: 0.8125rem; font-weight: 600; color: var(--color-text-main);
+    cursor: pointer; outline: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23aaa'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+    padding-right: 28px; font-family: 'Inter', system-ui, sans-serif;
+  }
+  .bmp-filter-select:focus { border-color: #FF8E00; }
+  .bmp-clear  { font-size: 0.8125rem; color: #FF8E00; cursor: pointer; font-weight: 600; margin-left: 4px; font-family: 'Inter', system-ui, sans-serif; }
+  .bmp-clear:hover { text-decoration: underline; }
+  .bmp-count  { font-size: 0.8125rem; color: var(--color-text-body); margin-left: auto; font-family: 'Inter', system-ui, sans-serif; }
+
+  .bmp-list {
+    max-width: 1100px; margin: 0 auto; padding: 24px 1.5rem 80px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .bmp-card {
+    padding: 0; gap: 0; overflow: hidden; animation: fadeUp 0.35s ease both;
+  }
+
+  .bmp-card-bar  { width: 5px; flex-shrink: 0; align-self: stretch; }
+  .bmp-card-icon { font-size: 1.375rem; padding: 0 14px; flex-shrink: 0; }
+  .bmp-card-body { flex: 1; min-width: 0; padding: 14px 0; }
+  .bmp-card-name {
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 1.0625rem; font-weight: 700;
+    color: var(--color-text-main); line-height: 1.2; margin-bottom: 4px;
+  }
+  .bmp-card-breadcrumb { font-size: 0.75rem; color: var(--color-text-body); line-height: 1.5; font-family: 'Inter', system-ui, sans-serif; }
+  .bmp-card-breadcrumb span { color: #00509E; font-weight: 600; }
+  .bmp-card-meta { font-size: 0.6875rem; color: var(--color-text-body); margin-top: 4px; font-family: 'Inter', system-ui, sans-serif; }
+
+  .bmp-card-right { display: flex; align-items: center; gap: 8px; padding: 0 16px; flex-shrink: 0; }
+  .bmp-type-badge {
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.05em;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .bmp-remove-btn {
+    background: none; border: none; cursor: pointer; font-size: 1rem;
+    color: var(--color-text-body); padding: 8px; border-radius: 8px;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1; min-width: 36px; min-height: 36px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bmp-remove-btn:hover { color: #e05252; background: #e0525210; }
+
+  .bmp-empty {
+    text-align: center; padding: 80px 24px; color: var(--color-text-body);
+    max-width: 400px; margin: 0 auto;
+  }
+  .bmp-empty .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+  .bmp-empty h3 { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.25rem; color: var(--color-text-body); margin-bottom: 8px; }
+  .bmp-empty p  { font-size: 0.9375rem; line-height: 1.6; font-family: 'Nunito Sans', system-ui, sans-serif; }
+
+  .bmp-signin {
+    text-align: center; padding: 80px 24px;
+  }
+  .bmp-signin .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+  .bmp-signin h3 { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.25rem; color: #00509E; margin-bottom: 8px; }
+  .bmp-signin p  { font-size: 0.9375rem; color: var(--color-text-body); margin-bottom: 24px; font-family: 'Nunito Sans', system-ui, sans-serif; }
+  .bmp-signin-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 12px 28px; border-radius: 12px; min-height: 44px;
+    background: #FF8E00; color: white; font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.9375rem; font-weight: 500; cursor: pointer; border: none;
+    letter-spacing: 0.01em; transition: opacity 0.2s;
+    box-shadow: 0px 1px 0.5px 0.05px rgba(29, 41, 61, 0.02);
+  }
+  .bmp-signin-btn:hover { opacity: 0.9; }
+
+  @media (max-width: 768px) {
+    .bmp-list { padding: 16px 1rem 80px; }
+    .bmp-filters { padding: 16px 1rem 0; }
+  }
+  @media (max-width: 600px) {
+    .bmp-card-name { font-size: 1rem; }
+    .bmp-type-badge { display: none; }
+    .bmp-signin-btn { width: 100%; }
+    .bmp-card-icon { display: none; }
+  }

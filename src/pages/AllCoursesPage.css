@@ -1,0 +1,198 @@
+  /* Page gutter — same left/right margin scale as the shared .page-wrap
+     used elsewhere in the app (src/styles/global.js), so Courses lines up
+     with every other page instead of running its own numbers. */
+  .ac-page-wrap { max-width: 1200px; margin: 0 auto; padding: 0 1.25rem; }
+  @media (max-width: 768px) { .ac-page-wrap { padding: 0 1rem; } }
+  @media (max-width: 480px) { .ac-page-wrap { padding: 0 0.875rem; } }
+
+  .ac-headline { padding: 14px 0 10px; }
+  .ac-headline-title {
+    font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.375rem; font-weight: 700;
+    color: #00509E;
+  }
+  .ac-headline-path {
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 0.8125rem; color: var(--color-text-body);
+    margin-top: 2px;
+  }
+  .ac-crumb { cursor: pointer; }
+  .ac-crumb:hover { color: var(--color-browse); text-decoration: underline; }
+  .ac-crumb-current { color: var(--color-text-body); cursor: default; }
+  .ac-crumb-sep { color: var(--color-text-muted); padding: 0 2px; }
+
+  .ac-body {
+    display: flex;
+    height: calc(100dvh - 64px - 66px);
+    min-height: 420px;
+    border: 1px solid #C2E4E2; border-radius: 14px; overflow: hidden;
+  }
+
+  /* ── Sidebar: Course → Level (tabs) → Theme ── */
+  .ac-sidebar {
+    width: 132px; flex-shrink: 0; min-height: 0; overflow-y: auto;
+    overscroll-behavior: contain; background: #fff;
+    border-right: 1px solid #C2E4E2;
+  }
+  .ac-course-row {
+    padding: 12px 10px; cursor: pointer; user-select: none;
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-weight: 700; font-size: 0.8125rem;
+    color: var(--color-text-main);
+    word-wrap: break-word; overflow-wrap: break-word;
+  }
+  .ac-course-row.open {
+    background: #EDF6F6; color: var(--color-browse);
+  }
+  .ac-level-tabs {
+    display: flex; justify-content: center; gap: 6px;
+    padding: 8px 4px; border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .ac-level-tab {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none; line-height: 1; text-align: center;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: rgba(0,0,0,0.05); color: var(--color-text-body); border: 1.5px solid transparent;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .ac-level-tab-label { font-size: 0.34375rem; font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; }
+  .ac-level-tab-num   { font-size: 0.6875rem; font-weight: 800; margin-top: 1px; }
+  .ac-level-tab.active { background: var(--color-browse); color: #fff; border-color: var(--color-browse); }
+  .ac-theme-row {
+    padding: 8px 10px 8px 18px; cursor: pointer; user-select: none;
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 0.75rem; color: var(--color-text-body);
+    word-wrap: break-word; overflow-wrap: break-word;
+  }
+  .ac-theme-row.active {
+    background: #EDF6F6; color: var(--color-browse); font-weight: 700;
+  }
+  .ac-sidebar-empty { padding: 20px 12px; font-size: 0.75rem; color: var(--color-text-muted); }
+
+  /* ── Main pane: single merged Module → Lesson feed ── */
+  .ac-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .ac-feed-pane {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px;
+    scrollbar-width: none; -ms-overflow-style: none; /* Firefox / old Edge */
+  }
+  .ac-feed-pane::-webkit-scrollbar { display: none; } /* Chrome / Safari */
+  .ac-empty {
+    display: flex; align-items: center; justify-content: center; height: 100%;
+    color: var(--color-text-muted); font-size: 0.8125rem; text-align: center; padding: 20px;
+    font-family: 'Nunito Sans', system-ui, sans-serif;
+  }
+
+  .unified-module-block {
+    padding: 10px; border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+    border: 1px solid rgba(0,0,0,0.06); background-color: #fff;
+  }
+  .unified-module-block.module-target {
+    border-radius: 12px; border: 2px solid #FF8E00; box-shadow: 0 0 0 3px #FF8E0022;
+  }
+  .ac-module-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .ac-module-name {
+    flex: 1; min-width: 0;
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-weight: 700; font-size: 0.9375rem;
+    color: var(--color-text-main); line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ac-module-subrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .ac-module-meta {
+    font-family: 'Inter', system-ui, sans-serif; font-size: 0.6875rem; color: var(--color-text-main);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ac-module-social { flex-shrink: 0; display: flex; gap: 8px; }
+
+  .bm-btn, .like-btn {
+    flex-shrink: 0; background: none; border: none; cursor: pointer;
+    font-size: 1.125rem; line-height: 1; padding: 4px; border-radius: 8px;
+    color: var(--color-text-muted); transition: color 0.15s, transform 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bm-btn:hover { color: var(--color-text-main); transform: scale(1.15); }
+  .bm-btn.saved { color: var(--color-text-main); }
+  .like-btn:hover { color: var(--color-text-main); transform: scale(1.15); }
+  .like-btn.liked { color: var(--color-text-main); }
+
+  .ac-lesson-card {
+    background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 12px;
+    padding: 8px; margin-bottom: 6px; animation: acFadeUp 0.25s ease both;
+  }
+  .ac-lesson-card:last-child { margin-bottom: 0; }
+  .ac-lesson-card.resume-target { border: 2px solid #FF8E00; box-shadow: 0 0 0 3px #FF8E0022; }
+  @keyframes acFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .ac-lesson-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  /* Lesson number / done-tick — plain text, no circle/background, so it
+     reads as a simple status marker next to the lesson name rather than
+     a thumbnail-shaped icon. */
+  .ac-lesson-num {
+    flex-shrink: 0; min-width: 18px; text-align: center;
+    font-family: 'Inter', system-ui, sans-serif; font-size: 0.8125rem; font-weight: 700;
+    color: var(--color-text-main);
+  }
+  .ac-lesson-num.done { color: #00924A; font-size: 1rem; font-weight: 800; }
+  .ac-lesson-title {
+    flex: 1; min-width: 0;
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-weight: 700; font-size: 0.9375rem;
+    color: var(--color-text-main); line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ac-continue-tag {
+    flex-shrink: 0; background: #FF8E00; color: #fff; font-size: 0.625rem; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; margin-left: 6px;
+  }
+  /* Resume-point play button — same glyph/colour as the header's "Resume
+     Yatra" action, so the two read as the same affordance. */
+  .ac-continue-play {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%; margin-left: 6px;
+    background: none; border: none; cursor: pointer; color: #FF8E00;
+    transition: background 0.12s;
+  }
+  .ac-continue-play:hover { background: var(--color-border-muted); }
+  .ac-lesson-actions { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+  .ac-lesson-social { display: flex; gap: 0; margin-right: auto; flex-shrink: 0; }
+  .ac-btn-read {
+    flex-shrink: 0;
+    background: #FF8E00; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 12px; font-family: 'Inter', system-ui, sans-serif; font-size: 0.75rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .ac-btn-read:hover { opacity: 0.88; }
+  .ac-btn-quiz {
+    flex-shrink: 0;
+    background: #00509E; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 12px; font-family: 'Inter', system-ui, sans-serif; font-size: 0.75rem;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .ac-btn-quiz:hover { opacity: 0.88; }
+  .ac-btn-quiz:disabled { background: var(--color-border); color: var(--color-text-muted); cursor: not-allowed; }
+
+  @media (min-width: 640px) {
+    .ac-sidebar { width: 200px; }
+    .ac-body { border-radius: 16px; }
+    .ac-feed-pane { padding: 16px; }
+    .unified-module-block { padding: 16px; }
+    .ac-lesson-card { padding: 12px 14px; }
+  }
+  @media (min-width: 900px) {
+    .ac-sidebar { width: 250px; }
+  }
+  @media (max-width: 768px) {
+    .ac-body { height: calc(100dvh - 64px - 66px - 64px); }
+  }
+  /* Narrow phones — the sidebar's fixed 132px eats a big share of the
+     screen, so give the Read/Quiz pills a little more room to breathe. */
+  @media (max-width: 400px) {
+    .ac-sidebar { width: 112px; }
+    .ac-btn-read, .ac-btn-quiz { padding: 5px 10px; font-size: 0.6875rem; }
+  }
+
+  /* ── Desktop: sidebar + 2-column module feed (more compact use of the
+     extra width instead of one long single-column list) ── */
+  @media (min-width: 1024px) {
+    .ac-feed-pane {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start; gap: 14px 18px;
+    }
+    .ac-empty { grid-column: 1 / -1; }
+    .unified-module-block { margin-bottom: 0; }
+  }
