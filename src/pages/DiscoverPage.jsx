@@ -235,10 +235,8 @@ const styles = `
 `;
 
 export default function DiscoverPage({
-  settings, onBack, onOpenSettings, onHome, onDashboard, onResume,
-  onDiscover, onForYou, onAllCourses, onNavigate, onPlaySnippet,
-  isAdmin, onAdmin, userEditorialRole, onEditor,
-  activePage, onSaveSettings, languages = [],
+  settings, 
+  onNavigate, onPlaySnippet,
 }) {
   const [terms, setTerms]               = useState([]);
   const [selectedTerm, setSelectedTerm] = useState(null);
@@ -248,7 +246,6 @@ export default function DiscoverPage({
   const [panelOpen, setPanelOpen]       = useState(false);
   const { openPreview } = useEntityPreview();
 
-  const navOnHome = onHome || onBack;
 
   // ── Load taxonomy terms ───────────────────────────────────────────────────
   useEffect(() => {
@@ -516,26 +513,7 @@ export default function DiscoverPage({
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={navOnHome}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[
-          { label: "Home",        onClick: navOnHome               },
-          { label: "Courses", onClick: onAllCourses            },
-          { label: "For You",     onClick: onForYou                },
-          { label: "Dashboard",   onClick: onDashboard             },
-          { label: "Discover",    onClick: onDiscover || (() => {}) },
-        ]}
-      />
+      <PageHeader />
 
       <div className="discover-hero">
         <h1>&#x1F9ED; Discover</h1>

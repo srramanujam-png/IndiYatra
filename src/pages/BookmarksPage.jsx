@@ -126,11 +126,8 @@ const styles = `
 `;
 
 export default function BookmarksPage({
-  settings, onBack, onOpenSettings, onDashboard, onDiscover, onForYou, onAllCourses, onResume,
   onToggleBookmark,
   onNavigate,
-  isAdmin, onAdmin, userEditorialRole, onEditor,
-  activePage, onSaveSettings, languages = [],
 }) {
   const { user, onSignIn } = useAuthContext();
   const [items,   setItems]   = useState([]);
@@ -211,26 +208,7 @@ export default function BookmarksPage({
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[
-          { label: "Home",        onClick: onBack         },
-          { label: "Courses", onClick: onAllCourses   },
-          { label: "For You",     onClick: onForYou       },
-          { label: "Dashboard",   onClick: onDashboard    },
-          { label: "Discover",    onClick: onDiscover     },
-        ]}
-      />
+      <PageHeader />
 
       <div className="bmp-hero">
         <h1><span style={{verticalAlign:"middle",marginRight:8,display:"inline-flex"}}>{BM_ICON(26)}</span>My Bookmarks</h1>

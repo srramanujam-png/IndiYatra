@@ -1580,11 +1580,9 @@ function VerifierView({ showToast }) {
 
 // ── Main EditorPage ───────────────────────────────────────────────────────────
 export default function EditorPage({
-  settings, onOpenSettings, onSaveSettings, onHome, onDashboard, onDiscover, onForYou, onAllCourses,
-  onAdmin, isAdmin, onResume, 
-  userEditorialRole, onEditor,
+  isAdmin, 
+  userEditorialRole, 
   languages = [],
-  activePage,
 }) {
   const [toast, setToast] = useState("");
   const toastRef = { current: null };
@@ -1616,32 +1614,12 @@ export default function EditorPage({
   const activeView = availableViews.includes(view) ? view : role;
   const viewLabels = { supervisor: "Supervise", verifier: "Verify", editor: "My Tasks" };
 
-  const navLinks = [
-    { label: "Home",        onClick: onHome         },
-    { label: "Courses", onClick: onAllCourses   },
-    { label: "For You",     onClick: onForYou       },
-    { label: "Dashboard",   onClick: onDashboard    },
-    { label: "Discover",    onClick: onDiscover     },
-  ];
 
   return (
     <>
       <style>{globalStyles}</style>
       <style>{EDITOR_STYLES}</style>
-      <PageHeader
-        navLinks={navLinks}
-        onHome={onHome}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-      />
+      <PageHeader />
 
       <div className="editor-page">
         <div className="ep-hero">

@@ -685,7 +685,7 @@ function GaugeChart({ pct, label, sub, color }) {
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function DashboardPage({ settings, onBack, onOpenSettings, onResume, languages = [], onSaveSettings, onLikes, onDiscover, onForYou, onAllCourses, isAdmin, onAdmin, userEditorialRole, onEditor, activePage }) {
+export default function DashboardPage({ onBack, onResume, onLikes, activePage }) {
   const auth    = useAuthContext();
   const user    = auth?.user;
   const profile = auth?.profile;
@@ -1275,26 +1275,7 @@ export default function DashboardPage({ settings, onBack, onOpenSettings, onResu
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[
-          { label: "Home",        onClick: onBack         },
-          { label: "Courses", onClick: onAllCourses   },
-          { label: "For You",     onClick: onForYou       },
-          { label: "Dashboard",   onClick: () => {}       },
-          { label: "Discover",    onClick: onDiscover     },
-        ]}
-      />
+      <PageHeader />
 
       <div className="breadcrumb">
         <a onClick={onBack}>Home</a>

@@ -104,17 +104,10 @@ export default function SettingsPage({
   settings,
   onSaveSettings,
   onHome,
-  onDashboard,
-  onDiscover, onForYou, onAllCourses,
-  onOpenSettings,
-  onResume,
   languages,
   refreshProfile,
   user,
   profile,
-  isAdmin, userEditorialRole, onEditor,
-  onAdmin,
-  activePage,
 }) {
   /* ── Local state ──────────────────────────────────────────────── */
   const [displayName,        setDisplayName]        = useState("");
@@ -204,32 +197,12 @@ export default function SettingsPage({
   const activeSize = settings?.fontSize || "medium";
   const activeLang = settings?.languageId;
 
-  const navLinks = [
-    { label: "Home",        onClick: onHome         },
-    { label: "Courses", onClick: onAllCourses   },
-    { label: "For You",     onClick: onForYou       },
-    { label: "Dashboard",   onClick: onDashboard    },
-    { label: "Discover",    onClick: onDiscover     },
-  ];
 
   return (
     <>
       <style>{globalStyles + styles}</style>
 
-      <PageHeader
-        onHome={onHome}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={navLinks}
-      />
+      <PageHeader />
 
       {/* Breadcrumb */}
       <div className="breadcrumb">

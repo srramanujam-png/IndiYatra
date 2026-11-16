@@ -653,20 +653,7 @@ function BasedOnInterestPanel({ userId, onOpenLesson, bookmarks = new Set(), onT
 
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function ForYouPage({
-  settings,
-  onOpenSettings,
-  onSaveSettings,
-  languages = [],
   onBack,
-  onDashboard,
-  onForYou,
-  onAllCourses,
-  onDiscover,
-  isAdmin,
-  onAdmin,
-  userEditorialRole,
-  onEditor,
-  activePage,
   onResume,
   onPlaySnippet,       // (snippetIds, startIndex, sourceTag?) → void — sourceTag: "mylikes" | "mostliked"
   onNavigate,          // (bookmarkItem, fromSection?) → void — fromSection only matters for
@@ -1048,33 +1035,13 @@ export default function ForYouPage({
       ))
     : 0;
 
-  const navLinks = [
-    { label: "Home",        onClick: onBack                  },
-    { label: "Courses", onClick: onAllCourses            },
-    { label: "For You",     onClick: onForYou  || (() => {}) },
-    { label: "Dashboard",   onClick: onDashboard             },
-    { label: "Discover",    onClick: onDiscover              },
-  ];
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <>
       <style>{globalStyles + styles}</style>
 
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={navLinks}
-      />
+      <PageHeader />
 
       <div className="breadcrumb">
         <a onClick={onBack}>Home</a>

@@ -187,10 +187,8 @@ const BENEFITS = [
 ];
 
 export default function HomePage({
-  settings, onCourseClick, onOpenSettings, onDashboard,
-  onDiscover, onForYou, onAllCourses, onResume,
-  isAdmin, onAdmin, userEditorialRole, onEditor,
-  activePage, onSaveSettings, languages = [],
+  onCourseClick, 
+  onDiscover, 
   bookmarks = new Set(), onToggleBookmark,
 }) {
   const { onSignIn, user } = useContext(AuthContext);
@@ -223,26 +221,7 @@ export default function HomePage({
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={() => {}}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[
-          { label: "Home",        onClick: () => {}       },
-          { label: "Courses", onClick: onAllCourses   },
-          { label: "For You",     onClick: onForYou       },
-          { label: "Dashboard",   onClick: onDashboard    },
-          { label: "Discover",    onClick: onDiscover     },
-        ]}
-      />
+      <PageHeader />
 
       {isGuest && <section className="hp-hero">
         <div className="hp-hero-inner">

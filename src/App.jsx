@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, getQuizForLesson } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
+import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
 import ProfileModal  from "./components/ProfileModal";
 import { supabase, LEVEL_LABELS } from "./lib/supabase";
@@ -899,16 +900,11 @@ export default function App() {
     user,
     profile,
     settings,
-    onOpenSettings: () => goForward("settings"),
     onHome:       () => goBack("home"),
-    onForYou:     () => { setForYouInitialSection("resume"); goForward("for-you"); },
-    onAllCourses: () => { setAllCoursesSeed(null); goForward("all-courses"); },
     onDashboard: () => goForward("dashboard"),
     onLikes:     () => goForward("likes"),
     onBookmarks: () => goForward("bookmarks"),
     onDiscover:  () => goForward("discover"),
-    onAdmin:     () => goForward("admin"),
-    onEditor:    () => goForward("editor"),
     isAdmin,
     isCreator,
     userEditorialRole,
@@ -921,6 +917,22 @@ export default function App() {
     onSaveSettings: handleSaveSettings,
     languages,
     lessonProgress,
+  };
+
+  // Everything PageHeader needs, provided once instead of being passed through every page.
+  const navContextValue = {
+    onHome:       () => { if (page !== "home") goBack("home"); },
+    onAllCourses: () => { setAllCoursesSeed(null); goForward("all-courses"); },
+    onForYou:     () => { setForYouInitialSection("resume"); goForward("for-you"); },
+    onDashboard:  () => { if (page !== "dashboard") goForward("dashboard"); },
+    onDiscover:   () => goForward("discover"),
+    onResume:     handleResume,
+    onAdmin:      () => goForward("admin"),
+    onEditor:     () => goForward("editor"),
+    onOpenSettings: () => goForward("settings"),
+    isAdmin, userEditorialRole,
+    activePage: page,
+    settings, onSaveSettings: handleSaveSettings, languages,
   };
 
   // Label for the Lesson-complete screen's primary "Back to ___" button when
@@ -1061,7 +1073,6 @@ export default function App() {
             {...commonProps}
             course={selectedCourse}
             completedLessons={completedLessons}
-            lessonProgress={lessonProgress}
             onLessonSelect={(lesson, mod, thm, levelId) => {
               setSelectedLesson(lesson);
               setSelectedModule(mod);
@@ -1106,7 +1117,6 @@ export default function App() {
           <AllCoursesPage
             {...commonProps}
             completedLessons={completedLessons}
-            lessonProgress={lessonProgress}
             courseTreeSeed={allCoursesSeed}
             onLessonSelect={(lesson, mod, thm, levelId, course) => {
               setSelectedCourse(course);
@@ -1194,7 +1204,6 @@ export default function App() {
             onBack={() => goBack("home")}
             initialSection={forYouInitialSection}
             completedLessons={completedLessons}
-            lessonProgress={lessonProgress}
             onLessonSelect={(lesson, mod, thm, levelId, course) => {
               setSelectedCourse(course);
               setSelectedModule(mod);
@@ -1251,10 +1260,7 @@ export default function App() {
             {...commonProps}
             course={selectedCourse}
             completedLessons={completedLessons}
-            onResume={handleResume}
             onBack={() => goBack("home")}
-            languages={languages}
-            onSaveSettings={handleSaveSettings}
           />
         );
       case "settings":
@@ -1262,11 +1268,7 @@ export default function App() {
           <SettingsPage
             {...commonProps}
             onBack={() => goBack("home")}
-            languages={languages}
-            onSaveSettings={handleSaveSettings}
             refreshProfile={refreshProfile}
-            user={user}
-            profile={profile}
           />
         );
       case "discover":
@@ -1299,7 +1301,6 @@ export default function App() {
           <Suspense fallback={<div style={{padding:"2rem",textAlign:"center",color:"var(--color-text-muted)"}}>Loading…</div>}>
             <AdminPage
               {...commonProps}
-              isAdmin={isAdmin}
               onBack={() => goBack("home")}
             />
           </Suspense>
@@ -1309,8 +1310,6 @@ export default function App() {
           <Suspense fallback={<div style={{padding:"2rem",textAlign:"center",color:"var(--color-text-muted)"}}>Loading…</div>}>
             <EditorPage
               {...commonProps}
-              userEditorialRole={userEditorialRole}
-              languages={languages}
               onBack={() => goBack("home")}
             />
           </Suspense>
@@ -1338,6 +1337,7 @@ export default function App() {
 
   return (
     <AuthContext.Provider value={authContextValue}>
+      <NavContext.Provider value={navContextValue}>
       <EntityPreviewProvider>
         <style>{transitionStyles}</style>
         <div key={page} className={`page-enter-${navDirection}`} style={{ display: "block", width: "100%" }}>
@@ -1404,6 +1404,7 @@ export default function App() {
           </div>
         )}
       </EntityPreviewProvider>
+      </NavContext.Provider>
     </AuthContext.Provider>
   );
 }

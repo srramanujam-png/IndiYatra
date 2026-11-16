@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { logoUrl } from "../lib/supabase";
 import { useAuthContext } from "../contexts/AuthContext";
+import { useNavContext } from "../contexts/NavContext";
 import { APP_NAME } from "../config/appStrings";
 
 const HERITAGE = "var(--color-primary)";
@@ -397,12 +398,25 @@ function ProfileDropdown({ onClose, auth, settings, onSaveSettings, languages, o
 }
 
 /* ── Component ───────────────────────────────────────────────── */
-export default function PageHeader({
-  onHome, onOpenSettings, navLinks = [], onResume,
-  isAdmin, onAdmin, userEditorialRole, onEditor,
-  activePage = "",
-  settings, onSaveSettings, languages = [],
-}) {
+export default function PageHeader(props) {
+  // Values come from NavContext (set once in App.jsx); a prop, when given, wins.
+  const nav = useNavContext() || {};
+  const merged = { ...nav };
+  for (const k in props) if (props[k] !== undefined) merged[k] = props[k];
+  const {
+    onHome, onOpenSettings, onResume,
+    onAllCourses, onForYou, onDashboard, onDiscover,
+    isAdmin, onAdmin, userEditorialRole, onEditor,
+    activePage = "",
+    settings, onSaveSettings, languages = [],
+  } = merged;
+  const navLinks = merged.navLinks || [
+    { label: "Home",      onClick: onHome },
+    { label: "Courses",   onClick: onAllCourses },
+    { label: "For You",   onClick: onForYou },
+    { label: "Dashboard", onClick: onDashboard },
+    { label: "Discover",  onClick: onDiscover },
+  ];
   const auth = useAuthContext();
   const [avatarOpen,   setAvatarOpen]   = useState(false);
   const [mobDdOpen,    setMobDdOpen]    = useState(false);

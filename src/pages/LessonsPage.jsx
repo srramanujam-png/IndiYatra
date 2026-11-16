@@ -103,7 +103,7 @@ const styles = `
   }
 `;
 
-export default function LessonsPage({ course, theme, module, levelId, settings, completedLessons = new Set(), onLessonClick, onQuizClick, onBack, onBackToCourse, onBackToModules, onOpenSettings, onLessonsLoaded, onDashboard, onDiscover, onForYou, onAllCourses, onResume, bookmarks = new Set(), onToggleBookmark, likes = new Set(), onToggleLike, userEditorialRole, onEditor, isAdmin, onAdmin, activePage, onSaveSettings, languages = [] }) {
+export default function LessonsPage({ course, theme, module, levelId, completedLessons = new Set(), onLessonClick, onQuizClick, onBack, onBackToCourse, onBackToModules, onLessonsLoaded, bookmarks = new Set(), onToggleBookmark, likes = new Set(), onToggleLike }) {
   const [lessons, setLessons] = useState([]);
   const [assets, setAssets] = useState({});
   const [loading, setLoading] = useState(true);
@@ -136,20 +136,7 @@ export default function LessonsPage({ course, theme, module, levelId, settings, 
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[{ label: "Home", onClick: onBack }, { label: "Courses", onClick: onAllCourses }, { label: "For You", onClick: onForYou }, { label: "Dashboard", onClick: onDashboard }, { label: "Discover", onClick: onDiscover }]}
-      />
+      <PageHeader />
 
       <div className="breadcrumb">
         <a onClick={onBack}>Home</a><span className="sep">›</span>

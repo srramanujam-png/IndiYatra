@@ -224,19 +224,6 @@ export default function AllCoursesPage({
   lessonProgress   = new Map(),
   onLessonSelect,
   onQuizClick,
-  onBack,
-  settings,
-  onOpenSettings,
-  onDashboard,
-  onDiscover, onForYou, onAllCourses,
-  onResume,
-  userEditorialRole,
-  onEditor,
-  isAdmin,
-  onAdmin,
-  activePage,
-  onSaveSettings,
-  languages = [],
   likes = new Set(),
   bookmarks = new Set(),
   onToggleLike,
@@ -303,26 +290,7 @@ export default function AllCoursesPage({
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[
-          { label: "Home",      onClick: onBack       },
-          { label: "Courses",   onClick: onAllCourses },
-          { label: "For You",   onClick: onForYou     },
-          { label: "Dashboard", onClick: onDashboard  },
-          { label: "Discover",  onClick: onDiscover   },
-        ]}
-      />
+      <PageHeader />
 
       <div className="ac-page-wrap">
       <div className="ac-headline">

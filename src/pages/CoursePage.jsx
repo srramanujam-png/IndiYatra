@@ -117,7 +117,7 @@ function getState(done, total) {
   return "none";
 }
 
-export default function CoursePage({ course, settings, completedLessons = new Set(), onThemeClick, onBack, onOpenSettings, onDashboard, onDiscover, onForYou, onAllCourses, onResume, bookmarks = new Set(), onToggleBookmark, userEditorialRole, onEditor, isAdmin, onAdmin, activePage, onSaveSettings, languages = [] }) {
+export default function CoursePage({ course, completedLessons = new Set(), onThemeClick, onBack, bookmarks = new Set(), onToggleBookmark }) {
   const [levels, setLevels]       = useState([]);
   const [themes, setThemes]       = useState([]);
   const [modules, setModules]     = useState([]);
@@ -189,20 +189,7 @@ export default function CoursePage({ course, settings, completedLessons = new Se
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[{ label: "Home", onClick: onBack }, { label: "Courses", onClick: onAllCourses }, { label: "For You", onClick: onForYou }, { label: "Dashboard", onClick: onDashboard }, { label: "Discover", onClick: onDiscover }]}
-      />
+      <PageHeader />
 
       <div className="breadcrumb">
         <a onClick={onBack}>Home</a>

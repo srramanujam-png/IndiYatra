@@ -125,7 +125,7 @@ const TYPE_TABS = [
   { key: "question", label: "Questions", icon: "💬" },
 ];
 
-export default function LikesPage({ settings, onBack, onOpenSettings, onResume, onDashboard, onDiscover, onForYou, onAllCourses, onPlaySnippet, isAdmin, onAdmin, userEditorialRole, onEditor, activePage, onSaveSettings, languages = [], onToggleLike }) {
+export default function LikesPage({ onPlaySnippet, onToggleLike }) {
   const { openPreview } = useEntityPreview();
   const { user, onSignIn } = useAuthContext();
   const [likes,    setLikes]    = useState([]);
@@ -198,26 +198,7 @@ export default function LikesPage({ settings, onBack, onOpenSettings, onResume, 
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader
-        onHome={onBack}
-        onOpenSettings={onOpenSettings}
-        onResume={onResume}
-        isAdmin={isAdmin}
-        onAdmin={onAdmin}
-        userEditorialRole={userEditorialRole}
-        onEditor={onEditor}
-        activePage={activePage}
-        settings={settings}
-        onSaveSettings={onSaveSettings}
-        languages={languages}
-        navLinks={[
-          { label: "Home",        onClick: onBack         },
-          { label: "Courses", onClick: onAllCourses   },
-          { label: "For You",     onClick: onForYou       },
-          { label: "Dashboard",   onClick: onDashboard    },
-          { label: "Discover",    onClick: onDiscover     },
-        ]}
-      />
+      <PageHeader />
 
       <div className="likes-hero">
         <h1>♥ My Likes</h1>

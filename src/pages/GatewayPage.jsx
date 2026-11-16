@@ -241,16 +241,12 @@ const styles = `
 `;
 
 export default function GatewayPage({
-  settings,
   onCourseFlow,
   onExploreInterests,
   onPlayMostLiked,
   onPlayMostSaved,
   onSurpriseMe,
   // commonProps passed through from App.jsx
-  onHome, onDashboard, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses,
-  onAdmin, onEditor, onResume, onOpenSettings, isAdmin, isCreator, userEditorialRole,
-  activePage, onSaveSettings, languages, 
 }) {
   const [snippet,     setSnippet]     = useState(null);
   const [asset,       setAsset]       = useState(null);
@@ -343,31 +339,7 @@ export default function GatewayPage({
       <style>{globalStyles + styles}</style>
       <div className="gw-wrap">
 
-        <PageHeader
-          activePage={activePage || "home"}
-          onHome={onHome}
-          onOpenSettings={onOpenSettings}
-          onDashboard={onDashboard}
-          onLikes={onLikes}
-          onBookmarks={onBookmarks}
-          onDiscover={onDiscover}
-          onAdmin={onAdmin}
-          onEditor={onEditor}
-          onResume={onResume}
-          isAdmin={isAdmin}
-          isCreator={isCreator}
-          userEditorialRole={userEditorialRole}
-          onSaveSettings={onSaveSettings}
-          languages={languages || []}
-          settings={settings}
-          navLinks={[
-            { label: "Home",        onClick: onHome         },
-            { label: "Courses", onClick: onAllCourses   },
-            { label: "For You",     onClick: onForYou       },
-            { label: "Dashboard",   onClick: onDashboard    },
-            { label: "Discover",    onClick: onDiscover     },
-          ]}
-        />
+        <PageHeader />
 
         {/* ── Hero ── */}
         <div className="gw-hero">

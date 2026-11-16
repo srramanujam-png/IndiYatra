@@ -138,10 +138,7 @@ const styles = `
 `;
 
 export default function AdminPage({
-  settings, onOpenSettings, onSaveSettings, onHome, onDashboard, 
-  onDiscover, onForYou, onAllCourses, onResume, 
-  isAdmin, onAdmin, userEditorialRole, onEditor,
-  activePage, languages = [],
+  isAdmin, 
 }) {
   const [activeTab,    setActiveTab]    = useState("Overview");
   const [contentSub,   setContentSub]   = useState("Levels");
@@ -1106,13 +1103,6 @@ export default function AdminPage({
   const filteredUsers = (users || []).filter(u => !userSearch || (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
   const categories = terms.filter(t => t.type === "category");
   const tags = terms.filter(t => t.type === "tag");
-  const navLinks = [
-    { label: "Home",        onClick: onHome         },
-    { label: "Courses", onClick: onAllCourses   },
-    { label: "For You",     onClick: onForYou       },
-    { label: "Dashboard",   onClick: onDashboard    },
-    { label: "Discover",    onClick: onDiscover     },
-  ];
 
   // ── Content sub-tab columns config ───────────────────────────────────────────
   function getColumns(sub) {
@@ -1280,7 +1270,7 @@ export default function AdminPage({
   return (
     <>
       <style>{globalStyles + styles}</style>
-      <PageHeader onHome={onHome} onOpenSettings={onOpenSettings} onResume={onResume} isAdmin={isAdmin} onAdmin={onAdmin} userEditorialRole={userEditorialRole} onEditor={onEditor} activePage={activePage} settings={settings} onSaveSettings={onSaveSettings} languages={languages} navLinks={navLinks} />
+      <PageHeader />
 
       {!isAdmin ? (
         <div className="admin-denied"><h2>Access Denied</h2><p>You need an admin role to view this page.</p></div>
