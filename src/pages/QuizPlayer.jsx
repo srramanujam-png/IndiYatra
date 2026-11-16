@@ -3,7 +3,6 @@ import { SAFFRON, HERITAGE, GREEN, DEFAULT_LANG_ID } from "../lib/supabase";
 import { supabaseClient, saveQuizAttempt, getAttemptCount, saveSnippetQuestion, saveStandaloneQuestion, gradeQuizAnswer, getFullQuestionRow } from "../lib/auth";
 import { track } from "../lib/track";
 import SharePopover from "../components/SharePopover";
-import PageHeader from "../components/PageHeader";
 import { globalStyles } from "../styles/global";
 import { APP_URL } from "../config/appStrings";
 
@@ -445,20 +444,12 @@ const OPTION_LABELS = ["A", "B", "C", "D"];
 export default function QuizPlayer({
   quiz,
   questions: rawQuestions = [],
-  lesson,
   settings,
   user,
   onBack,
   onDashboard,
   onRetake,
   onSignIn,
-  onHome,
-  onDiscover,
-  onLikes,
-  onBookmarks,
-  activePage,
-  onSaveSettings,
-  languages = [],
   bookmarks = new Set(),
   onToggleBookmark,
   likes = new Set(),
@@ -499,7 +490,6 @@ export default function QuizPlayer({
   // answers: Map<index, { chosen: string|null, isCorrect: bool|null, revealed: bool }>
   const [answers,     setAnswers]   = useState(() => new Map());
   const [phase,       setPhase]     = useState("quiz"); // 'quiz' | 'confirm_finish' | 'score'
-  const [saving,      setSaving]    = useState(false);
   const [scoreData,   setScoreData] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [explainSheet, setExplainSheet] = useState(false); // mobile slide-up sheet
@@ -542,7 +532,6 @@ export default function QuizPlayer({
   const [quizTimeLeft, setQuizTimeLeft] = useState(quizTimeLimit || 0);
   const qTimerRef    = useRef(null);
   const quizTimerRef = useRef(null);
-  const startTimeRef = useRef(Date.now());
   const explainRef   = useRef(null);
 
   // Scroll so question+options stay visible and explanation peeks in at the bottom
@@ -605,7 +594,6 @@ export default function QuizPlayer({
   const q     = questions[current];
   const ans   = answers.get(current);
   const isAnswered  = !!ans;
-  const isUnanswered = !ans;
 
   // ── Question timer ────────────────────────────────────────────────────────
   const clearQTimer = useCallback(() => {
@@ -869,7 +857,6 @@ export default function QuizPlayer({
     // Save attempt — 2.4: server re-grades and scores; client sends choices only
     if (user) {
       setAttemptCount(c => (c ?? 0) + 1); // increment eagerly so score screen reflects new count
-      setSaving(true);
       const payload = questions.map((q, i) => ({
         ref_id:        q._ref_id,
         question_id:   q.question_id,
@@ -882,8 +869,7 @@ export default function QuizPlayer({
             console.warn("[finishQuiz] server score differs from local:",
               data.score + "/" + data.max_score, "vs", earnedPoints + "/" + totalPoints);
           }
-        })
-        .finally(() => setSaving(false));
+        });
       track("quiz_complete", {
         contentType: "quiz", contentId: quiz.quiz_id,
         meta: { score: earnedPoints, max: totalPoints, passed },

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabaseClient, loadUserLikesByType } from "../lib/auth";
-import { supabase, SAFFRON, HERITAGE, GREEN } from "../lib/supabase";
+import { supabase, SAFFRON, HERITAGE } from "../lib/supabase";
 import { globalStyles } from "../styles/global";
 import { useAuthContext } from "../contexts/AuthContext";
 import PageHeader from "../components/PageHeader";
@@ -125,7 +125,7 @@ const TYPE_TABS = [
   { key: "question", label: "Questions", icon: "💬" },
 ];
 
-export default function LikesPage({ settings, onBack, onOpenSettings, onResume, onDashboard, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses, onPlaySnippet, isAdmin, onAdmin, userEditorialRole, onEditor, activePage, onSaveSettings, languages = [], onToggleLike }) {
+export default function LikesPage({ settings, onBack, onOpenSettings, onResume, onDashboard, onDiscover, onForYou, onAllCourses, onPlaySnippet, isAdmin, onAdmin, userEditorialRole, onEditor, activePage, onSaveSettings, languages = [], onToggleLike }) {
   const { openPreview } = useEntityPreview();
   const { user, onSignIn } = useAuthContext();
   const [likes,    setLikes]    = useState([]);

@@ -1,4 +1,4 @@
-import { SAFFRON, HERITAGE, GREEN } from "../lib/supabase";
+import { SAFFRON, HERITAGE } from "../lib/supabase";
 import { useRecommendations } from "../hooks/useRecommendations";
 
 // ── Styles (injected inline — matches IndiYatra design system pattern) ─────────

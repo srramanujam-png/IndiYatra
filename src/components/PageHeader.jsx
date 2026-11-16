@@ -1,11 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { logoUrl } from "../lib/supabase";
 import { useAuthContext } from "../contexts/AuthContext";
 import { APP_NAME } from "../config/appStrings";
 
-const SAFFRON  = "var(--color-accent)";
 const HERITAGE = "var(--color-primary)";
-const PURPLE   = "var(--color-primary)";
 
 /* ── Base SVG props for stroke icons ─────────────────────────── */
 const S = {
@@ -45,19 +43,6 @@ const IcHeart = () => (
 const IcBookmark = () => (
   <svg {...S}>
     <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
-  </svg>
-);
-/* Side-view skeleton key — reads clearly at 20px (bow + shaft + teeth) */
-const IcKey = () => (
-  <svg {...S}>
-    <circle cx="7.5" cy="12" r="3.75" fill="currentColor" stroke="none" />
-    <path d="M11.25 12h10.75" />
-    <path d="M20 12v2.25M17 12v1.75" />
-  </svg>
-);
-const IcPencil = () => (
-  <svg {...S}>
-    <path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
   </svg>
 );
 const IcPlay = () => (

@@ -217,12 +217,9 @@ export default function CourseNavigatorPage({
   onLessonSelect,
   onQuizClick,
   onBack,
-  onBackToCourse,
   settings,
   onOpenSettings,
   onDashboard,
-  onLikes,
-  onBookmarks,
   onDiscover, onForYou, onAllCourses,
   onResume,
   userEditorialRole,
@@ -363,7 +360,7 @@ export default function CourseNavigatorPage({
           {themeIds.map((tid, i) => {
             const thm = lvl.themes[tid];
             const tLessons = Object.values(thm.modules).flatMap(m => m.lessons);
-            const { done: td, total: tt, pct: tp } = progressFraction(tLessons, completedLessons);
+            const { total: tt, pct: tp } = progressFraction(tLessons, completedLessons);
             const tStatus = rollupTheme(thm.modules, completedLessons);
             return (
               <div key={tid} className="nd-card" style={{ animationDelay: `${i * 0.04}s` }}
@@ -410,7 +407,7 @@ export default function CourseNavigatorPage({
           <div className="nd-section-title">Modules</div>
           {moduleIds.map((mid, i) => {
             const mod = thm.modules[mid];
-            const { done: md, total: mt, pct: mp } = progressFraction(mod.lessons, completedLessons);
+            const { total: mt, pct: mp } = progressFraction(mod.lessons, completedLessons);
             const mStatus = rollupModule(mod.lessons, completedLessons);
             return (
               <div key={mid} className="nd-card" style={{ animationDelay: `${i * 0.04}s` }}

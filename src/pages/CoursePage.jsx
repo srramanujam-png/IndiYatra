@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase, SAFFRON, HERITAGE, GREEN, logoUrl, LEVEL_LABELS } from "../lib/supabase";
+import { supabase, SAFFRON, GREEN, logoUrl, LEVEL_LABELS } from "../lib/supabase";
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
 import { SkeletonCourseThemes } from "../components/Skeletons";
@@ -117,7 +117,7 @@ function getState(done, total) {
   return "none";
 }
 
-export default function CoursePage({ course, settings, completedLessons = new Set(), onThemeClick, onBack, onOpenSettings, onDashboard, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses, onResume, bookmarks = new Set(), onToggleBookmark, userEditorialRole, onEditor, isAdmin, onAdmin, activePage, onSaveSettings, languages = [] }) {
+export default function CoursePage({ course, settings, completedLessons = new Set(), onThemeClick, onBack, onOpenSettings, onDashboard, onDiscover, onForYou, onAllCourses, onResume, bookmarks = new Set(), onToggleBookmark, userEditorialRole, onEditor, isAdmin, onAdmin, activePage, onSaveSettings, languages = [] }) {
   const [levels, setLevels]       = useState([]);
   const [themes, setThemes]       = useState([]);
   const [modules, setModules]     = useState([]);

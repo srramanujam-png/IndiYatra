@@ -228,8 +228,6 @@ export default function AllCoursesPage({
   settings,
   onOpenSettings,
   onDashboard,
-  onLikes,
-  onBookmarks,
   onDiscover, onForYou, onAllCourses,
   onResume,
   userEditorialRole,

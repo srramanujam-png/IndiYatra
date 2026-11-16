@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from "react";
-import { supabase, SAFFRON, HERITAGE, GREEN, logoUrl } from "../lib/supabase";
+import { supabase, SAFFRON, logoUrl } from "../lib/supabase";
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
 import { SkeletonCourseGrid } from "../components/Skeletons";
@@ -188,7 +188,7 @@ const BENEFITS = [
 
 export default function HomePage({
   settings, onCourseClick, onOpenSettings, onDashboard,
-  onLikes, onBookmarks, onDiscover, onForYou, onAllCourses, onResume,
+  onDiscover, onForYou, onAllCourses, onResume,
   isAdmin, onAdmin, userEditorialRole, onEditor,
   activePage, onSaveSettings, languages = [],
   bookmarks = new Set(), onToggleBookmark,

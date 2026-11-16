@@ -2,10 +2,9 @@ import { useState, useEffect } from "react";
 import { supabase, SAFFRON, HERITAGE, GREEN } from "../lib/supabase";
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
-import { SkeletonBadges } from "../components/Skeletons";
 import { supabaseClient } from "../lib/auth";
 import { useAuthContext } from "../contexts/AuthContext";
-import { APP_URL, APP_SHARE_LOGO, PLAYER, DEFAULT_SHARE_MSG, DEFAULT_SHARE_MSG_WITH_SCORE, DEFAULT_SHARE_MSG_NO_SCORE, FOREST_TOKENS as FOREST_TOKEN_DEFS } from "../config/appStrings";
+import { APP_URL, PLAYER, DEFAULT_SHARE_MSG, DEFAULT_SHARE_MSG_WITH_SCORE, DEFAULT_SHARE_MSG_NO_SCORE, FOREST_TOKENS as FOREST_TOKEN_DEFS } from "../config/appStrings";
 import RecommendationsRail from "../components/RecommendationsRail";
 import DashboardMap from "../components/map/DashboardMap";
 
@@ -686,7 +685,7 @@ function GaugeChart({ pct, label, sub, color }) {
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function DashboardPage({ course, settings, onBack, onOpenSettings, onResume, languages = [], onSaveSettings, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses, isAdmin, onAdmin, userEditorialRole, onEditor, activePage }) {
+export default function DashboardPage({ settings, onBack, onOpenSettings, onResume, languages = [], onSaveSettings, onLikes, onDiscover, onForYou, onAllCourses, isAdmin, onAdmin, userEditorialRole, onEditor, activePage }) {
   const auth    = useAuthContext();
   const user    = auth?.user;
   const profile = auth?.profile;
@@ -700,7 +699,6 @@ export default function DashboardPage({ course, settings, onBack, onOpenSettings
   const [rawThemes,      setRawThemes]      = useState([]);
   const [rawModules,     setRawModules]     = useState([]);
   const [rawLessons,     setRawLessons]     = useState([]);
-  const [rawLevels,      setRawLevels]      = useState([]);
   const [rawCourses,     setRawCourses]     = useState([]);
   const [rawMapping,     setRawMapping]     = useState([]); // {lesson_id, snippet_id}
   const [forestTokens,   setForestTokens]   = useState({});
@@ -708,9 +706,6 @@ export default function DashboardPage({ course, settings, onBack, onOpenSettings
   const [allBadges,      setAllBadges]      = useState([]);
   const [rawTokensData,  setRawTokensData]  = useState([]);
   // DEFAULT_SHARE_MSG imported from appStrings
-  const [leaderboard,        setLeaderboard]        = useState(null);   // null = not yet loaded
-  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const [leaderboardVisible, setLeaderboardVisible] = useState(false);
 
   // ── Quiz performance ──────────────────────────────────────────────────────
   const [rawQuizSets,      setRawQuizSets]      = useState([]);
@@ -1193,12 +1188,6 @@ export default function DashboardPage({ course, settings, onBack, onOpenSettings
     setShareMessage(newDefault);
     localStorage.setItem("indiyatra_share_message", newDefault);
   }
-  function handleCopyLink() {
-    navigator.clipboard.writeText(APP_URL).then(() => {
-      setCopyDone(true);
-      setTimeout(() => setCopyDone(false), 2000);
-    });
-  }
   function handleCopyShare() {
     const text = renderShareText(shareMessage);
     navigator.clipboard.writeText(text + "\n\n" + APP_URL).then(() => {
@@ -1206,37 +1195,6 @@ export default function DashboardPage({ course, settings, onBack, onOpenSettings
       setTimeout(() => setCopyDone(false), 2000);
     });
   }
-  async function handleShowLeaderboard() {
-    if (leaderboardVisible && leaderboard !== null) {
-      setLeaderboardVisible(false);
-      return;
-    }
-    setLeaderboardVisible(true);
-    if (leaderboard !== null) return; // cached from earlier in session
-    setLeaderboardLoading(true);
-    try {
-      const myId = user && !user.is_anonymous ? user.id : null;
-      const args = {
-        ...(  _courseId ? { p_course_id:  _courseId } : {}),
-        ...(myId        ? { p_profile_id: myId }       : {}),
-      };
-      const { data, error } = await supabaseClient.rpc("get_leaderboard", args);
-      if (error) throw error;
-      setLeaderboard(data || []);
-    } catch (e) {
-      console.warn("get_leaderboard:", e);
-      setLeaderboard([]);
-    } finally {
-      setLeaderboardLoading(false);
-    }
-  }
-
-  // When the scope pill changes, reset the leaderboard so the next
-  // Show press re-fetches with the correct course filter.
-  useEffect(() => {
-    setLeaderboard(null);
-    setLeaderboardVisible(false);
-  }, [scope]);
 
   const shareText = renderShareText(shareMessage);
   const canShare  = !!(user && !user.is_anonymous);

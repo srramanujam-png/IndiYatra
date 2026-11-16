@@ -16,17 +16,6 @@ function sidebarPlaceholder(key) {
   return `https://picsum.photos/seed/sidebar-${key}/160/160`;
 }
 
-// ── Thumb palettes (cycles by card index) ──────────────────────────────────────
-const THUMB_PALETTES = [
-  { bg: "#EEF5FF", icon: "🏛️" },
-  { bg: "#FFF3E8", icon: "🪔" },
-  { bg: "#E8F8F0", icon: "🌿" },
-  { bg: "#F3EEFF", icon: "🎨" },
-  { bg: "#FFF8E1", icon: "🏺" },
-  { bg: "#E8F4FD", icon: "🌊" },
-  { bg: "#FFF0F0", icon: "🎭" },
-  { bg: "#F0FFF4", icon: "🌸" },
-];
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 const styles = `
@@ -661,106 +650,6 @@ function BasedOnInterestPanel({ userId, onOpenLesson, bookmarks = new Set(), onT
   );
 }
 
-// ── Shared section header ──────────────────────────────────────────────────────
-function SectionHead({ title, color = SAFFRON, count, onSeeAll }) {
-  return (
-    <div className="page-section-head">
-      <div className="page-section-title" style={{ borderBottomColor: color }}>
-        {title}
-        {count != null && (
-          <span className="page-section-meta" style={{ marginLeft: 8, borderBottom: "none" }}>
-            {count}
-          </span>
-        )}
-      </div>
-      {onSeeAll && (
-        <button
-          onClick={onSeeAll}
-          style={{
-            background: "none", border: "none", cursor: "pointer",
-            fontSize: "0.8125rem", fontWeight: 600, color: SAFFRON,
-            fontFamily: "'Inter', system-ui, sans-serif",
-          }}
-        >
-          See all →
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ── Lesson carousel card ───────────────────────────────────────────────────────
-function LessonCard({ lesson, index, chipLabel, chipCount, chipColor, onClick }) {
-  const pal = THUMB_PALETTES[index % THUMB_PALETTES.length];
-  const chipClass =
-    chipColor === "heritage" ? "fy-chip fy-chip-heritage" :
-    chipColor === "green"    ? "fy-chip fy-chip-green"    :
-                               "fy-chip fy-chip-saffron";
-  const { openPreview } = useEntityPreview();
-  function openThisPreview() {
-    openPreview({
-      type: "lesson", id: lesson.lesson_id, title: lesson.lesson_name,
-      crumb: lesson.theme_title || "", onPlay: onClick, playLabel: "Open",
-    });
-  }
-  return (
-    <div className="fy-card unified-grid-card" onClick={openThisPreview} title={lesson.lesson_name}>
-      <div className="fy-thumb" style={{ background: pal.bg }}>
-        <span>{pal.icon}</span>
-        {lesson.theme_title && (
-          <div className="fy-thumb-tag">{lesson.theme_title}</div>
-        )}
-      </div>
-      <div className="fy-card-body">
-        <div className="fy-card-name">{lesson.lesson_name}</div>
-        <div className="fy-card-meta">
-          {chipLabel && (
-            <span className={chipClass}>{chipLabel}</span>
-          )}
-          {chipCount != null && chipCount > 0 && (
-            <span className="fy-chip fy-chip-heritage">
-              {chipCount >= 1000
-                ? (chipCount / 1000).toFixed(1) + "k"
-                : chipCount}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Carousel skeleton ──────────────────────────────────────────────────────────
-function CarouselSkeleton() {
-  return (
-    <div className="fy-skel-row">
-      {[1, 2, 3, 4].map(i => (
-        <div key={i} className="fy-skel-card" />
-      ))}
-    </div>
-  );
-}
-
-// ── Compact list row (Based on Interest / Most Liked / Most Bookmarked panels) ──
-function SectionRow({ icon, bg, name, sub, chipLabel, chipColor, onClick }) {
-  const chipStyle =
-    chipColor === "heritage" ? { background: `${HERITAGE}15`, color: HERITAGE } :
-    chipColor === "green"    ? { background: `${GREEN}15`,    color: GREEN    } :
-                                { background: `${SAFFRON}15`, color: SAFFRON };
-  return (
-    <div className="fy-sec-card unified-row-card" onClick={onClick}>
-      <div className="fy-sec-thumb" style={{ background: bg }}>{icon}</div>
-      <div className="fy-sec-info">
-        <div className="fy-sec-name">{name}</div>
-        <div className="fy-sec-sub">{sub}</div>
-      </div>
-      {chipLabel && (
-        <span className="fy-chip" style={{ ...chipStyle, flexShrink: 0 }}>{chipLabel}</span>
-      )}
-    </div>
-  );
-}
-
 
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function ForYouPage({
@@ -772,8 +661,6 @@ export default function ForYouPage({
   onDashboard,
   onForYou,
   onAllCourses,
-  onLikes,
-  onBookmarks,
   onDiscover,
   isAdmin,
   onAdmin,
@@ -794,7 +681,7 @@ export default function ForYouPage({
   initialSection = "resume", // which rail tab to open on mount — App.jsx sets this to
                               // "mylikes"/"liked" when returning here from a likes playlist
 }) {
-  const { user, profile, onSignIn } = useAuthContext();
+  const { user, onSignIn } = useAuthContext();
   const isGuest = !user || user.is_anonymous;
 
   // ── State ──────────────────────────────────────────────────────────────────
@@ -1140,18 +1027,6 @@ export default function ForYouPage({
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [likedItems, savedItems, myLikesItems, myBookmarkItems, latestItems]);
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  function formatRelative(ts) {
-    if (!ts) return "";
-    const diff = Date.now() - new Date(ts).getTime();
-    const days = Math.floor(diff / 86400000);
-    if (days === 0) return "Today";
-    if (days === 1) return "Yesterday";
-    if (days < 7)  return `${days} days ago`;
-    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-    return new Date(ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  }
 
   function typeCounts(items) {
     return {

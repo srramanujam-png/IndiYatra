@@ -398,12 +398,6 @@ export async function adminDeleteTerm(termId) {
   return { data, error };
 }
 
-export async function adminGetTokens() {
-  const { data, error } = await supabaseClient.rpc("admin_get_tokens");
-  if (error) console.error("[adminGetTokens] RPC failed:", JSON.stringify(error));
-  return { data, error };
-}
-
 // ─── Editorial Workflow helpers ──────────────────────────────────────────────
 
 // 2.9 (ED-A): ONE RPC answers workspace entry + default view + creator + admin.
@@ -686,22 +680,6 @@ export async function checkActiveDrafts(contentIds, contentType, languageId) {
 
 // ─── Content-role helpers (content_role_assignments) ─────────────────────────
 
-// loadContentRoles(contentId, contentType, languageId)
-// Returns all sub_role rows for a given piece of content.
-// languageId may be null for lessons.
-export async function loadContentRoles(contentId, contentType, languageId) {
-  let q = supabaseClient
-    .from("content_role_assignments")
-    .select("id, profile_id, sub_role, assigned_at, assigned_by")
-    .eq("content_id", contentId)
-    .eq("content_type", contentType);
-  if (languageId) q = q.eq("language_id", languageId);
-  else            q = q.is("language_id", null);
-  const { data, error } = await q;
-  if (error) console.error("[loadContentRoles]", error);
-  return { data: data || [], error };
-}
-
 // assignContentRole(profileId, contentType, contentId, languageId, subRole)
 // Upserts a sub_role for a user on a specific piece of content.
 // subRole must be 'editor' | 'verifier' | 'supervisor'.
@@ -719,34 +697,6 @@ export async function assignContentRole(profileId, contentType, contentId, langu
   });
   if (error) console.error("[assignContentRole]", error);
   return { data, error };
-}
-
-// revokeContentRole(profileId, contentType, contentId, languageId, subRole)
-// Removes a sub_role from a user for a specific piece of content.
-export async function revokeContentRole(profileId, contentType, contentId, languageId, subRole) {
-  let q = supabaseClient
-    .from("content_role_assignments")
-    .delete()
-    .eq("profile_id", profileId)
-    .eq("content_type", contentType)
-    .eq("content_id", contentId)
-    .eq("sub_role", subRole);
-  if (languageId) q = q.eq("language_id", languageId);
-  else            q = q.is("language_id", null);
-  const { data, error } = await q;
-  if (error) console.error("[revokeContentRole]", error);
-  return { data, error };
-}
-
-// loadAllContentRoleAssignments()
-// Returns every row in content_role_assignments visible to the current user.
-// Supervisor/admin sees all rows (via RLS policy); others see only their own.
-export async function loadAllContentRoleAssignments() {
-  const { data, error } = await supabaseClient
-    .from("content_role_assignments")
-    .select("id, profile_id, content_type, content_id, language_id, sub_role, assigned_at");
-  if (error) console.error("[loadAllContentRoleAssignments]", error);
-  return { data: data || [], error };
 }
 
 // deleteAssignment(draft)
@@ -1373,14 +1323,6 @@ export async function adminGetTokensRaw() {
     .from("user_tokens")
     .select("id, profile_id, token_type, quantity, source_type, source_id, awarded_at, profiles(display_name)")
     .order("awarded_at", { ascending: false });
-}
-
-export async function adminUpdateTokenRow(id, fields) {
-  return supabaseClient.from("user_tokens").update(fields).eq("id", id);
-}
-
-export async function adminDeleteTokenRow(id) {
-  return supabaseClient.from("user_tokens").delete().eq("id", id);
 }
 
 // adminSaveOrder(type, items, auxId?)

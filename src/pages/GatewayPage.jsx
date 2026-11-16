@@ -250,7 +250,7 @@ export default function GatewayPage({
   // commonProps passed through from App.jsx
   onHome, onDashboard, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses,
   onAdmin, onEditor, onResume, onOpenSettings, isAdmin, isCreator, userEditorialRole,
-  activePage, onSaveSettings, languages, bookmarks, onToggleBookmark,
+  activePage, onSaveSettings, languages, 
 }) {
   const [snippet,     setSnippet]     = useState(null);
   const [asset,       setAsset]       = useState(null);

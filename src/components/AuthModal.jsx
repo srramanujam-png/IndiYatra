@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { SAFFRON, HERITAGE, PARCHMENT } from "../lib/supabase";
 import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously } from "../lib/auth";
 import { APP_NAME, AUTH } from "../config/appStrings";
 
 const SAFFRON_VAL  = "var(--color-accent)";
 const HERITAGE_VAL = "var(--color-primary)";
-const PARCHMENT_VAL = "#FFFDF5";
 
 const styles = `
   .auth-overlay {

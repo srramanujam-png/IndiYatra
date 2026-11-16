@@ -8,7 +8,7 @@ import { supabase, LEVEL_LABELS } from "./lib/supabase";
 import { pageToHash, parseHash, isDeepHash } from "./lib/router";
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from "./hooks/useSettings";
 import { onFetchError } from "./lib/fetchStatus";
-import { APP_NAME, DEFAULT_SNIPPET_SHARE_MSG, PLAYLIST } from "./config/appStrings";
+import { DEFAULT_SNIPPET_SHARE_MSG, PLAYLIST } from "./config/appStrings";
 import { track } from "./lib/track";
 import { fetchMapState } from "./lib/map/mapData";
 import { shouldShowMapPopup } from "./lib/map/mapMath";

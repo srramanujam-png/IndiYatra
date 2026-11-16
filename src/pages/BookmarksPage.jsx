@@ -126,7 +126,7 @@ const styles = `
 `;
 
 export default function BookmarksPage({
-  settings, onBack, onOpenSettings, onDashboard, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses, onResume,
+  settings, onBack, onOpenSettings, onDashboard, onDiscover, onForYou, onAllCourses, onResume,
   onToggleBookmark,
   onNavigate,
   isAdmin, onAdmin, userEditorialRole, onEditor,

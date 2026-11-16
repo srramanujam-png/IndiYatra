@@ -236,7 +236,7 @@ const styles = `
 
 export default function DiscoverPage({
   settings, onBack, onOpenSettings, onHome, onDashboard, onResume,
-  onLikes, onBookmarks, onDiscover, onForYou, onAllCourses, onNavigate, onPlaySnippet,
+  onDiscover, onForYou, onAllCourses, onNavigate, onPlaySnippet,
   isAdmin, onAdmin, userEditorialRole, onEditor,
   activePage, onSaveSettings, languages = [],
 }) {

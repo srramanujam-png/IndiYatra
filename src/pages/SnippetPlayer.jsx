@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { supabase, SAFFRON, HERITAGE, GREEN, logoUrl, DEFAULT_LANG_ID, DIFFICULTY_STARS } from "../lib/supabase";
+import { supabase, SAFFRON, HERITAGE, GREEN, DEFAULT_LANG_ID, DIFFICULTY_STARS } from "../lib/supabase";
 import { useAuthContext } from "../contexts/AuthContext";
 import { supabaseClient, loadUserLikes, insertLike, deleteLike, postComment, deleteComment, adminDeleteComment, editComment, reportComment, getSnippetQuestion, saveSnippetQuestion, getPairedContent, insertGenericLike, deleteGenericLike } from "../lib/auth";
 import { containsProfanity, PROFANITY_MESSAGE } from "../lib/profanity";
@@ -9,7 +9,6 @@ import { globalStyles } from "../styles/global";
 import { DEFAULT_SNIPPET_SHARE_MSG, APP_URL, PLAYER, SIGNIN } from "../config/appStrings";
 import { useViewTracking } from "../hooks/useViewTracking";
 
-const BLUE = "var(--color-primary)";
 
 const BADGE_META = {
   lesson: { emoji: "📖", label: "Lesson" },
@@ -533,7 +532,7 @@ const styles = `
 `;
 
 export default function SnippetPlayer({
-  course, theme, module, lesson, levelId, settings,
+  course, theme, module, lesson, settings,
   allLessons = [], earnedBadges = [],
   initialSnippetIndex = 0,
   playlistSnippetIds = null,
@@ -542,7 +541,6 @@ export default function SnippetPlayer({
   bookmarks = new Set(), onToggleBookmark,
   isAdmin = false,
   isCreator = false,
-  userEditorialRole = null,
   snippetShareMsg = DEFAULT_SNIPPET_SHARE_MSG,
   lessonQuiz = null,
   onTakeQuiz = null,

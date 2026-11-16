@@ -3,18 +3,16 @@ import PageHeader from "../components/PageHeader";
 import { globalStyles } from "../styles/global";
 import {
   loadAllDrafts, loadMyDrafts, loadReviewQueue,
-  assignDraft, updateDraftStatus, loadDraftEvents,
+  assignDraft, updateDraftStatus, 
   getEditorialStaff,
   loadDraftContent, loadExistingTaxonomy, loadTaxonomyTerms,
   uploadSnippetImage, loadSnippetAsset,
   saveDraftData, submitDraft, publishDraft,
   loadSnippetsForAssignment, loadLessonsForAssignment,
   checkActiveDrafts,
-  loadContentRoles, assignContentRole, revokeContentRole,
-  loadAllContentRoleAssignments, deleteAssignment,
-  getSnippetQuestion,
-} from "../lib/auth";
-import { supabase } from "../lib/supabase";
+  assignContentRole, 
+  deleteAssignment,
+  getSnippetQuestion } from "../lib/auth";
 import { EMPTY } from "../config/appStrings";
 
 // ── Status config ─────────────────────────────────────────────────────────────
@@ -838,7 +836,6 @@ function SupervisorView({ languages, showToast }) {
   const [taskRole,     setTaskRole]     = useState("all");     // "all" | "editor" | "verifier" | "supervisor"
   const [selectedTasks,setSelectedTasks]= useState(new Set()); // selected draft ids
   const [deletingTasks,setDeletingTasks]= useState(false);
-  const [contentRoles, setContentRoles] = useState([]);        // all content_role_assignments
   const [logDraftId,   setLogDraftId]   = useState(null);
 
   // ── Role for combined assignment (draft + content role in one action) ───────
@@ -846,10 +843,9 @@ function SupervisorView({ languages, showToast }) {
 
   const loadSharedData = useCallback(() => {
     setDataLoading(true);
-    Promise.all([loadAllDrafts(), getEditorialStaff(), loadAllContentRoleAssignments()]).then(([d, s, cr]) => {
+    Promise.all([loadAllDrafts(), getEditorialStaff()]).then(([d, s]) => {
       setDrafts(d.data        || []);
       setStaff(s.data         || []);
-      setContentRoles(cr.data || []);
       setDataLoading(false);
     });
   }, []);
@@ -1584,11 +1580,10 @@ function VerifierView({ showToast }) {
 
 // ── Main EditorPage ───────────────────────────────────────────────────────────
 export default function EditorPage({
-  settings, onOpenSettings, onSaveSettings, onHome, onDashboard, onLikes, onBookmarks, onDiscover, onForYou, onAllCourses,
-  onAdmin, isAdmin, onResume, bookmarks, onToggleBookmark,
+  settings, onOpenSettings, onSaveSettings, onHome, onDashboard, onDiscover, onForYou, onAllCourses,
+  onAdmin, isAdmin, onResume, 
   userEditorialRole, onEditor,
   languages = [],
-  onBack,
   activePage,
 }) {
   const [toast, setToast] = useState("");

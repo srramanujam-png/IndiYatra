@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { APP_NAME, DEFAULT_SHARE_MSG, DEFAULT_SNIPPET_SHARE_MSG, SIGNIN } from "../config/appStrings";
 import { updateDisplayName, updateShareMessage, updateSnippetShareMessage } from "../lib/auth";
-import { SAFFRON, HERITAGE, GREEN, PARCHMENT } from "../lib/supabase";
+import { SAFFRON, GREEN } from "../lib/supabase";
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
 
@@ -103,11 +103,8 @@ const styles = `
 export default function SettingsPage({
   settings,
   onSaveSettings,
-  onBack,
   onHome,
   onDashboard,
-  onLikes,
-  onBookmarks,
   onDiscover, onForYou, onAllCourses,
   onOpenSettings,
   onResume,

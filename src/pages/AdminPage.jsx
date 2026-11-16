@@ -1,20 +1,18 @@
 import { useState, useEffect, useRef } from "react";
-import { FOREST_TOKEN_TYPES } from "../config/appStrings";
 import * as XLSX from "xlsx";
 import { supabase, SAFFRON, HERITAGE, GREEN } from "../lib/supabase";
 import {
   supabaseClient,
-  adminGetUsers, adminGetBadgeCounts, adminGetTokens,
+  adminGetUsers, adminGetBadgeCounts, 
   adminToggleBadge, adminUpdateBadge, adminAddBadge, adminDeleteBadge,
   adminAwardToken,
   adminImportSnippetsFull, adminDryRunImport, adminImportQuestions, getNextQuestionKey,
-  adminGetTokensRaw, adminUpdateTokenRow, adminDeleteTokenRow, adminSaveOrder,
+  adminGetTokensRaw, adminSaveOrder,
   adminGetTokenCatalogue, adminAddTokenType, adminUpdateTokenType, adminDeleteTokenType,
   adminAddTerm, adminUpdateTerm, adminDeleteTerm,
   uploadContentImage,
   adminGetCommentReports, adminSetReportStatus, adminGetRecentComments, adminDeleteComment,
-  getTeamMembers, adminSetEditorialRole,
-} from "../lib/auth";
+  getTeamMembers, adminSetEditorialRole } from "../lib/auth";
 import { globalStyles } from "../styles/global";
 import PageHeader from "../components/PageHeader";
 import MapAdminTab from "../components/map/MapAdminTab";
@@ -30,7 +28,6 @@ const EDITORIAL_ROLE_OPTIONS = [
   { value: "creator",    label: "Creator" },
 ];
 const CONTENT_SUBS = ["Levels", "Courses", "Themes", "Modules", "Lessons", "Snippets"];
-const TOKEN_TYPES = FOREST_TOKEN_TYPES;  // from appStrings
 
 const styles = `
   .admin-tabs {
@@ -141,8 +138,8 @@ const styles = `
 `;
 
 export default function AdminPage({
-  settings, onOpenSettings, onSaveSettings, onHome, onDashboard, onLikes,
-  onBookmarks, onDiscover, onForYou, onAllCourses, onResume, bookmarks, onToggleBookmark,
+  settings, onOpenSettings, onSaveSettings, onHome, onDashboard, 
+  onDiscover, onForYou, onAllCourses, onResume, 
   isAdmin, onAdmin, userEditorialRole, onEditor,
   activePage, languages = [],
 }) {
@@ -176,8 +173,6 @@ export default function AdminPage({
   const [modMsg,         setModMsg]         = useState("");
 
   // ── Tokens ───────────────────────────────────────────────────────────────────
-  const [tokensLoading, setTokensLoading] = useState(false);
-  const [tokens,        setTokens]        = useState(null);
 
   // ── Content ──────────────────────────────────────────────────────────────────
   const [contentData,    setContentData]    = useState({});
@@ -249,10 +244,6 @@ export default function AdminPage({
 
   // ── Token rows (raw) ────────────��────────────────────────────────────────────
   const [tokenRowsRaw,    setTokenRowsRaw]    = useState(null);
-  const [tokenRowsLoading,setTokenRowsLoading]= useState(false);
-  const [editTokenId,     setEditTokenId]     = useState(null);
-  const [editTokenData,   setEditTokenData]   = useState({});
-  const [tokenMsg,        setTokenMsg]        = useState("");
 
   // ── Token Catalogue ──────────────────────────────────────────────────────────
   const [tokenCatalogue,      setTokenCatalogue]      = useState([]);
@@ -379,10 +370,8 @@ export default function AdminPage({
   }
 
   async function loadTokens() {
-    setTokenRowsLoading(true);
     const { data } = await adminGetTokensRaw();
     setTokenRowsRaw(data || []);
-    setTokenRowsLoading(false);
   }
 
   // ── Comment moderation (roadmap 1.5) ────────────────────────────────────────
@@ -771,29 +760,6 @@ export default function AdminPage({
     showMsg(errors.length ? "Reorder failed: " + errors[0] : "Order saved ✓");
   }
 
-  // ── Token edit/delete handlers ───────────────────────────────────────────────
-  async function handleSaveTokenEdit(id) {
-    const fields = {
-      token_type:  editTokenData.token_type,
-      quantity:    parseInt(editTokenData.quantity, 10) || 0,
-      source_type: editTokenData.source_type || null,
-      source_id:   editTokenData.source_id   || null,
-    };
-    const { error } = await adminUpdateTokenRow(id, fields);
-    if (error) { setTokenMsg("Save failed: " + error.message); return; }
-    setTokenRowsRaw(prev => (prev || []).map(r => r.id === id ? { ...r, ...fields } : r));
-    setEditTokenId(null); setEditTokenData({});
-    setTokenMsg("Saved."); setTimeout(() => setTokenMsg(""), 2000);
-  }
-
-  async function handleDeleteToken(id) {
-    if (!window.confirm("Delete this token record? Cannot be undone.")) return;
-    const { error } = await adminDeleteTokenRow(id);
-    if (error) { setTokenMsg("Delete failed: " + error.message); return; }
-    setTokenRowsRaw(prev => (prev || []).filter(r => r.id !== id));
-    setTokenMsg("Deleted."); setTimeout(() => setTokenMsg(""), 2000);
-  }
-
   // ── Taxonomy handlers ────────────────────────────────────────────────────────
   async function saveTaxEdit(termId) {
     if (!editName.trim()) return;
@@ -1058,7 +1024,7 @@ export default function AdminPage({
         ["Note", "Spelling variations in any lookup field are tolerated (fuzzy matching). Unrecognised language names are the only hard error — validate the file in the Admin Import tab before importing."],
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(refRows), "Reference");
-    } catch (_) { /* Reference sheet is optional — proceed without it */ }
+    } catch { /* Reference sheet is optional — proceed without it */ }
 
     XLSX.writeFile(wb, "indiyatra_import_template.xlsx");
   }
