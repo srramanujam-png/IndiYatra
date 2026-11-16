@@ -347,58 +347,30 @@ export default function App() {
 
     const badges = [{ type: "lesson", name: selectedLesson.lesson_name, id: lessonId }];
 
-    // Module badge — all lessons in this module done?
-    const allModDone = moduleLessons.length > 0 &&
-      moduleLessons.every(l => newCompleted.has(l.lesson_id));
-
-    if (allModDone) {
-      badges.push({ type: "module", name: selectedModule.module_name, id: selectedModule?.module_id });
-
-      // Theme badge — all modules in this theme+level, all their lessons done?
-      const themeMods = await supabase("modules",
-        `?select=module_id&level_id=eq.${selectedLevelId}&theme_id=eq.${selectedTheme.theme_id}`);
-      const themeModIds = (themeMods || []).map(m => m.module_id);
-      if (themeModIds.length > 0) {
-        const themeLessons = await supabase("lessons",
-          `?select=lesson_id&module_id=in.(${themeModIds.join(",")})`);
-        const allThemeDone = (themeLessons || []).length > 0 &&
-          (themeLessons || []).every(l => newCompleted.has(l.lesson_id));
-
-        if (allThemeDone) {
-          badges.push({ type: "theme", name: selectedTheme.title, id: selectedTheme?.theme_id });
-
-          // Level badge — all modules in this level done?
-          // Audit fix L3: same scope as the server award rule — this level within this course
-          const courseScope = selectedCourse?.course_id ? `&course_id=eq.${selectedCourse.course_id}` : "";
-          const levelMods = await supabase("modules",
-            `?select=module_id&level_id=eq.${selectedLevelId}${courseScope}`);
-          const levelModIds = (levelMods || []).map(m => m.module_id);
-          if (levelModIds.length > 0) {
-            const levelLessons = await supabase("lessons",
-              `?select=lesson_id&module_id=in.(${levelModIds.join(",")})`);
-            const allLevelDone = (levelLessons || []).length > 0 &&
-              (levelLessons || []).every(l => newCompleted.has(l.lesson_id));
-
-            if (allLevelDone) {
-              const levelLabel = LEVEL_LABELS[selectedLevelId]?.label || selectedLevelId;
-              badges.push({ type: "level", name: levelLabel, id: selectedLevelId });
-
-              // Course badge — all modules in course done?
-              const allMods = await supabase("modules", `?select=module_id${courseScope}`);
-              const allModIds = (allMods || []).map(m => m.module_id);
-              if (allModIds.length > 0) {
-                const allLessons = await supabase("lessons",
-                  `?select=lesson_id&module_id=in.(${allModIds.join(",")})`);
-                const allCourseDone = (allLessons || []).length > 0 &&
-                  (allLessons || []).every(l => newCompleted.has(l.lesson_id));
-                if (allCourseDone) {
-                  badges.push({ type: "course", name: selectedCourse.course_name, id: selectedCourse?.course_id });
-                }
-              }
-            }
-          }
-        }
-      }
+    // Tier badges for the completion screen. Each tier is only checked when the
+    // one below it is complete: module -> theme (within level) -> level -> course.
+    // Audit fix L3: level and course use the same scope as the server award rule.
+    const courseScope = selectedCourse?.course_id ? `&course_id=eq.${selectedCourse.course_id}` : "";
+    const allLessonsDone = async (moduleFilter) => {
+      const mods = await supabase("modules", `?select=module_id${moduleFilter}`);
+      const modIds = (mods || []).map(m => m.module_id);
+      if (modIds.length === 0) return false;
+      const lessons = await supabase("lessons", `?select=lesson_id&module_id=in.(${modIds.join(",")})`);
+      return (lessons || []).length > 0 && lessons.every(l => newCompleted.has(l.lesson_id));
+    };
+    const tiers = [
+      { done: async () => moduleLessons.length > 0 && moduleLessons.every(l => newCompleted.has(l.lesson_id)),
+        badge: () => ({ type: "module", name: selectedModule.module_name, id: selectedModule?.module_id }) },
+      { done: () => allLessonsDone(`&level_id=eq.${selectedLevelId}&theme_id=eq.${selectedTheme.theme_id}`),
+        badge: () => ({ type: "theme", name: selectedTheme.title, id: selectedTheme?.theme_id }) },
+      { done: () => allLessonsDone(`&level_id=eq.${selectedLevelId}${courseScope}`),
+        badge: () => ({ type: "level", name: LEVEL_LABELS[selectedLevelId]?.label || selectedLevelId, id: selectedLevelId }) },
+      { done: () => allLessonsDone(courseScope),
+        badge: () => ({ type: "course", name: selectedCourse.course_name, id: selectedCourse?.course_id }) },
+    ];
+    for (const tier of tiers) {
+      if (!(await tier.done())) break;
+      badges.push(tier.badge());
     }
 
     setEarnedBadges(badges);
@@ -440,12 +412,8 @@ export default function App() {
       if (route.lesson_id) {
         const lessons = await supabase("lessons", `?lesson_id=eq.${route.lesson_id}&select=*`);
         if (Array.isArray(lessons) && lessons.length > 0) {
-          setSelectedLesson(lessons[0]);
-          setEarnedBadges([]);
-          setPlayerReturnPage("navigator");
-          setSuppressLessonRewards(false);
           setNavigatorSelection({ levelId: route.level_id, themeId: route.theme_id, moduleId: route.module_id, lessonId: route.lesson_id });
-          goForward("player");
+          openLesson(lessons[0], { returnPage: "navigator", remember: false });
           return;
         }
       }
@@ -464,83 +432,90 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToastMsg(""), 2000);
   }
 
-  function handleToggleBookmark(contentType, contentId, label) {
-    if (!user || user.is_anonymous) { setShowAuthModal(true); return; }
-    const key = contentType + ":" + contentId;
-    const isBookmarked = bookmarks.has(key);
-    setBookmarks(prev => {
-      const next = new Set(prev);
-      if (isBookmarked) next.delete(key); else next.add(key);
-      return next;
-    });
-    showToast(isBookmarked ? "Bookmark removed" : label + " bookmarked ✓");
-    track(isBookmarked ? "unbookmark" : "bookmark", { contentType, contentId });
-    if (isBookmarked) {
-      deleteBookmark(user.id, contentType, contentId).catch(e => console.warn("deleteBookmark:", e));
-    } else {
-      insertBookmark(user.id, contentType, contentId).catch(e => console.warn("insertBookmark:", e));
-    }
+  // Bookmarks and likes behave the same way: flip local state at once, write in
+  // the background, then mirror the change onto the paired item
+  // (Lesson <-> Quiz, Question <-> Snippet; Module never pairs).
+  const SAVED_KINDS = {
+    bookmark: { has: key => bookmarks.has(key), setKeys: setBookmarks, add: insertBookmark, remove: deleteBookmark,
+                onMsg: label => label + " bookmarked ✓", offMsg: "Bookmark removed", onEvent: "bookmark", offEvent: "unbookmark" },
+    like:     { has: key => likes.has(key), setKeys: setLikes, add: insertGenericLike, remove: deleteGenericLike,
+                onMsg: label => label + " liked ♥", offMsg: "Like removed", onEvent: "like", offEvent: "unlike" },
+  };
 
-    // Pairing: Lesson <-> Quiz and Question <-> Snippet mirror the same bookmark
-    // state. Module never pairs. Both sides flip together, symmetric on unbookmark.
-    getPairedContent(contentType, contentId).then(pair => {
-      if (!pair) return;
-      const pairKey = pair.type + ":" + pair.id;
-      setBookmarks(prev => {
+  function toggleSaved(kind, contentType, contentId, label) {
+    if (!user || user.is_anonymous) { setShowAuthModal(true); return; }
+    const k = SAVED_KINDS[kind];
+    const wasOn = k.has(contentType + ":" + contentId);
+    const flip = (type, id) => {
+      k.setKeys(prev => {
         const next = new Set(prev);
-        if (isBookmarked) next.delete(pairKey); else next.add(pairKey);
+        if (wasOn) next.delete(type + ":" + id); else next.add(type + ":" + id);
         return next;
       });
-      if (isBookmarked) {
-        deleteBookmark(user.id, pair.type, pair.id).catch(e => console.warn("deleteBookmark (paired):", e));
-      } else {
-        insertBookmark(user.id, pair.type, pair.id).catch(e => console.warn("insertBookmark (paired):", e));
-      }
-    }).catch(e => console.warn("getPairedContent:", e));
-  }
+      (wasOn ? k.remove : k.add)(user.id, type, id).catch(e => console.warn(kind + " toggle:", e));
+    };
+    flip(contentType, contentId);
+    showToast(wasOn ? k.offMsg : k.onMsg(label));
+    track(wasOn ? k.offEvent : k.onEvent, { contentType, contentId });
 
-  function handleToggleLike(contentType, contentId, label) {
-    if (!user || user.is_anonymous) { setShowAuthModal(true); return; }
-    const key = contentType + ":" + contentId;
-    const isLiked = likes.has(key);
-    setLikes(prev => {
-      const next = new Set(prev);
-      if (isLiked) next.delete(key); else next.add(key);
-      return next;
-    });
-    showToast(isLiked ? "Like removed" : label + " liked ♥");
-    track(isLiked ? "unlike" : "like", { contentType, contentId });
-    if (isLiked) {
-      deleteGenericLike(user.id, contentType, contentId).catch(e => console.warn("deleteGenericLike:", e));
-    } else {
-      insertGenericLike(user.id, contentType, contentId).catch(e => console.warn("insertGenericLike:", e));
-    }
-
-    // Pairing: Lesson <-> Quiz and Question <-> Snippet mirror the same like
-    // state. Module never pairs. Snippet's own like lives in snippet_likes,
-    // not the generic `likes` table, so handle that branch separately.
     getPairedContent(contentType, contentId).then(pair => {
       if (!pair) return;
-      if (pair.type === "snippet") {
-        if (isLiked) {
-          deleteLike(user.id, pair.id).catch(e => console.warn("deleteLike (paired):", e));
-        } else {
-          insertLike(user.id, pair.id).catch(e => console.warn("insertLike (paired):", e));
-        }
+      // A snippet's own like lives in snippet_likes (kept local to SnippetPlayer),
+      // not in the generic `likes` table.
+      if (kind === "like" && pair.type === "snippet") {
+        (wasOn ? deleteLike : insertLike)(user.id, pair.id).catch(e => console.warn("paired snippet like:", e));
         return;
       }
-      const pairKey = pair.type + ":" + pair.id;
-      setLikes(prev => {
-        const next = new Set(prev);
-        if (isLiked) next.delete(pairKey); else next.add(pairKey);
-        return next;
-      });
-      if (isLiked) {
-        deleteGenericLike(user.id, pair.type, pair.id).catch(e => console.warn("deleteGenericLike (paired):", e));
-      } else {
-        insertGenericLike(user.id, pair.type, pair.id).catch(e => console.warn("insertGenericLike (paired):", e));
-      }
+      flip(pair.type, pair.id);
     }).catch(e => console.warn("getPairedContent:", e));
+  }
+  const handleToggleBookmark = (contentType, contentId, label) => toggleSaved("bookmark", contentType, contentId, label);
+  const handleToggleLike     = (contentType, contentId, label) => toggleSaved("like", contentType, contentId, label);
+
+  // ── One way to open a lesson, one way to open a quiz ─────────────────────────
+  // `ctx` may carry course / theme / mod / levelId; any that are left out keep
+  // their current selection. remember:false skips the Resume bookmark.
+  function openLesson(lesson, { returnPage, remember = true, ...ctx } = {}) {
+    const pick = (key, current) => (key in ctx ? ctx[key] : current);
+    const course = pick("course", selectedCourse);
+    const theme  = pick("theme", selectedTheme);
+    const mod    = pick("mod", selectedModule);
+    const levelId = pick("levelId", selectedLevelId);
+    if ("course" in ctx)  setSelectedCourse(course);
+    if ("theme" in ctx)   setSelectedTheme(theme);
+    if ("mod" in ctx)     setSelectedModule(mod);
+    if ("levelId" in ctx) setSelectedLevelId(levelId);
+    setSelectedLesson(lesson);
+    setEarnedBadges([]);
+    setPlaylistSnippetIds(null);
+    setPlayerReturnPage(returnPage);
+    setSuppressLessonRewards(false);
+    setLessonQuiz(null);
+    getQuizForLesson(lesson.lesson_id).then(({ data }) => setLessonQuiz(data || null));
+    if (remember && user && !user.is_anonymous) {
+      saveLastVisited({
+        lesson_id:   lesson.lesson_id,
+        module_id:   mod?.module_id      ?? null,
+        level_id:    levelId             ?? null,
+        course_id:   course?.course_id   ?? null,
+        course_name: course?.course_name ?? null,
+        theme_id:    mod?.theme_id ?? theme?.theme_id ?? null,
+        theme_title: theme?.title        ?? null,
+      });
+    }
+    goForward("player");
+  }
+
+  async function openQuiz(quiz, { returnPage, ...ctx } = {}) {
+    if (!quiz) return;
+    const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
+    if ("course" in ctx) setSelectedCourse(ctx.course);
+    if ("lesson" in ctx) setSelectedLesson(ctx.lesson);
+    setSelectedQuiz(quiz);
+    setQuizQuestions(data || []);
+    if (returnPage) setQuizReturnPage(returnPage);
+    setQuizKey(k => k + 1);
+    goForward("quiz");
   }
 
 
@@ -626,18 +601,9 @@ export default function App() {
           const lesson = lessons[0];
           const mod    = mods?.[0]  || { module_id, module_name };
           const theme  = themes?.[0] || { theme_id, title: theme_title };
-          setSelectedCourse(courseObj);
-          setSelectedTheme(theme);
-          setSelectedLevelId(mod.level_id || null);
-          setSelectedModule(mod);
-          setSelectedLesson(lesson);
-          setEarnedBadges([]);
-          setPlaylistSnippetIds(null);
           // Always start lesson bookmarks from the first snippet
           setLessonProgress(prev => { const m = new Map(prev); m.delete(content_id); return m; });
-          setPlayerReturnPage("navigator");
-          setSuppressLessonRewards(false);
-          goForward("player");
+          openLesson(lesson, { course: courseObj, theme, mod, levelId: mod.level_id || null, returnPage: "navigator", remember: false });
           break;
         }
 
@@ -674,31 +640,19 @@ export default function App() {
           const themes = mod?.theme_id ? await supabase("themes", `?theme_id=eq.${mod.theme_id}&select=*`) : null;
           const theme  = themes?.[0] || { theme_id: mod?.theme_id || theme_id, title: theme_title };
 
-          setSelectedCourse(courseObj);
-          setSelectedTheme(theme);
-          setSelectedLevelId(mod.level_id || null);
-          setSelectedModule(mod);
-          setSelectedLesson(lesson);
-          setEarnedBadges([]);
-          setPlaylistSnippetIds(null);
           // Set progress to start at the bookmarked snippet
           setLessonProgress(prev => { const m = new Map(prev); m.set(lessonId, snippetIndex); return m; });
-
-          if (fromSection) {
-            // Opened from a ForYouPage bookmarks tab (My Bookmarks or Most
-            // Bookmarked) — return to ForYouPage, same rail tab.
-            setPlayerReturnPage("for-you");
-            setForYouInitialSection(fromSection);
-          } else {
-            setPlayerReturnPage("navigator");
-          }
-          // Most Bookmarked is community-wide (other users' bookmarks) — browsing
-          // through to the end of the lesson from there shouldn't count as the
-          // viewer's own lesson completion, so no points/badges/tokens. My
-          // Bookmarks (the viewer's own saved items) gets full credit, same as
-          // any other completion path.
+          // Opened from a ForYouPage bookmarks tab (My Bookmarks or Most Bookmarked):
+          // return to ForYouPage, same rail tab. Otherwise return to the Navigator.
+          if (fromSection) setForYouInitialSection(fromSection);
+          openLesson(lesson, {
+            course: courseObj, theme, mod, levelId: mod.level_id || null,
+            returnPage: fromSection ? "for-you" : "navigator", remember: false,
+          });
+          // Most Bookmarked is community-wide (other users' bookmarks): reading to
+          // the end of the lesson from there is not the viewer's own completion, so
+          // no points/badges/tokens. My Bookmarks gets full credit like any other path.
           setSuppressLessonRewards(fromSection === "bookmarked");
-          goForward("player");
           break;
         }
 
@@ -715,16 +669,10 @@ export default function App() {
           const quizzes = await supabase("quiz_sets", `?quiz_id=eq.${quizId}&select=*`);
           const quizRow = quizzes?.[0];
           if (!quizRow) return;
-          const { data: qData } = await getQuizQuestions(quizId, settings.languageId || "LANG_03");
           const lessons = quizRow.lesson_id
             ? await supabase("lessons", `?lesson_id=eq.${quizRow.lesson_id}&select=*`)
             : null;
-          setSelectedQuiz(quizRow);
-          setQuizQuestions(qData || []);
-          setSelectedLesson(lessons?.[0] || null);
-          setQuizReturnPage("bookmarks");
-          setQuizKey(k => k + 1);
-          goForward("quiz");
+          await openQuiz(quizRow, { lesson: lessons?.[0] || null, returnPage: "bookmarks" });
           break;
         }
 
@@ -808,33 +756,13 @@ export default function App() {
         ? await supabase("themes", `?theme_id=eq.${mod.theme_id}&select=*`)
         : null;
       const theme = Array.isArray(themes) && themes.length ? themes[0] : null;
-      setSelectedLesson(lesson);
-      if (mod)   setSelectedModule(mod);
-      if (theme) setSelectedTheme(theme);
-      if (mod?.level_id) setSelectedLevelId(mod.level_id);
-      setEarnedBadges([]);
-      setPlaylistSnippetIds(null);
-      setPlayerReturnPage("for-you");
-      // Which ForYouPage rail tab to reopen on when the user backs out —
-      // every caller of handleOpenLessonById lives on ForYouPage, so this is
-      // always safe to set (mirrors the forYouInitialSection mechanism used
-      // for snippet playlists; see onPlaySnippet below).
+      // Which ForYouPage rail tab to reopen on when the user backs out: every
+      // caller of handleOpenLessonById lives on ForYouPage.
       setForYouInitialSection(fromSection || "resume");
-      setSuppressLessonRewards(false);
-      setLessonQuiz(null);
-      getQuizForLesson(lessonId).then(({ data }) => setLessonQuiz(data || null));
-      if (user && !user.is_anonymous) {
-        saveLastVisited({
-          lesson_id:   lesson.lesson_id,
-          module_id:   mod?.module_id  ?? null,
-          level_id:    mod?.level_id   ?? null,
-          course_id:   selectedCourse?.course_id   ?? null,
-          course_name: selectedCourse?.course_name ?? null,
-          theme_id:    mod?.theme_id   ?? null,
-          theme_title: theme?.title    ?? null,
-        });
-      }
-      goForward("player");
+      openLesson(lesson, {
+        ...(mod && { mod }), ...(theme && { theme }), ...(mod?.level_id && { levelId: mod.level_id }),
+        returnPage: "for-you",
+      });
     } catch (e) {
       console.warn("handleOpenLessonById:", e);
     }
@@ -998,14 +926,7 @@ export default function App() {
             playlistLabel={playlistLabel}
             snippetShareMsg={profile?.snippet_share_message || localStorage.getItem("indiyatra_snippet_share_message") || DEFAULT_SNIPPET_SHARE_MSG}
             lessonQuiz={lessonQuiz}
-            onTakeQuiz={lessonQuiz ? async () => {
-              const { data } = await getQuizQuestions(lessonQuiz.quiz_id, settings.languageId || "LANG_03");
-              setSelectedQuiz(lessonQuiz);
-              setQuizQuestions(data || []);
-              setQuizReturnPage("player");
-              setQuizKey(k => k + 1);
-              goForward("quiz");
-            } : null}
+            onTakeQuiz={lessonQuiz ? () => openQuiz(lessonQuiz, { returnPage: "player" }) : null}
           />
         );
       }
@@ -1019,36 +940,8 @@ export default function App() {
             levelId={selectedLevelId}
             completedLessons={completedLessons}
             onLessonsLoaded={lessons => setModuleLessons(lessons)}
-            onLessonClick={lesson => {
-              setSelectedLesson(lesson);
-              setEarnedBadges([]);
-              setPlayerReturnPage("lessons");
-              setSuppressLessonRewards(false);
-              setLessonQuiz(null); // reset; fetch below
-              getQuizForLesson(lesson.lesson_id).then(({ data }) => setLessonQuiz(data || null));
-              // Save last visited context for Resume Yatra
-              if (user && !user.is_anonymous) {
-                saveLastVisited({
-                  lesson_id:   lesson.lesson_id,
-                  module_id:   selectedModule?.module_id  ?? null,
-                  level_id:    selectedLevelId            ?? null,
-                  course_id:   selectedCourse?.course_id  ?? null,
-                  course_name: selectedCourse?.course_name ?? null,
-                  theme_id:    selectedTheme?.theme_id    ?? null,
-                  theme_title: selectedTheme?.title        ?? null,
-                });
-              }
-              goForward("player");
-            }}
-            onQuizClick={async (lesson, quiz) => {
-              const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
-              setSelectedLesson(lesson);
-              setSelectedQuiz(quiz);
-              setQuizQuestions(data || []);
-              setQuizReturnPage("lessons");
-              setQuizKey(k => k + 1);
-              goForward("quiz");
-            }}
+            onLessonClick={lesson => openLesson(lesson, { returnPage: "lessons" })}
+            onQuizClick={(lesson, quiz) => openQuiz(quiz, { lesson, returnPage: "lessons" })}
             onBack={() => goBack("home")}
             onBackToCourse={() => goBack("navigator")}
             onBackToModules={() => goBack("modules")}
@@ -1074,39 +967,13 @@ export default function App() {
             course={selectedCourse}
             completedLessons={completedLessons}
             onLessonSelect={(lesson, mod, thm, levelId) => {
-              setSelectedLesson(lesson);
-              setSelectedModule(mod);
-              setSelectedTheme(thm);
-              setSelectedLevelId(levelId);
-              setEarnedBadges([]);
-              setPlayerReturnPage("navigator");
-              setSuppressLessonRewards(false);
-              setLessonQuiz(null);
-              getQuizForLesson(lesson.lesson_id).then(({ data }) => setLessonQuiz(data || null));
               setNavigatorSelection({ levelId, themeId: mod.theme_id, moduleId: mod.module_id, lessonId: lesson.lesson_id });
-              if (user && !user.is_anonymous) {
-                saveLastVisited({
-                  lesson_id:   lesson.lesson_id,
-                  module_id:   mod.module_id          ?? null,
-                  level_id:    levelId                ?? null,
-                  course_id:   selectedCourse?.course_id  ?? null,
-                  course_name: selectedCourse?.course_name ?? null,
-                  theme_id:    mod.theme_id           ?? null,
-                  theme_title: thm.title              ?? null,
-                });
-              }
-              goForward("player");
+              openLesson(lesson, { mod, theme: thm, levelId, returnPage: "navigator" });
             }}
             initialSelection={navigatorSelection}
-            onQuizClick={async (lesson, quiz, mod, thm, levelId) => {
-              const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
-              setSelectedLesson(lesson);
-              setSelectedQuiz(quiz);
-              setQuizQuestions(data || []);
-              setQuizReturnPage("navigator");
+            onQuizClick={(lesson, quiz, mod, thm, levelId) => {
               if (mod?.module_id) setNavigatorSelection({ levelId, themeId: mod.theme_id, moduleId: mod.module_id, lessonId: lesson.lesson_id });
-              setQuizKey(k => k + 1);
-              goForward("quiz");
+              return openQuiz(quiz, { lesson, returnPage: "navigator" });
             }}
             onBack={() => goBack("home")}
             onBackToCourse={() => goBack("navigator")}
@@ -1119,47 +986,15 @@ export default function App() {
             completedLessons={completedLessons}
             courseTreeSeed={allCoursesSeed}
             onLessonSelect={(lesson, mod, thm, levelId, course) => {
-              setSelectedCourse(course);
-              setSelectedModule(mod);
-              setSelectedTheme(thm);
-              setSelectedLevelId(levelId);
-              setSelectedLesson(lesson);
-              setEarnedBadges([]);
-              setPlaylistSnippetIds(null);
-              setPlayerReturnPage("all-courses");
-              setSuppressLessonRewards(false);
-              // The one-time module seed has served its purpose once a real
-              // lesson is picked — clear it so a later return to All Courses
-              // (e.g. via "Back to Lessons") doesn't snap back to the
-              // originally-clicked module if the user has since browsed
-              // elsewhere. From here on, saveLastVisited below keeps the
-              // ordinary resume-route mechanism in sync instead.
+              // The one-time module seed has served its purpose once a real lesson is
+              // picked: clear it so a later return to All Courses doesn't snap back to
+              // the originally-clicked module. The Resume bookmark takes over from here.
               setAllCoursesSeed(null);
-              setLessonQuiz(null);
-              getQuizForLesson(lesson.lesson_id).then(({ data }) => setLessonQuiz(data || null));
-              if (user && !user.is_anonymous) {
-                saveLastVisited({
-                  lesson_id:   lesson.lesson_id,
-                  module_id:   mod?.module_id  ?? null,
-                  level_id:    levelId         ?? null,
-                  course_id:   course?.course_id  ?? null,
-                  course_name: course?.course_name ?? null,
-                  theme_id:    mod?.theme_id   ?? null,
-                  theme_title: thm?.title      ?? null,
-                });
-              }
-              goForward("player");
+              openLesson(lesson, { course, mod, theme: thm, levelId, returnPage: "all-courses" });
             }}
-            onQuizClick={async (lesson, quiz, mod, thm, levelId, course) => {
-              const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
-              setSelectedCourse(course);
-              setSelectedLesson(lesson);
-              setSelectedQuiz(quiz);
-              setQuizQuestions(data || []);
-              setQuizReturnPage("all-courses");
+            onQuizClick={(lesson, quiz, mod, thm, levelId, course) => {
               setAllCoursesSeed(null);
-              setQuizKey(k => k + 1);
-              goForward("quiz");
+              return openQuiz(quiz, { course, lesson, returnPage: "all-courses" });
             }}
             onBack={() => goBack("home")}
           />
@@ -1174,13 +1009,7 @@ export default function App() {
             lesson={selectedLesson}
             onBack={() => goBack(quizReturnPage)}
             onDashboard={() => goForward("dashboard")}
-            onRetake={async () => {
-              if (!selectedQuiz) return;
-              const { data } = await getQuizQuestions(selectedQuiz.quiz_id, settings.languageId || "LANG_03");
-              setQuizQuestions(data || []);
-              setQuizKey(k => k + 1);
-              goForward("quiz");
-            }}
+            onRetake={() => openQuiz(selectedQuiz)}
           />
         );
       case "course":
@@ -1204,40 +1033,10 @@ export default function App() {
             onBack={() => goBack("home")}
             initialSection={forYouInitialSection}
             completedLessons={completedLessons}
-            onLessonSelect={(lesson, mod, thm, levelId, course) => {
-              setSelectedCourse(course);
-              setSelectedModule(mod);
-              setSelectedTheme(thm);
-              setSelectedLevelId(levelId);
-              setSelectedLesson(lesson);
-              setEarnedBadges([]);
-              setPlaylistSnippetIds(null);
-              setPlayerReturnPage("for-you");
-              setLessonQuiz(null);
-              getQuizForLesson(lesson.lesson_id).then(({ data }) => setLessonQuiz(data || null));
-              if (user && !user.is_anonymous) {
-                saveLastVisited({
-                  lesson_id:   lesson.lesson_id,
-                  module_id:   mod?.module_id  ?? null,
-                  level_id:    levelId         ?? null,
-                  course_id:   course?.course_id  ?? null,
-                  course_name: course?.course_name ?? null,
-                  theme_id:    mod?.theme_id   ?? null,
-                  theme_title: thm?.title      ?? null,
-                });
-              }
-              goForward("player");
-            }}
-            onQuizClick={async (lesson, quiz, mod, thm, levelId, course) => {
-              const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
-              setSelectedCourse(course);
-              setSelectedLesson(lesson);
-              setSelectedQuiz(quiz);
-              setQuizQuestions(data || []);
-              setQuizReturnPage("for-you");
-              setQuizKey(k => k + 1);
-              goForward("quiz");
-            }}
+            onLessonSelect={(lesson, mod, thm, levelId, course) =>
+              openLesson(lesson, { course, mod, theme: thm, levelId, returnPage: "for-you" })}
+            onQuizClick={(lesson, quiz, mod, thm, levelId, course) =>
+              openQuiz(quiz, { course, lesson, returnPage: "for-you" })}
             onPlaySnippet={(snippetIds, startIndex, sourceTag) => {
               setPlaylistSnippetIds(snippetIds);
               setPlaylistStartIndex(startIndex);
