@@ -33,6 +33,18 @@ import AllCoursesPage from "./pages/AllCoursesPage";
 import QuizPlayer from "./pages/QuizPlayer";
 import ForYouPage from "./pages/ForYouPage";
 import AppFooter from "./components/AppFooter";
+// One-course pilot (VITE_PILOT_COURSE_ID): Welcome / Today / Journey / Explore / Me. Unset = full app, unchanged.
+import { IS_PILOT, PILOT_COURSE_ID, PILOT_REDIRECT } from "./pilot/config";
+import { usePilotSchedule } from "./pilot/usePilotSchedule";
+import { pilotNavLinks, pilotActiveTab } from "./pilot/tabs";
+import { t as pt, formatDay } from "./pilot/strings";
+import { isReleased } from "./pilot/schedule";
+import PilotWelcomePage from "./pilot/PilotWelcomePage";
+import PilotTodayPage from "./pilot/PilotTodayPage";
+import PilotJourneyPage from "./pilot/PilotJourneyPage";
+import PilotExplorePage from "./pilot/PilotExplorePage";
+import PilotMePage from "./pilot/PilotMePage";
+import "./pilot/pilot.css";
 import { EntityPreviewProvider } from "./components/EntityPreview";
 const AdminPage  = lazy(() => import("./pages/AdminPage"));
 const EditorPage = lazy(() => import("./pages/EditorPage"));
@@ -82,7 +94,7 @@ export default function App() {
   const [showAuthModal,    setShowAuthModal]    = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
 
-  const [page, setPage]                         = useState("home");
+  const [page, setPage]                         = useState(IS_PILOT ? "today" : "home");
   const [selectedCourse, setSelectedCourse]     = useState(null);
   const [playlistSnippetIds, setPlaylistSnippetIds] = useState(null);
   const [playlistStartIndex, setPlaylistStartIndex] = useState(0);
@@ -114,6 +126,20 @@ export default function App() {
   const [selectedLevelId, setSelectedLevelId]   = useState(null);
   const [selectedModule, setSelectedModule]     = useState(null);
   const [selectedLesson, setSelectedLesson]     = useState(null);
+
+  // ── Pilot: one course, one shared day list for every tab ──
+  const [pilotRefresh, setPilotRefresh] = useState(0);
+  const [pilotMap, setPilotMap]         = useState({ userId: null, pct: null });
+  const pilotQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
+  const pilot = usePilotSchedule({
+    courseId: IS_PILOT ? PILOT_COURSE_ID : null,
+    languageId: settings.languageId,
+    userId: user?.id,
+    completedLessons, lessonProgress,
+    refreshKey: pilotRefresh,
+  });
+  // The full app's pages that the pilot doesn't have are shown as their pilot counterpart.
+  const shownPage = IS_PILOT ? (PILOT_REDIRECT[page] || page) : page;
 
   // Navigate forward/back helpers
   function goForward(newPage, fn) {
@@ -217,7 +243,9 @@ export default function App() {
     clearTimeout(redirectResetTimer.current);
     if (hasRedirectedOnLoginRef.current) return; // already redirected this session
     hasRedirectedOnLoginRef.current = true;
-    if (profile?.last_visited_route && (page === "home" || page === "gateway")) {
+    if (IS_PILOT) {
+      if (page === "gateway") goForward("today");   // signed in from Welcome: straight to today's lesson
+    } else if (profile?.last_visited_route && (page === "home" || page === "gateway")) {
       setForYouInitialSection("resume");
       goForward("for-you");
     }
@@ -229,8 +257,9 @@ export default function App() {
   useEffect(() => {
     if (authLoading) return;
     if (isDeepHash(window.location.hash)) return;
-    if (!user && !localStorage.getItem("indiyatra_visited")) {
-      localStorage.setItem("indiyatra_visited", "1");
+    const visitedKey = IS_PILOT ? "indiyatra_pilot_visited" : "indiyatra_visited";
+    if (!user && !localStorage.getItem(visitedKey)) {
+      localStorage.setItem(visitedKey, "1");
       setPage("gateway");
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -246,7 +275,7 @@ export default function App() {
   // Latest page + hash-relevant context, for the stable hashchange listener.
   const pageRef = useRef({ page: "home", ctx: {} });
   pageRef.current = {
-    page,
+    page: shownPage,
     ctx: {
       courseId:   selectedCourse?.course_id,
       lessonId:   selectedLesson?.lesson_id,
@@ -255,15 +284,27 @@ export default function App() {
     },
   };
 
+  // Pilot: the "x% of the map" line on Today (signed-in learners only; guests have no map).
+  const pilotMapUser = IS_PILOT && user && !user.is_anonymous ? user.id : null;
   useEffect(() => {
-    const target = pageToHash(page, {
+    if (!pilotMapUser) return undefined;
+    let live = true;
+    fetchMapState(PILOT_COURSE_ID)
+      .then(st => { if (live) setPilotMap({ userId: pilotMapUser, pct: st?.status === "ok" ? Math.round(Number(st.progressPercent) * 10) / 10 : null }); })
+      .catch(() => { if (live) setPilotMap({ userId: pilotMapUser, pct: null }); });
+    return () => { live = false; };
+  }, [pilotMapUser, pilotRefresh]);
+  const pilotMapPct = pilotMapUser && pilotMap.userId === pilotMapUser ? pilotMap.pct : null;
+
+  useEffect(() => {
+    const target = pageToHash(shownPage, {
       courseId:   selectedCourse?.course_id,
       lessonId:   selectedLesson?.lesson_id,
       quizId:     selectedQuiz?.quiz_id,
       isPlaylist: !!playlistSnippetIds,
     });
     if (window.location.hash !== target) window.location.hash = target;
-  }, [page, selectedCourse, selectedLesson, selectedQuiz, playlistSnippetIds]);
+  }, [shownPage, selectedCourse, selectedLesson, selectedQuiz, playlistSnippetIds]);
 
   useEffect(() => {
     function onHashChange() {
@@ -327,7 +368,8 @@ export default function App() {
       // Every map step is best-effort: a slow or failing map call must never delay or break saving the completion.
       (async () => {
         const timeout = (ms) => new Promise(r => setTimeout(() => r(null), ms));
-        const before = MAP_LESSON_POPUP ? await Promise.race([fetchMapState(null).catch(() => null), timeout(1500)]) : null;
+        const popup = MAP_LESSON_POPUP && !IS_PILOT;   // pilot map moves with quiz answers, not lessons
+        const before = popup ? await Promise.race([fetchMapState(null).catch(() => null), timeout(1500)]) : null;
         const { error } = await saveCompletion(
           user.id,
           lessonId,
@@ -335,6 +377,7 @@ export default function App() {
           points || 0,
           snippetCount || null
         );
+        if (IS_PILOT) setPilotRefresh(k => k + 1);
         if (error || !before) return;
         const after = await Promise.race([fetchMapState(null).catch(() => null), timeout(3000)]);
         if (shouldShowMapPopup(before, after)) setMapPopup({ before, after });
@@ -508,6 +551,9 @@ export default function App() {
 
   async function openQuiz(quiz, { returnPage, ...ctx } = {}) {
     if (!quiz) return;
+    if (IS_PILOT) {
+      pilotQuizBeforeRef.current = user && !user.is_anonymous ? fetchMapState(PILOT_COURSE_ID).catch(() => null) : null;
+    }
     const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
     if ("course" in ctx) setSelectedCourse(ctx.course);
     if ("lesson" in ctx) setSelectedLesson(ctx.lesson);
@@ -518,6 +564,67 @@ export default function App() {
     goForward("quiz");
   }
 
+
+  // ── Pilot: open a day's lesson / quiz / one snippet ──────────────────────────
+  const pilotRowCache = useRef(new Map());
+  async function pilotRows(day) {
+    const hit = pilotRowCache.current.get(day.lessonId);
+    if (hit) return hit;
+    const [lessons, mods] = await Promise.all([
+      supabase("lessons", `?lesson_id=eq.${day.lessonId}&select=*`),
+      day.moduleId ? supabase("modules", `?module_id=eq.${day.moduleId}&select=*`) : Promise.resolve(null),
+    ]);
+    if (!lessons?.length) return null;
+    const rows = { lesson: lessons[0], mod: mods?.[0] || { module_id: day.moduleId, theme_id: day.themeId, level_id: day.levelId } };
+    pilotRowCache.current.set(day.lessonId, rows);
+    return rows;
+  }
+  const pilotCourseObj = () => ({ course_id: PILOT_COURSE_ID, course_name: pilot.course?.name || "" });
+
+  async function openPilotDay(day, { returnPage = "today", fromStart = false } = {}) {
+    if (!day) return;
+    if (!isReleased(day, pilot.now)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    const rows = await pilotRows(day);
+    if (!rows) return;
+    if (fromStart) setLessonProgress(prev => { const m = new Map(prev); m.delete(day.lessonId); return m; });
+    else if (Number.isInteger(day.snippetIndex) && !lessonProgress.has(day.lessonId)) {
+      setLessonProgress(prev => new Map(prev).set(day.lessonId, day.snippetIndex));   // resume where the server says
+    }
+    // every day's lesson, for the completion screen's "whole course done" check (the pilot shows no "Next lesson" button)
+    setModuleLessons(pilot.days.map(d => ({ lesson_id: d.lessonId, lesson_name: d.name })));
+    openLesson({ ...rows.lesson, lesson_name: day.name, lesson_description: day.description }, {
+      course: pilotCourseObj(), mod: rows.mod, theme: { theme_id: rows.mod.theme_id }, levelId: rows.mod.level_id || null, returnPage,
+    });
+  }
+
+  async function openPilotQuiz(day, returnPage = "today") {
+    if (!day?.quizId) return;
+    if (!isReleased(day, pilot.now)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), pilotRows(day)]);
+    if (!quizzes?.length) return;
+    await openQuiz(quizzes[0], { course: pilotCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage });
+  }
+
+  async function openPilotSnippet(snip) {
+    const day = pilot.days.find(d => d.lessonId === snip.lessonId);
+    if (!day) return;
+    const maps = await supabase("lesson_snippet_mapping", `?lesson_id=eq.${day.lessonId}&select=snippet_id,order_index&order=order_index`);
+    const idx = Math.max(0, (maps || []).findIndex(m => String(m.snippet_id) === String(snip.snippetId)));
+    setLessonProgress(prev => new Map(prev).set(day.lessonId, idx));
+    openPilotDay(day, { returnPage: "explore" });
+  }
+
+  function handlePilotQuizSubmitted() {
+    setPilotRefresh(k => k + 1);
+    const beforeP = pilotQuizBeforeRef.current;
+    pilotQuizBeforeRef.current = null;
+    if (!beforeP) return;
+    (async () => {
+      const before = await beforeP;
+      const after = await fetchMapState(PILOT_COURSE_ID).catch(() => null);
+      if (shouldShowMapPopup(before, after)) setMapPopup({ before, after });
+    })().catch(e => console.warn("pilot map popup:", e));
+  }
 
   async function handleBookmarkNavigate(item, fromSection) {
     try {
@@ -761,7 +868,7 @@ export default function App() {
       setForYouInitialSection(fromSection || "resume");
       openLesson(lesson, {
         ...(mod && { mod }), ...(theme && { theme }), ...(mod?.level_id && { levelId: mod.level_id }),
-        returnPage: "for-you",
+        returnPage: IS_PILOT ? "today" : "for-you",
       });
     } catch (e) {
       console.warn("handleOpenLessonById:", e);
@@ -802,8 +909,19 @@ export default function App() {
         break;
       case "lesson":
         if (selectedLesson?.lesson_id === id) setPage("player");
+        else if (IS_PILOT) {
+          const day = pilot.days.find(d => d.lessonId === id);
+          if (day && isReleased(day, pilot.now)) openPilotDay(day); else setPage("today");
+        }
         else handleOpenLessonById(id);
         break;
+      case "today":
+      case "journey":
+      case "explore":
+      case "me":
+        if (IS_PILOT) { setPage(name); break; }
+        window.history.replaceState(null, "", "#/");   // pilot-only address in the full app: plain home
+        setPage("home"); break;
       case "quiz":
         if (selectedQuiz?.quiz_id === id) setPage("quiz");
         else handleBookmarkNavigate({ content_type: "quiz", content_id: id });
@@ -828,8 +946,8 @@ export default function App() {
     user,
     profile,
     settings,
-    onHome:       () => goBack("home"),
-    onDashboard: () => goForward("dashboard"),
+    onHome:       () => goBack(IS_PILOT ? "today" : "home"),
+    onDashboard: () => goForward(IS_PILOT ? "me" : "dashboard"),
     onLikes:     () => goForward("likes"),
     onBookmarks: () => goForward("bookmarks"),
     onDiscover:  () => goForward("discover"),
@@ -848,7 +966,7 @@ export default function App() {
   };
 
   // Everything PageHeader needs, provided once instead of being passed through every page.
-  const navContextValue = {
+  const baseNavContext = {
     onHome:       () => { if (page !== "home") goBack("home"); },
     onAllCourses: () => { setAllCoursesSeed(null); goForward("all-courses"); },
     onForYou:     () => { setForYouInitialSection("resume"); goForward("for-you"); },
@@ -861,6 +979,19 @@ export default function App() {
     isAdmin, userEditorialRole,
     activePage: page,
     settings, onSaveSettings: handleSaveSettings, languages,
+  };
+  const pilotGo = (p) => { if (shownPage !== p) goForward(p); };
+  const navContextValue = !IS_PILOT ? baseNavContext : {
+    ...baseNavContext,
+    navLinks: pilotNavLinks(settings, pilotGo),
+    activeTabKey: pilotActiveTab(shownPage, shownPage === "quiz" ? quizReturnPage : playerReturnPage),
+    onHome: () => pilotGo("today"), onAllCourses: () => pilotGo("journey"), onForYou: () => pilotGo("explore"),
+    onDiscover: () => pilotGo("explore"), onDashboard: () => pilotGo("me"), onResume: () => pilotGo("today"),
+  };
+  const pilotBackLabel = (p) => pt(settings, p === "journey" ? "backToJourney" : p === "explore" ? "backToExplore" : "backToToday");
+  const pilotPageProps = {
+    settings, user, course: pilot.course, days: pilot.days, now: pilot.now,
+    loading: pilot.loading, error: pilot.error, onReload: pilot.reload,
   };
 
   // Label for the Lesson-complete screen's primary "Back to ___" button when
@@ -879,9 +1010,38 @@ export default function App() {
   }
 
   const renderPage = () => {
-    switch (page) {
+    switch (shownPage) {
+      case "today":
+        return (
+          <PilotTodayPage {...pilotPageProps} mapPercent={pilotMapPct}
+            onOpenDay={(d, o) => openPilotDay(d, { returnPage: "today", ...o })}
+            onOpenQuiz={d => openPilotQuiz(d, "today")}
+            onSignIn={() => setShowAuthModal(true)}
+            onGoMe={() => goForward("me")} onGoJourney={() => goForward("journey")} />
+        );
+      case "journey":
+        return (
+          <PilotJourneyPage {...pilotPageProps}
+            onOpenDay={d => openPilotDay(d, { returnPage: "journey" })}
+            onOpenQuiz={d => openPilotQuiz(d, "journey")}
+            onLocked={d => showToast(pt(settings, "notOpenYet", { date: formatDay(d.releaseAt, settings) }))} />
+        );
+      case "explore":
+        return (
+          <PilotExplorePage {...pilotPageProps} bookmarks={bookmarks}
+            onOpenSnippet={openPilotSnippet}
+            onSurprise={ids => handleSurpriseMe("explore", ids)} />
+        );
+      case "me":
+        return (
+          <PilotMePage settings={settings} user={user} courseId={PILOT_COURSE_ID} days={pilot.days} now={pilot.now}
+            refreshKey={pilotRefresh}
+            onSignIn={() => setShowAuthModal(true)}
+            onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")} />
+        );
       case "player": {
-        const backToLessonsLabel = playerReturnPage === "for-you"
+        const backToLessonsLabel = IS_PILOT ? pilotBackLabel(playerReturnPage)
+          : playerReturnPage === "for-you"
           ? forYouTabBackLabel(forYouInitialSection)
           : "Back to Lessons";
         return (
@@ -892,7 +1052,7 @@ export default function App() {
             module={selectedModule}
             lesson={selectedLesson}
             levelId={selectedLevelId}
-            allLessons={moduleLessons}
+            allLessons={IS_PILOT ? [] : moduleLessons}
             earnedBadges={earnedBadges}
             initialSnippetIndex={playlistSnippetIds ? playlistStartIndex : (lessonProgress.get(selectedLesson?.lesson_id) ?? 0)}
             playlistSnippetIds={playlistSnippetIds}
@@ -913,7 +1073,7 @@ export default function App() {
               playlistSource === "discover" ? () => { setPlaylistSnippetIds(null); goBack("discover"); } :
               playlistSource === "surprise" ? () => {
                 setPlaylistSnippetIds(null);
-                if (surpriseReturnPage === "for-you") { goBack("for-you"); } else { setPage("home"); }
+                if (surpriseReturnPage === "for-you" || surpriseReturnPage === "explore") { goBack(surpriseReturnPage); } else { setPage("home"); }
               } :
               playlistSource === "gateway"  ? () => { setPlaylistSnippetIds(null); setPage("home"); } :
               undefined
@@ -926,7 +1086,8 @@ export default function App() {
             playlistLabel={playlistLabel}
             snippetShareMsg={profile?.snippet_share_message || localStorage.getItem("indiyatra_snippet_share_message") || DEFAULT_SNIPPET_SHARE_MSG}
             lessonQuiz={lessonQuiz}
-            onTakeQuiz={lessonQuiz ? () => openQuiz(lessonQuiz, { returnPage: "player" }) : null}
+            onTakeQuiz={lessonQuiz ? () => openQuiz(lessonQuiz, { returnPage: IS_PILOT ? playerReturnPage : "player" }) : null}
+            dashboardLabel={IS_PILOT ? pt(settings, "seeMyMap") : undefined}
           />
         );
       }
@@ -1008,8 +1169,12 @@ export default function App() {
             questions={quizQuestions}
             lesson={selectedLesson}
             onBack={() => goBack(quizReturnPage)}
-            onDashboard={() => goForward("dashboard")}
+            onDashboard={() => goForward(IS_PILOT ? "me" : "dashboard")}
             onRetake={() => openQuiz(selectedQuiz)}
+            onSignIn={() => setShowAuthModal(true)}
+            onSubmitted={IS_PILOT ? handlePilotQuizSubmitted : undefined}
+            backLabel={IS_PILOT ? pilotBackLabel(quizReturnPage) : undefined}
+            dashboardLabel={IS_PILOT ? pt(settings, "seeMyMap") : undefined}
           />
         );
       case "course":
@@ -1114,6 +1279,11 @@ export default function App() {
           </Suspense>
         );
       case "gateway":
+        if (IS_PILOT) return (
+          <PilotWelcomePage {...pilotPageProps} languages={languages} onSaveSettings={handleSaveSettings}
+            onStartDay={d => openPilotDay(d, { returnPage: "today" })}
+            onSignIn={() => setShowAuthModal(true)} />
+        );
         return (
           <GatewayPage
             {...commonProps}
@@ -1139,15 +1309,16 @@ export default function App() {
       <NavContext.Provider value={navContextValue}>
       <EntityPreviewProvider>
         <style>{transitionStyles}</style>
-        <div key={page} className={`page-enter-${navDirection}`} style={{ display: "block", width: "100%" }}>
+        <div key={shownPage} className={`page-enter-${navDirection}`} style={{ display: "block", width: "100%" }}>
           {renderPage()}
-          {!["player", "quiz", "gateway"].includes(page) && <AppFooter />}
+          {!["player", "quiz", "gateway"].includes(shownPage) && <AppFooter />}
         </div>
 
         {mapPopup && (
           <Suspense fallback={null}>
             <MilestoneModal open before={mapPopup.before} after={mapPopup.after} seenKey={user?.id || "anon"}
-              onClose={() => setMapPopup(null)} onOpenDashboard={() => { setMapPopup(null); goForward("dashboard"); }} />
+              courseId={IS_PILOT ? PILOT_COURSE_ID : null}
+              onClose={() => setMapPopup(null)} onOpenDashboard={() => { setMapPopup(null); goForward(IS_PILOT ? "me" : "dashboard"); }} />
           </Suspense>
         )}
 
@@ -1155,14 +1326,15 @@ export default function App() {
           <AuthModal onClose={() => setShowAuthModal(false)} />
         )}
         {toastMsg && (
-          <div style={{
-            position: "fixed", bottom: "90px", left: "50%", transform: "translateX(-50%)",
-            background: "var(--color-primary)", color: "white", padding: "10px 22px",
-            borderRadius: "999px", fontSize: "0.875rem", fontWeight: 600,
-            boxShadow: "0 4px 20px rgba(0,0,0,0.25)", zIndex: 9999,
-            animation: "fadeUp 0.2s ease both", whiteSpace: "nowrap", pointerEvents: "none",
-          }}>
-            {toastMsg}
+          // Centred by a full-width row: the fadeUp animation sets `transform`, which used to cancel translateX(-50%).
+          <div role="status" style={{ position: "fixed", bottom: "90px", left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 9999, pointerEvents: "none", padding: "0 12px" }}>
+            <div style={{
+              background: "var(--color-primary)", color: "white", padding: "10px 22px",
+              borderRadius: "999px", fontSize: "0.875rem", fontWeight: 600, maxWidth: "100%", textAlign: "center",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.25)", animation: "fadeUp 0.2s ease both",
+            }}>
+              {toastMsg}
+            </div>
           </div>
         )}
         {showProfileModal && (

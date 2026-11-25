@@ -210,6 +210,14 @@ describe("progress-card text", () => {
       .toEqual({ lead: "Read 2 stories more to reach your next 45% step", names: "" });
     expect(nextUnlockText({ nextUnlock: null }, manifest)).toBe(null); expect(nextUnlockText(null, manifest)).toBe(null);
   });
+  it("counts questions instead of stories on the quiz basis (pilot course)", () => {
+    expect(nextUnlockText({ nextUnlock: { milestoneIndex: 1, thresholdPercent: 5, unit: "questions", questionsToGo: 3 } }, manifest))
+      .toEqual({ lead: "Answer 3 questions more to unveil", names: "Tungabhadra, Aravalli Range and Golden Temple" });
+    expect(nextUnlockText({ nextUnlock: { milestoneIndex: 9, thresholdPercent: 45, unit: "questions", questionsToGo: 1 } }, manifest))
+      .toEqual({ lead: "Answer 1 question more to reach your next 45% step", names: "" });
+    const t = summaryText({ status: "ok", basis: "quiz_questions", progressPercent: 4.7619, questions: { answered: 12, total: 252 }, plantCounts: {}, badges: [] }, manifest, []);
+    expect(t).toMatch(/^4\.8% of this course's quiz questions answered \(12 of 252\)\./);
+  });
   it("formats percentages", () => { expect(formatPercent(60)).toBe("60"); expect(formatPercent(59.96)).toBe("60.0"); expect(formatPercent(99.999)).toBe("100"); expect(formatPercent(12.5)).toBe("12.5"); expect(formatPercent("x")).toBe("0"); });
 });
 

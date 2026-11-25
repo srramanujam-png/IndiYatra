@@ -176,7 +176,10 @@ export function summaryText(state, manifest, unlocked) {
   const plants = (manifest?.plantRules || []).slice().sort((a, b) => a.order - b.order)
     .map((r) => `${state.plantCounts?.[r.tokenType] ?? 0} ${r.species}`).join(", ");
   const earned = (state.badges || []).filter((b) => b.earned).length;
-  return `${pct}% of your dharma seeds collected (${state.dharma?.awarded ?? 0} of ${state.dharma?.possible ?? 0}). ` +
+  const progressLine = state.basis === "quiz_questions"
+    ? `${pct}% of this course's quiz questions answered (${state.questions?.answered ?? 0} of ${state.questions?.total ?? 0}). `
+    : `${pct}% of your dharma seeds collected (${state.dharma?.awarded ?? 0} of ${state.dharma?.possible ?? 0}). `;
+  return progressLine +
     `Plants grown: ${plants}. ` +
     `${names.length ? `Unlocked: ${names.join(", ")}.` : "No rivers, mountain ranges or temples unlocked yet."} ` +
     `${earned} of ${(state.badges || []).length} badges earned.`;
@@ -208,10 +211,12 @@ export function unlockNames(manifest, index) {
 /** "Read 4 stories more to unveil Krishna and Eastern Ghats" — null when there is nothing left to unlock. */
 export function nextUnlockText(card, manifest) {
   const nu = card?.nextUnlock; if (!nu) return null;
-  const n = Number(nu.storiesToGo); if (!Number.isFinite(n) || n < 1) return null;
-  const stories = `${n} ${n === 1 ? "story" : "stories"}`;
+  const byQuestions = nu.unit === "questions";
+  const n = Number(byQuestions ? nu.questionsToGo : nu.storiesToGo); if (!Number.isFinite(n) || n < 1) return null;
+  const what = byQuestions ? `${n} ${n === 1 ? "question" : "questions"}` : `${n} ${n === 1 ? "story" : "stories"}`;
+  const verb = byQuestions ? "Answer" : "Read";
   const names = joinNames(unlockNames(manifest, nu.milestoneIndex));
-  return names ? { lead: `Read ${stories} more to unveil`, names } : { lead: `Read ${stories} more to reach your next ${nu.thresholdPercent}% step`, names: "" };
+  return names ? { lead: `${verb} ${what} more to unveil`, names } : { lead: `${verb} ${what} more to reach your next ${nu.thresholdPercent}% step`, names: "" };
 }
 
 /** Whole-number-or-one-decimal percent used by the Tibet label and the card ring. */

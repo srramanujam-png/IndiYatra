@@ -1,0 +1,49 @@
+// src/pilot/PilotParts.jsx — small pieces shared by the pilot screens.
+import PageHeader from "../components/PageHeader";
+import { globalStyles } from "../styles/global";
+import { t, countdownText } from "./strings";
+
+/** Page frame every pilot screen uses: the shared global styles (each page injects them), header, main column. */
+export function PilotFrame({ wide = false, className = "", children }) {
+  return (
+    <div className="pl-page">
+      <style>{globalStyles}</style>
+      <PageHeader />
+      <main className={`pl-main${wide ? " wide" : ""}${className ? " " + className : ""}`}>{children}</main>
+    </div>
+  );
+}
+
+export function DayDot({ state, day, size = 36 }) {
+  const icon = state === "done" ? "ti-check" : state === "locked" ? "ti-lock" : null;
+  return (
+    <span className={`pl-dot pl-dot-${state}`} style={{ width: size, height: size }} aria-hidden="true">
+      {icon ? <i className={`ti ${icon}`} /> : day}
+    </span>
+  );
+}
+
+export function Countdown({ targetIso, now, settings }) {
+  return <>{countdownText(targetIso, now, settings)}</>;
+}
+
+export function Cover({ url, label, className = "" }) {
+  return (
+    <div className={`pl-cover ${className}`} role={url ? "img" : undefined} aria-label={url ? label : undefined}
+      style={url ? { backgroundImage: `url("${String(url).replace(/"/g, "%22")}")` } : undefined}>
+      {!url && <span className="pl-cover-mark" aria-hidden="true"><i className="ti ti-building-monument" /></span>}
+    </div>
+  );
+}
+
+export function PilotStatus({ loading, error, empty, settings, onRetry }) {
+  if (loading) return <div className="pl-status" aria-busy="true"><span className="skel pl-skel" /><span className="skel pl-skel short" /></div>;
+  if (error) return (
+    <div className="pl-status" role="alert">
+      <p>{t(settings, "couldNotLoad")}</p>
+      {onRetry && <button type="button" className="pl-btn ghost" onClick={onRetry}>{t(settings, "retry")}</button>}
+    </div>
+  );
+  if (empty) return <div className="pl-status"><p>{t(settings, "noCourse")}</p></div>;
+  return null;
+}

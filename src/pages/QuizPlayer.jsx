@@ -31,6 +31,9 @@ export default function QuizPlayer({
   onDashboard,
   onRetake,
   onSignIn,
+  onSubmitted,                       // called with the server's result once a signed-in attempt is saved
+  backLabel = "Back to Lessons",
+  dashboardLabel = "Go to Dashboard",
   bookmarks = new Set(),
   onToggleBookmark,
   likes = new Set(),
@@ -450,6 +453,7 @@ export default function QuizPlayer({
             console.warn("[finishQuiz] server score differs from local:",
               data.score + "/" + data.max_score, "vs", earnedPoints + "/" + totalPoints);
           }
+          onSubmitted?.(data || null);
         });
       track("quiz_complete", {
         contentType: "quiz", contentId: quiz.quiz_id,
@@ -694,7 +698,7 @@ export default function QuizPlayer({
               You've used all {quiz.max_attempts} attempt{quiz.max_attempts !== 1 ? "s" : ""} for this quiz.
             </div>
             <div className="qp-score-actions">
-              <button className="qp-score-btn secondary" onClick={onBack}>Back to Lessons</button>
+              <button className="qp-score-btn secondary" onClick={onBack}>{backLabel}</button>
             </div>
           </div>
         </div>
@@ -814,10 +818,10 @@ export default function QuizPlayer({
                 </button>
               )}
               <button className="qp-score-btn secondary" onClick={onBack}>
-                Back to Lessons
+                {backLabel}
               </button>
               <button className="qp-score-btn ghost" onClick={onDashboard}>
-                Go to Dashboard
+                {dashboardLabel}
               </button>
             </div>
           </div>

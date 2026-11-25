@@ -138,5 +138,11 @@ BEGIN
     THEN E'PASS P19: signed-out visitors get the day list without progress\n' ELSE 'FAIL P19: ' || COALESCE(j::text, 'null') || E'\n' END;
 
   RESET role;
+  -- ═══ SQL editor (no signed-in user): an admin can set the schedule ═══
+  SELECT count(*) INTO n FROM public.schedule_course_daily(cP, DATE '2027-01-04', '06:00', 'Asia/Kolkata');
+  SELECT count(*) INTO n FROM lessons WHERE lesson_id IN (l1, l2, l3) AND release_at = CASE lesson_id
+           WHEN l1 THEN TIMESTAMPTZ '2027-01-04 06:00+05:30' WHEN l2 THEN TIMESTAMPTZ '2027-01-05 06:00+05:30' ELSE TIMESTAMPTZ '2027-01-06 06:00+05:30' END;
+  rep := rep || CASE WHEN n = 3 THEN E'PASS P20: schedule_course_daily gives day N the date N−1 days after day 1, 06:00 IST\n' ELSE 'FAIL P20: ' || n || E' of 3 lessons scheduled correctly\n' END;
+
   RAISE EXCEPTION '%', rep || E'══ END OF REPORT — the ERROR wrapper is intentional (it rolls everything back) ══';
 END $$;

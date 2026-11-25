@@ -221,7 +221,8 @@ export default function PageHeader(props) {
     ? "Guest"
     : (profile?.display_name || (user?.email ? user.email.split("@")[0] : ""));
   const avatarLabel = isGuest ? "G" : (rawLabel.slice(0, 2).toUpperCase() || "?");
-  const activeTab   = PAGE_TO_TAB[activePage] || "";
+  // A caller-supplied tab list (the pilot) marks its links with `key` and picks the active one itself.
+  const activeTab   = merged.activeTabKey ?? (PAGE_TO_TAB[activePage] || "");
 
   /* hasResume: only for logged-in users with a saved route */
   const hasResume = !!(onResume && !isGuest && profile?.last_visited_route);
@@ -323,8 +324,8 @@ export default function PageHeader(props) {
         {/* ── Desktop: icon+text nav links ───────────────────── */}
         <nav className="header-nav hdr-desktop" style={{ display: "flex", alignItems: "center", gap: "2px", flex: 1, overflowX: "hidden" }}>
           {navLinks.map((l, i) => {
-            const Ic = LABEL_IC[l.label];
-            const isActive = l.label === activeTab;
+            const Ic = l.icon || LABEL_IC[l.label];
+            const isActive = (l.key ?? l.label) === activeTab;
             return (
               <button key={i}
                 className={"hdr-nav-link" + (isActive ? " active" : "")}
@@ -478,9 +479,9 @@ export default function PageHeader(props) {
       {/* ── Bottom tab bar — mobile/tablet only ──────────────── */}
       <nav className="btm-nav hdr-mobile" aria-label="Main navigation">
         {navLinks.map((l, i) => {
-          const Ic = LABEL_IC[l.label];
+          const Ic = l.icon || LABEL_IC[l.label];
           if (!Ic) return null;
-          const isActive = l.label === activeTab;
+          const isActive = (l.key ?? l.label) === activeTab;
           return (
             <button key={i} className="btm-tab" onClick={l.onClick}
               type="button" aria-label={l.label}>

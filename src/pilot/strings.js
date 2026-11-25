@@ -1,0 +1,134 @@
+// src/pilot/strings.js — interface text for the pilot screens.
+//
+// Lesson titles, snippet text and quiz questions come translated from the database. This file holds
+// only the words around them (buttons, labels). English is complete; add a block per language, keyed
+// by languages.language_code (the code the language menu stores in settings.languageCode). A missing
+// key falls back to English, so a partly translated block is safe to ship.
+//
+//   t(settings, "startDay", { n: 1 })  →  "Start day 1"
+
+import { formatCountdown } from "./schedule";
+
+const en = {
+  // tabs
+  tabToday: "Today",
+  tabJourney: "Journey",
+  tabExplore: "Explore",
+  tabMe: "Me",
+
+  // welcome
+  chooseLanguage: "Choose your language",
+  courseFacts: "{days} days · {snippets} snippets a day · about {minutes} min",
+  startDay: "Start day {n}",
+  noSignupNeeded: "No sign-up needed to try",
+  haveAccount: "I already have an account",
+  whatYoullLearn: "What you'll learn",
+  moreDays: "… {n} more, one a day",
+  opensOn: "Opens {date}",
+  open: "Open",
+  courseStartsOn: "The course starts on {date}",
+
+  // today
+  dayOf: "Day {n} of {total}",
+  dayShort: "Day {n}",
+  streakDays: "{n}-day streak",
+  snippetOf: "Snippet {i} of {n}",
+  snippetsCount: "{n} snippets",
+  startReading: "Start reading",
+  continueReading: "Continue reading",
+  takeQuiz: "Take today's quiz",
+  quizAfterLesson: "Opens after the last snippet",
+  quizDone: "Quiz done · {score}/{max}",
+  doneForToday: "Done for today",
+  doneForTodayBody: "Well done. Come back tomorrow for the next lesson.",
+  readAgain: "Read again",
+  catchUp: "Catch up",
+  catchUpBody: "Still open. Catching up keeps your streak going.",
+  seeAllDays: "See all {n} days to catch up",
+  tomorrow: "Coming next",
+  unlocksIn: "Day {n} opens in {time}",
+  lastDayDone: "That was the last day of the course.",
+  courseComplete: "Course complete",
+  courseCompleteBody: "You finished all {n} days. Your map shows everything you unveiled.",
+  signInToKeep: "Sign in to take the quiz and keep your streak",
+  signIn: "Sign in",
+  yourMap: "Your map",
+  mapPercent: "{p}% of the map unveiled",
+  noCourse: "This course isn't available right now.",
+  loading: "Loading…",
+  retry: "Try again",
+  couldNotLoad: "Couldn't load the course. Check your connection and try again.",
+
+  // journey
+  daysDone: "{n} of {total} days done",
+  stateDone: "Done",
+  stateToday: "Today",
+  stateMissed: "Catch up",
+  stateLocked: "Opens {date}",
+  quizScore: "Quiz {score}/{max}",
+  quiz: "Quiz",
+  notOpenYet: "This day opens {date}",
+
+  // explore
+  searchPlaceholder: "Search stories in this course",
+  noResults: "No stories match “{q}” yet. More open every day.",
+  shelfNewest: "Newest: day {n}",
+  shelfMostLiked: "Most liked in this course",
+  shelfYourLikes: "Your likes",
+  shelfYourBookmarks: "Your bookmarks",
+  surpriseMe: "Surprise me",
+  surpriseBody: "A random mix from the days that are open",
+  exploreEmpty: "Stories appear here as the days open.",
+
+  // me
+  meTitle: "Your progress",
+  statDays: "Days done",
+  statStreak: "Streak",
+  statQuestions: "Questions answered",
+  statDharma: "Dharma seeds",
+  likes: "Likes",
+  bookmarks: "Bookmarks",
+  settings: "Settings",
+  signInForMap: "Sign in to grow your India map",
+  signInForMapBody: "Your map fills in as you answer the daily quiz questions.",
+
+  // countdowns
+  lessThanMinute: "less than a minute",
+  minutes: "{m} min",
+  hoursMinutes: "{h} h {m} min",
+  days: "{n} days",
+
+  // player / quiz return buttons
+  backToToday: "Back to Today",
+  backToJourney: "Back to Journey",
+  backToExplore: "Back to Explore",
+  seeMyMap: "See my map",
+};
+
+// Add translations here, e.g.  hi: { tabToday: "आज", ... }  — keys left out fall back to English.
+export const STRINGS = { en };
+
+export function t(settings, key, vars) {
+  const code = (settings?.languageCode || "en").toLowerCase();
+  const s = STRINGS[code]?.[key] ?? en[key] ?? key;
+  return vars ? s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`)) : s;
+}
+
+/** Locale for dates: the learner's language, Indian region, falling back to English (India). */
+export function localeFor(settings) {
+  const code = (settings?.languageCode || "en").toLowerCase();
+  try { return Intl.DateTimeFormat.supportedLocalesOf([`${code}-IN`]).length ? `${code}-IN` : "en-IN"; } catch { return "en-IN"; }
+}
+
+export function formatDay(iso, settings) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleDateString(localeFor(settings), { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** "Day 8 opens in 14 h 5 min" — the time part, in the learner's language. */
+export function countdownText(targetIso, now, settings) {
+  if (!targetIso) return "";
+  const c = formatCountdown(Date.parse(targetIso), now);
+  return t(settings, c.key, c.vars);
+}

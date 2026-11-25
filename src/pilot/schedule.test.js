@@ -1,0 +1,68 @@
+import { describe, it, expect } from "vitest";
+import { withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor } from "./schedule";
+
+const NOW = Date.parse("2026-12-07T10:00:00Z");
+const DAY = 86400000;
+// 18 days, day 1 opened 6 days ago → days 1..7 are open, 8..18 locked
+const mk = (n, extra = {}) => ({ day: n, lessonId: `L${n}`, quizId: `Q${n}`, quizPublished: true, releaseAt: new Date(NOW - (7 - n) * DAY + 60000 * (n === 7 ? -1 : 0)).toISOString(), ...extra });
+const course = (done = []) => Array.from({ length: 18 }, (_, i) => mk(i + 1, done.includes(i + 1) ? { lessonDone: true, quizDoneAt: "2026-12-01T00:00:00Z" } : {}));
+
+describe("pilot schedule", () => {
+  it("today is the latest open day; the next locked day follows it", () => {
+    const days = course();
+    expect(todayDay(days, NOW).day).toBe(7);
+    expect(nextLockedDay(days, NOW).day).toBe(8);
+    expect(todayDay(days, NOW - 30 * DAY)).toBe(null);           // before the course starts
+    expect(nextLockedDay(days, NOW + 30 * DAY)).toBe(null);      // after the last day
+  });
+
+  it("labels each day done / today / missed / locked", () => {
+    const days = course([1, 2, 3, 5, 6]);
+    const t = todayDay(days, NOW);
+    expect(days.slice(0, 9).map((d) => dayState(d, t, NOW))).toEqual(["done", "done", "done", "missed", "done", "done", "today", "locked", "locked"]);
+    expect(missedDays(days, NOW).map((d) => d.day)).toEqual([4]);
+    expect(doneCount(days)).toBe(5);
+  });
+
+  it("a day is done when its quiz is submitted; without a quiz, when the lesson is complete", () => {
+    const t = mk(7);
+    expect(dayState({ ...mk(7), lessonDone: true }, t, NOW)).toBe("today");
+    expect(dayState({ ...mk(7), lessonDone: true, quizDoneAt: "x" }, t, NOW)).toBe("done");
+    expect(dayState({ ...mk(7), quizId: null, lessonDone: true }, t, NOW)).toBe("done");
+    expect(dayState({ ...mk(7), quizPublished: false, lessonDone: true }, t, NOW)).toBe("done");
+  });
+
+  it("today's card moves start → continue → quiz → done", () => {
+    expect(todayStep(mk(7))).toBe("start");
+    expect(todayStep({ ...mk(7), snippetIndex: 4 })).toBe("continue");
+    expect(todayStep({ ...mk(7), lessonDone: true })).toBe("quiz");
+    expect(todayStep({ ...mk(7), lessonDone: true, quizDoneAt: "x" })).toBe("done");
+    expect(todayStep(null)).toBe(null);
+  });
+
+  it("streak: today not done yet does not break it; a missed day does until it is caught up", () => {
+    expect(streak(course([1, 2, 3, 4, 5, 6]), NOW)).toBe(6);         // today still open
+    expect(streak(course([1, 2, 3, 4, 5, 6, 7]), NOW)).toBe(7);
+    expect(streak(course([1, 2, 3, 5, 6]), NOW)).toBe(2);            // day 4 missed
+    expect(streak(course([1, 2, 3, 4, 5, 6]), NOW)).toBe(6);         // …caught up: the runs join again
+    expect(streak(course([1, 2, 3, 4, 5]), NOW)).toBe(0);            // yesterday (6) missed
+    expect(streak(course([]), NOW - 30 * DAY)).toBe(0);
+  });
+
+  it("guests: local completions and positions count", () => {
+    const days = withLocalProgress(course(), new Set(["L7"]), new Map([["L6", 3]]));
+    expect(days[6].lessonDone).toBe(true);
+    expect(days[5].snippetIndex).toBe(3);
+    expect(withLocalProgress([{ lessonId: "x", snippetIndex: 5 }], null, null)[0].snippetIndex).toBe(5);
+  });
+
+  it("countdowns and reading time", () => {
+    expect(formatCountdown(NOW + 30000, NOW)).toEqual({ key: "lessThanMinute" });
+    expect(formatCountdown(NOW + 45 * 60000, NOW)).toEqual({ key: "minutes", vars: { m: 45 } });
+    expect(formatCountdown(NOW + (14 * 60 + 5) * 60000, NOW)).toEqual({ key: "hoursMinutes", vars: { h: 14, m: 5 } });
+    expect(formatCountdown(NOW + 5 * DAY, NOW)).toEqual({ key: "days", vars: { n: 5 } });
+    expect(formatCountdown(NOW - 1000, NOW)).toEqual({ key: "lessThanMinute" });
+    expect(minutesFor(14)).toBe(9);
+    expect(minutesFor(0)).toBe(1);
+  });
+});

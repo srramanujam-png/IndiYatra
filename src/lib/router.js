@@ -30,6 +30,11 @@ const SIMPLE_PAGES = {
   "bookmarks":   "#/bookmarks",
   "admin":       "#/admin",
   "editor":      "#/editor",
+  // one-course pilot (VITE_PILOT_COURSE_ID)
+  "today":       "#/today",
+  "journey":     "#/journey",
+  "explore":     "#/explore",
+  "me":          "#/me",
 };
 
 /** Current page-state → hash string. ctx carries the selected entities. */
@@ -71,6 +76,10 @@ export function parseHash(hash) {
     "bookmarks":"bookmarks",
     "admin":    "admin",
     "editor":   "editor",
+    "today":    "today",
+    "journey":  "journey",
+    "explore":  "explore",
+    "me":       "me",
   };
   if (head in simple) return { name: simple[head], id: null };
   if (head === "course")          return { name: "course",          id };
@@ -83,5 +92,6 @@ export function parseHash(hash) {
 /** True if the hash points at a specific place worth restoring on load. */
 export function isDeepHash(hash) {
   const { name } = parseHash(hash);
-  return name !== "home" && name !== "gateway";
+  // The pilot's tab pages are starting points, not deep links (a first-time visitor still gets Welcome).
+  return !["home", "gateway", "today", "journey", "explore", "me"].includes(name);
 }

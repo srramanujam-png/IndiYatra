@@ -1,0 +1,93 @@
+// src/pilot/schedule.js — pure day / streak logic for the one-course pilot.
+//
+// Input: the `days` array from get_course_schedule (one entry per lesson, in course order) plus
+// local progress the app already keeps for guests (completedLessons, lessonProgress).
+// Decisions (Gopal, 25 Nov 2026):
+//   • lessons open on the same date for everyone (release_at, set by schedule_course_daily)
+//   • flat list of days, no week grouping
+//   • a missed day can be caught up, and catching up keeps the streak going
+// A day is DONE when its quiz has been submitted (the quiz opens after the lesson). A lesson with no
+// quiz is done when the lesson is completed.
+
+/** Merge server progress with what the app knows locally (guests keep progress only in memory). */
+export function withLocalProgress(days, completedLessons, lessonProgress) {
+  return (days || []).map((d) => {
+    const localDone = !!completedLessons?.has?.(d.lessonId);
+    const localIdx = lessonProgress?.get?.(d.lessonId);
+    return {
+      ...d,
+      lessonDone: !!d.lessonDone || localDone,
+      snippetIndex: Number.isInteger(localIdx) ? localIdx : (d.snippetIndex ?? null),
+    };
+  });
+}
+
+export const isReleased = (day, nowMs) => !day.releaseAt || Date.parse(day.releaseAt) <= nowMs;
+export const hasQuiz = (day) => !!day.quizId && day.quizPublished !== false;
+export const isDone = (day) => (hasQuiz(day) ? !!day.quizDoneAt : !!day.lessonDone);
+
+/** The latest released day ("today's lesson"), or null before day 1 opens. */
+export function todayDay(days, nowMs) {
+  let t = null;
+  for (const d of days || []) if (isReleased(d, nowMs)) t = d;
+  return t;
+}
+
+/** The first day that has not opened yet, or null when every day is open. */
+export function nextLockedDay(days, nowMs) {
+  return (days || []).find((d) => !isReleased(d, nowMs)) || null;
+}
+
+/** 'done' | 'today' | 'missed' | 'locked' — what the Journey list shows for one day. */
+export function dayState(day, today, nowMs) {
+  if (!isReleased(day, nowMs)) return "locked";
+  if (isDone(day)) return "done";
+  if (today && day.day === today.day) return "today";
+  return "missed";
+}
+
+/** Where today's card stands: 'start' | 'continue' | 'quiz' | 'done'. */
+export function todayStep(day) {
+  if (!day) return null;
+  if (isDone(day)) return "done";
+  if (day.lessonDone) return hasQuiz(day) ? "quiz" : "done";
+  if (Number.isInteger(day.snippetIndex) && day.snippetIndex > 0) return "continue";
+  return "start";
+}
+
+/**
+ * Streak with catch-up: the run of DONE days ending at today's day — or at yesterday's while today's is
+ * still open. When does not matter, so catching up a missed day joins the runs on either side of it.
+ */
+export function streak(days, nowMs) {
+  const open = (days || []).filter((d) => isReleased(d, nowMs));
+  if (!open.length) return 0;
+  let i = open.length - 1;
+  if (!isDone(open[i])) i -= 1;           // today's lesson not done yet: the streak is not broken
+  let n = 0;
+  for (; i >= 0 && isDone(open[i]); i -= 1) n += 1;
+  return n;
+}
+
+/** Days done / days in the course. */
+export function doneCount(days) { return (days || []).filter(isDone).length; }
+
+/** Released days before today's that are not done yet, oldest first. */
+export function missedDays(days, nowMs) {
+  const t = todayDay(days, nowMs);
+  return (days || []).filter((d) => isReleased(d, nowMs) && !isDone(d) && t && d.day < t.day);
+}
+
+/** "3 h 20 min", "45 min", "less than a minute" — time left until `targetMs`. */
+export function formatCountdown(targetMs, nowMs) {
+  const ms = Math.max(0, targetMs - nowMs);
+  const mins = Math.floor(ms / 60000);
+  if (mins < 1) return { key: "lessThanMinute" };
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (h >= 48) return { key: "days", vars: { n: Math.round(h / 24) } };
+  if (h === 0) return { key: "minutes", vars: { m } };
+  return { key: "hoursMinutes", vars: { h, m } };
+}
+
+/** Rough minutes to read a day's snippets (about 40 seconds a snippet), at least 1. */
+export const minutesFor = (snippetCount) => Math.max(1, Math.round(((snippetCount || 0) * 40) / 60));

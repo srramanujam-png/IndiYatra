@@ -71,7 +71,9 @@ CREATE OR REPLACE FUNCTION public.schedule_course_daily(
 ) RETURNS TABLE(day int, lesson_id uuid, lesson_name text, release_at timestamptz)
   LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
 BEGIN
-  IF NOT is_editorial_staff() AND NOT is_admin() THEN
+  -- Editorial staff through the app, or an admin in the Supabase SQL editor (no signed-in user, and not
+  -- arriving through the API, whose connections log in as 'authenticator').
+  IF NOT (is_editorial_staff() OR is_admin() OR (auth.uid() IS NULL AND session_user <> 'authenticator')) THEN
     RAISE EXCEPTION 'editorial staff only' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY

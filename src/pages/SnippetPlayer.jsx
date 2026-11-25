@@ -33,6 +33,7 @@ export default function SnippetPlayer({
   snippetShareMsg = DEFAULT_SNIPPET_SHARE_MSG,
   lessonQuiz = null,
   onTakeQuiz = null,
+  dashboardLabel = "Go to Dashboard",
   languages = [],
   onSaveSettings,
 }) {
@@ -1160,7 +1161,7 @@ export default function SnippetPlayer({
                     <div className="comp-subtitle">You've read <strong>{batchViewedCount}</strong> of <strong>{snippets.length}</strong> snippets in <strong>{playlistLabel || "this playlist"}</strong>.</div>
                     <button className="comp-btn comp-primary" onClick={backToPlaylist}>{batchBackLabel}</button>
                     <button className="comp-btn comp-secondary" onClick={() => setDone(false)}>Continue Reading {shortPlaylistLabel}</button>
-                    <button className="comp-btn comp-dashboard" onClick={onDashboard}>Go to Dashboard</button>
+                    <button className="comp-btn comp-dashboard" onClick={onDashboard}>{dashboardLabel}</button>
                   </>
                 ) : (
                   <>
@@ -1169,7 +1170,7 @@ export default function SnippetPlayer({
                     <div className="comp-subtitle">You've reviewed all <strong>{snippets.length}</strong> snippet{snippets.length !== 1 ? "s" : ""} in <strong>{playlistLabel || "this playlist"}</strong>.</div>
                     <button className="comp-btn comp-primary" onClick={backToPlaylist}>{playlistKind === "discover" ? "Back to Discover" : playlistKind === "surprise" ? "Back to Surprise" : "Back to Likes"}</button>
                     <button className="comp-btn comp-secondary" onClick={() => { setCurrent(0); setDone(false); }}>Review Again</button>
-                    <button className="comp-btn comp-dashboard" onClick={onDashboard}>Go to Dashboard</button>
+                    <button className="comp-btn comp-dashboard" onClick={onDashboard}>{dashboardLabel}</button>
                   </>
                 )
               ) : (
@@ -1212,7 +1213,7 @@ export default function SnippetPlayer({
                     </button>
                   )}
                   <button className="comp-btn comp-primary" onClick={onBackToLessons}>{backToLessonsLabel}</button>
-                  <button className="comp-btn comp-dashboard" onClick={onDashboard}>Go to Dashboard</button>
+                  <button className="comp-btn comp-dashboard" onClick={onDashboard}>{dashboardLabel}</button>
                   <button className="comp-btn comp-secondary" onClick={() => { setCurrent(0); setDone(false); }}>Review Again</button>
                 </>
               )}
