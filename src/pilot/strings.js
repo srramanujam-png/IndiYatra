@@ -53,6 +53,7 @@ const en = {
   courseComplete: "Course complete",
   courseCompleteBody: "You finished all {n} days. Your map shows everything you unveiled.",
   signInToKeep: "Sign in to take the quiz and keep your streak",
+  guestNudge: "You're playing as a guest, so your progress stays on this phone. Sign in to keep it on any device.",
   signIn: "Sign in",
   yourMap: "Your map",
   mapPercent: "{p}% of the map unveiled",

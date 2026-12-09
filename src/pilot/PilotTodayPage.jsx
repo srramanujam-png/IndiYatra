@@ -5,6 +5,7 @@ import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQ
 import { PilotFrame, Cover, Countdown, PilotStatus } from "./PilotParts";
 
 export default function PilotTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
+  canPlay = false, isGuest = false, guestNudge = "",
   onOpenDay, onOpenQuiz, onSignIn, onGoMe, onGoJourney }) {
   const today = todayDay(days, now);
   const next = nextLockedDay(days, now);
@@ -57,7 +58,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
                 )}
                 {step === "start" && <button type="button" className="pl-btn primary block" onClick={() => onOpenDay(today)}>{t(settings, "startReading")}</button>}
                 {step === "continue" && <button type="button" className="pl-btn primary block" onClick={() => onOpenDay(today)}>{t(settings, "continueReading")}</button>}
-                {step === "quiz" && (signedIn
+                {step === "quiz" && (canPlay
                   ? <button type="button" className="pl-btn primary block" onClick={() => onOpenQuiz(today)}>{t(settings, "takeQuiz")}</button>
                   : <button type="button" className="pl-btn primary block" onClick={onSignIn}>{t(settings, "signInToKeep")}</button>)}
                 {step === "done" && (
@@ -79,7 +80,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
             )}
 
             {missed.slice(0, 3).map((d) => (
-              <button key={d.lessonId} type="button" className="pl-tile warn" onClick={() => (isQuizOnly(d) ? (signedIn ? onOpenQuiz(d) : onSignIn()) : d.lessonDone && hasQuiz(d) && signedIn ? onOpenQuiz(d) : onOpenDay(d))}>
+              <button key={d.lessonId} type="button" className="pl-tile warn" onClick={() => (isQuizOnly(d) ? (canPlay ? onOpenQuiz(d) : onSignIn()) : d.lessonDone && hasQuiz(d) && canPlay ? onOpenQuiz(d) : onOpenDay(d))}>
                 <i className="ti ti-history" aria-hidden="true" />
                 <div><b>{t(settings, "catchUp")}: {t(settings, "dayOf", { n: d.day, total })}</b><span>{d.name}</span><span>{t(settings, "catchUpBody")}</span></div>
                 <i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" />
@@ -94,6 +95,14 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
               <div className="pl-tile">
                 <i className="ti ti-user-circle" aria-hidden="true" />
                 <div><b>{t(settings, "signInToKeep")}</b></div>
+                <button type="button" className="pl-btn small" onClick={onSignIn}>{t(settings, "signIn")}</button>
+              </div>
+            )}
+
+            {isGuest && guestNudge && doneCount(days) > 0 && (
+              <div className="pl-tile">
+                <i className="ti ti-user-circle" aria-hidden="true" />
+                <div><b>{guestNudge}</b></div>
                 <button type="button" className="pl-btn small" onClick={onSignIn}>{t(settings, "signIn")}</button>
               </div>
             )}

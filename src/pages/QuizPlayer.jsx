@@ -32,6 +32,8 @@ export default function QuizPlayer({
   onRetake,
   onSignIn,
   onSubmitted,                       // called with the server's result once a signed-in attempt is saved
+  allowGuest = false,                // pilot: a guest session may answer (the database decides too)
+  guestNudge = null,                 // pilot: text inviting a guest to sign in, shown on the score screen
   backLabel = "Back to Lessons",
   dashboardLabel = "Go to Dashboard",
   bookmarks = new Set(),
@@ -249,7 +251,7 @@ export default function QuizPlayer({
   async function selectOption(optionLabel) {
     if (isAnswered || gradingRef.current) return;
     // Audit fix H4: answers are checked and locked on the server, per account.
-    if (q.correct_option == null && (!user || user.is_anonymous)) {
+    if (q.correct_option == null && (!user || (user.is_anonymous && !allowGuest))) {
       showSigninToast("Sign in to play quizzes");
       onSignIn?.();
       return;
@@ -810,6 +812,13 @@ export default function QuizPlayer({
                 <span>Share</span>
               </button>
             </div>
+
+            {user?.is_anonymous && guestNudge && onSignIn && (
+              <div className="qp-guest-nudge" role="note">
+                <p>{guestNudge}</p>
+                <button className="qp-score-btn primary" onClick={onSignIn}>Sign in</button>
+              </div>
+            )}
 
             <div className="qp-score-actions">
               {onRetake && !(quiz.max_attempts && attemptCount >= quiz.max_attempts) && (

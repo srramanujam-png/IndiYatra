@@ -280,6 +280,8 @@
   .qp-pass-badge.fail { background: #FEF2F2; color: #7F1D1D; border: 1.5px solid #DC2626; }
 
   .qp-score-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .qp-guest-nudge { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFF8EE; text-align: left; }
+  .qp-guest-nudge p { margin: 0 0 10px; font-size: 0.9375rem; line-height: 1.5; color: var(--color-text-body); overflow-wrap: anywhere; }
   .qp-score-btn {
     border-radius: 999px; padding: 13px; font-size: 1rem; font-weight: 600;
     cursor: pointer; border: 2px solid transparent;

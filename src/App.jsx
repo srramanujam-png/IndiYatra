@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
-import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, getQuizForLesson } from "./lib/auth";
+import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, getQuizForLesson, signInAnonymously } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
@@ -36,6 +36,7 @@ import AppFooter from "./components/AppFooter";
 // One-course pilot (VITE_PILOT_COURSE_ID): Welcome / Today / Journey / Explore / Me. Unset = full app, unchanged.
 import { IS_PILOT, PILOT_COURSE_ID, PILOT_REDIRECT } from "./pilot/config";
 import { usePilotSchedule } from "./pilot/usePilotSchedule";
+import { usePilotSettings } from "./pilot/usePilotSettings";
 import { pilotNavLinks, pilotActiveTab } from "./pilot/tabs";
 import { t as pt, formatDay } from "./pilot/strings";
 import { isReleased, canOpenDay, isQuizOnly, allQuizOnly } from "./pilot/schedule";
@@ -130,6 +131,8 @@ export default function App() {
   // ── Pilot: one course, one shared day list for every tab ──
   const [pilotRefresh, setPilotRefresh] = useState(0);
   const [pilotMap, setPilotMap]         = useState({ userId: null, pct: null });
+  const pilotSite = usePilotSettings(IS_PILOT);              // guests-may-play switch and the sign-in nudge text
+  const guestsCanPlay = IS_PILOT && pilotSite.guestsCanPlay;
   const [pilotStaff, setPilotStaff]   = useState(false);   // Admin / Creator: may preview days before they open
   const pilotQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
   const pilot = usePilotSchedule({
@@ -604,9 +607,20 @@ export default function App() {
     });
   }
 
+  // A quiz needs a session. Signed-in learners and guests already have one; a first-time visitor gets a guest
+  // session on the spot when guests may play, otherwise the sign-in box opens.
+  async function ensureQuizSession() {
+    if (user) return true;
+    if (!guestsCanPlay) { setShowAuthModal(true); return false; }
+    const { error } = await signInAnonymously();
+    if (error) { showToast(error.message || "Could not start. Please try again."); setShowAuthModal(true); return false; }
+    return true;
+  }
+
   async function openPilotQuiz(day, returnPage = "today") {
     if (!day?.quizId) return;
     if (!canOpenDay(day, pilot.now, pilotStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    if (!(await ensureQuizSession())) return;
     const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), pilotRows(day)]);
     if (!quizzes?.length) return;
     await openQuiz(quizzes[0], { course: pilotCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage });
@@ -999,6 +1013,9 @@ export default function App() {
   const pilotPageProps = {
     settings, user, course: pilot.course, days: pilot.days, now: pilot.now,
     loading: pilot.loading, error: pilot.error, onReload: pilot.reload,
+    canPlay: !!user || guestsCanPlay,                       // can start a quiz from here (signed in, guest, or a guest session is created on tap)
+    isGuest: !!user?.is_anonymous, guestsCanPlay,
+    guestNudge: pilotSite.guestNudge || pt(settings, "guestNudge"),
   };
 
   // Label for the Lesson-complete screen's primary "Back to ___" button when
@@ -1182,6 +1199,8 @@ export default function App() {
             onRetake={() => openQuiz(selectedQuiz)}
             onSignIn={() => setShowAuthModal(true)}
             onSubmitted={IS_PILOT ? handlePilotQuizSubmitted : undefined}
+            allowGuest={guestsCanPlay}
+            guestNudge={guestsCanPlay ? (pilotSite.guestNudge || pt(settings, "guestNudge")) : null}
             backLabel={IS_PILOT ? pilotBackLabel(quizReturnPage) : undefined}
             dashboardLabel={IS_PILOT ? pt(settings, "seeMyMap") : undefined}
           />
@@ -1290,9 +1309,7 @@ export default function App() {
       case "gateway":
         if (IS_PILOT) return (
           <PilotWelcomePage {...pilotPageProps} languages={languages} onSaveSettings={handleSaveSettings}
-            onStartDay={d => (isQuizOnly(d)
-              ? (user && !user.is_anonymous ? openPilotQuiz(d, "today") : setShowAuthModal(true))
-              : openPilotDay(d, { returnPage: "today" }))}
+            onStartDay={d => (isQuizOnly(d) ? openPilotQuiz(d, "today") : openPilotDay(d, { returnPage: "today" }))}
             onSignIn={() => setShowAuthModal(true)} />
         );
         return (

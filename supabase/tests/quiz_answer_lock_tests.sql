@@ -107,6 +107,11 @@ BEGIN
                      ELSE 'FAIL Q14: rank ' || COALESCE(r.user_rank::text, 'null') || ' of ' || COALESCE(r.total_users::text, 'null') || E'\n' END;
 
   -- ═══ who may not check answers ═══
+  -- the pilot lets guests in while site_settings 'pilot_guests_can_play_quizzes' is 'true' (20261209000100);
+  -- this test is about the rule underneath, so switch it off first
+  RESET role;
+  UPDATE public.site_settings SET value = 'false' WHERE key = 'pilot_guests_can_play_quizzes';
+  PERFORM set_config('role', 'authenticated', true);
   PERFORM set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'is_anonymous', true)::text, true);
   BEGIN PERFORM * FROM public.answer_quiz_question(qz, 'standalone', q1, 'right'); rep := rep || E'FAIL Q15: guest (anonymous sign-in) got an answer\n';
   EXCEPTION WHEN OTHERS THEN rep := rep || 'PASS Q15: guest rejected (' || SQLERRM || E')\n'; END;
