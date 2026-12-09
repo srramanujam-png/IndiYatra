@@ -19,6 +19,8 @@ const en = {
   // welcome
   chooseLanguage: "Choose your language",
   courseFacts: "{days} days · {snippets} snippets a day · about {minutes} min",
+  courseFactsQuiz: "{days} daily quizzes · one opens each day",
+  quizOnlyDay: "Quiz",
   startDay: "Start day {n}",
   noSignupNeeded: "No sign-up needed to try",
   haveAccount: "I already have an account",

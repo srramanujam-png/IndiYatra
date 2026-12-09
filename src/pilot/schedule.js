@@ -24,6 +24,10 @@ export function withLocalProgress(days, completedLessons, lessonProgress) {
 
 export const isReleased = (day, nowMs) => !day.releaseAt || Date.parse(day.releaseAt) <= nowMs;
 export const hasQuiz = (day) => !!day.quizId && day.quizPublished !== false;
+/** A day that is just a quiz: it has a quiz and no snippets to read first (the quiz-only pilot). */
+export const isQuizOnly = (day) => hasQuiz(day) && day.snippetCount === 0;
+/** True when every day of the course is quiz-only. */
+export const allQuizOnly = (days) => !!days?.length && days.every(isQuizOnly);
 export const isDone = (day) => (hasQuiz(day) ? !!day.quizDoneAt : !!day.lessonDone);
 
 /** The latest released day ("today's lesson"), or null before day 1 opens. */
@@ -50,6 +54,7 @@ export function dayState(day, today, nowMs) {
 export function todayStep(day) {
   if (!day) return null;
   if (isDone(day)) return "done";
+  if (isQuizOnly(day)) return "quiz";          // nothing to read: straight to the quiz
   if (day.lessonDone) return hasQuiz(day) ? "quiz" : "done";
   if (Number.isInteger(day.snippetIndex) && day.snippetIndex > 0) return "continue";
   return "start";

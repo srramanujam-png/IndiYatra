@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor } from "./schedule";
+import { withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -64,5 +64,35 @@ describe("pilot schedule", () => {
     expect(formatCountdown(NOW - 1000, NOW)).toEqual({ key: "lessThanMinute" });
     expect(minutesFor(14)).toBe(9);
     expect(minutesFor(0)).toBe(1);
+  });
+});
+
+describe("quiz-only course (a day with a quiz and no snippets)", () => {
+  const q = (n, extra = {}) => mk(n, { snippetCount: 0, ...extra });
+  const quizCourse = (done = []) => Array.from({ length: 18 }, (_, i) => q(i + 1, done.includes(i + 1) ? { quizDoneAt: "2026-12-01T00:00:00Z" } : {}));
+
+  it("recognises quiz-only days and courses", () => {
+    expect(isQuizOnly(q(1))).toBe(true);
+    expect(isQuizOnly(mk(1, { snippetCount: 14 }))).toBe(false);          // a normal lesson day
+    expect(isQuizOnly({ day: 1, snippetCount: 0 })).toBe(false);           // no quiz at all
+    expect(isQuizOnly(q(1, { quizPublished: false }))).toBe(false);       // unpublished quiz
+    expect(allQuizOnly(quizCourse())).toBe(true);
+    expect(allQuizOnly([q(1), mk(2, { snippetCount: 14 })])).toBe(false);
+    expect(allQuizOnly([])).toBe(false);
+  });
+
+  it("today's step is the quiz straight away, then done once it is submitted", () => {
+    expect(todayStep(q(7))).toBe("quiz");
+    expect(todayStep(q(7, { snippetIndex: 3 }))).toBe("quiz");
+    expect(todayStep(q(7, { quizDoneAt: "x" }))).toBe("done");
+    expect(todayStep(mk(7, { snippetCount: 14 }))).toBe("start");          // lesson days unchanged
+  });
+
+  it("days, streak and catch-up work on quizzes alone", () => {
+    const days = quizCourse([1, 2, 3, 5, 6]);
+    expect(doneCount(days)).toBe(5);
+    expect(missedDays(days, NOW).map((d) => d.day)).toEqual([4]);
+    expect(streak(days, NOW)).toBe(2);                                     // 5, 6 done; today (7) still open
+    expect(streak(quizCourse([1, 2, 3, 4, 5, 6, 7]), NOW)).toBe(7);
   });
 });

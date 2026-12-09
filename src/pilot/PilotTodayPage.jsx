@@ -1,7 +1,7 @@
 // src/pilot/PilotTodayPage.jsx — returning learners land here: today's lesson, today's quiz,
 // days to catch up, and when the next day opens.
 import { t, formatDay, countdownText } from "./strings";
-import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQuiz } from "./schedule";
+import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQuiz, isQuizOnly } from "./schedule";
 import { PilotFrame, Cover, Countdown, PilotStatus } from "./PilotParts";
 
 export default function PilotTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
@@ -11,6 +11,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
   const missed = missedDays(days, now);
   const s = streak(days, now);
   const step = todayStep(today);
+  const quizOnly = !!today && isQuizOnly(today);
   const signedIn = !!user && !user.is_anonymous;
   const total = days?.length || 0;
   const allDone = total > 0 && doneCount(days) === total;
@@ -48,7 +49,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
                 <Cover url={today.coverImageUrl} label={today.name} />
                 <h1 id="pl-today-h" className="pl-title">{today.name}</h1>
                 {today.description && <p className="pl-body clamp">{today.description}</p>}
-                {step !== "done" && (
+                {step !== "done" && !quizOnly && (
                   <>
                     <div className="pl-bar" role="img" aria-label={t(settings, "snippetOf", { i: snippetPos, n: today.snippetCount })}><i style={{ width: `${Math.round(readFrac * 100)}%` }} /></div>
                     <p className="pl-meta">{step === "start" ? t(settings, "snippetsCount", { n: today.snippetCount }) : step === "continue" ? t(settings, "snippetOf", { i: snippetPos, n: today.snippetCount }) : t(settings, "snippetOf", { i: today.snippetCount, n: today.snippetCount })}</p>
@@ -64,7 +65,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
                     <p className="pl-done-h"><i className="ti ti-circle-check" aria-hidden="true" /> {t(settings, "doneForToday")}</p>
                     {today.quizMaxScore != null && <p className="pl-meta">{t(settings, "quizDone", { score: today.quizBestScore ?? 0, max: today.quizMaxScore })}</p>}
                     <p className="pl-body">{t(settings, "doneForTodayBody")}</p>
-                    <button type="button" className="pl-btn ghost" onClick={() => onOpenDay(today, { fromStart: true })}>{t(settings, "readAgain")}</button>
+                    {!quizOnly && <button type="button" className="pl-btn ghost" onClick={() => onOpenDay(today, { fromStart: true })}>{t(settings, "readAgain")}</button>}
                   </div>
                 )}
               </section>
@@ -78,7 +79,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
             )}
 
             {missed.slice(0, 3).map((d) => (
-              <button key={d.lessonId} type="button" className="pl-tile warn" onClick={() => (d.lessonDone && hasQuiz(d) && signedIn ? onOpenQuiz(d) : onOpenDay(d))}>
+              <button key={d.lessonId} type="button" className="pl-tile warn" onClick={() => (isQuizOnly(d) ? (signedIn ? onOpenQuiz(d) : onSignIn()) : d.lessonDone && hasQuiz(d) && signedIn ? onOpenQuiz(d) : onOpenDay(d))}>
                 <i className="ti ti-history" aria-hidden="true" />
                 <div><b>{t(settings, "catchUp")}: {t(settings, "dayOf", { n: d.day, total })}</b><span>{d.name}</span><span>{t(settings, "catchUpBody")}</span></div>
                 <i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" />

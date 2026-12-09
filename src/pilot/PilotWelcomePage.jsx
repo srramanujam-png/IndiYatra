@@ -1,11 +1,12 @@
 // src/pilot/PilotWelcomePage.jsx — first visit: language first, then the course and one button.
 import { t, formatDay } from "./strings";
-import { isReleased, minutesFor } from "./schedule";
+import { isReleased, minutesFor, allQuizOnly } from "./schedule";
 import { PilotFrame, Cover, DayDot, PilotStatus } from "./PilotParts";
 
 export default function PilotWelcomePage({ settings, languages = [], onSaveSettings, course, days, now, loading, error, onReload, onStartDay, onSignIn }) {
   const first = days?.[0] || null;
   const avgSnippets = days?.length ? Math.round(days.reduce((a, d) => a + (d.snippetCount || 0), 0) / days.length) : 0;
+  const quizOnly = allQuizOnly(days);
   const firstOpen = first && isReleased(first, now);
   const preview = (days || []).slice(0, 3);
   const more = Math.max(0, (days?.length || 0) - preview.length);
@@ -36,14 +37,14 @@ export default function PilotWelcomePage({ settings, languages = [], onSaveSetti
             <Cover url={course.coverImageUrl} label={course.name} className="pl-hero" />
             <h1 className="pl-title">{course.name}</h1>
             {course.description && <p className="pl-body">{course.description}</p>}
-            <p className="pl-meta">{t(settings, "courseFacts", { days: days.length, snippets: avgSnippets, minutes: minutesFor(avgSnippets) })}</p>
+            <p className="pl-meta">{quizOnly ? t(settings, "courseFactsQuiz", { days: days.length }) : t(settings, "courseFacts", { days: days.length, snippets: avgSnippets, minutes: minutesFor(avgSnippets) })}</p>
 
             {first && (firstOpen ? (
               <button type="button" className="pl-btn primary block" onClick={() => onStartDay(first)}>{t(settings, "startDay", { n: 1 })}</button>
             ) : (
               <p className="pl-notice">{t(settings, "courseStartsOn", { date: formatDay(first.releaseAt, settings) })}</p>
             ))}
-            {firstOpen && <p className="pl-meta center">{t(settings, "noSignupNeeded")}</p>}
+            {firstOpen && !quizOnly && <p className="pl-meta center">{t(settings, "noSignupNeeded")}</p>}
             <button type="button" className="pl-btn ghost block" onClick={onSignIn}>{t(settings, "haveAccount")}</button>
 
             {preview.length > 0 && (

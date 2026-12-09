@@ -159,6 +159,7 @@
   .snip-explanation {
     font-size: calc(1rem + 1pt); color: var(--color-text-body); line-height: 1.6; margin-bottom: 14px;
     text-align: left; font-family: 'Literata', serif;
+    white-space: pre-line;   /* keep the line breaks authors put in explanations */
   }
   .snip-key-term {
     background: #FFF8EE; border-left: 4px solid var(--color-accent);

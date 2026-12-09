@@ -38,7 +38,7 @@ import { IS_PILOT, PILOT_COURSE_ID, PILOT_REDIRECT } from "./pilot/config";
 import { usePilotSchedule } from "./pilot/usePilotSchedule";
 import { pilotNavLinks, pilotActiveTab } from "./pilot/tabs";
 import { t as pt, formatDay } from "./pilot/strings";
-import { isReleased } from "./pilot/schedule";
+import { isReleased, isQuizOnly, allQuizOnly } from "./pilot/schedule";
 import PilotWelcomePage from "./pilot/PilotWelcomePage";
 import PilotTodayPage from "./pilot/PilotTodayPage";
 import PilotJourneyPage from "./pilot/PilotJourneyPage";
@@ -983,7 +983,7 @@ export default function App() {
   const pilotGo = (p) => { if (shownPage !== p) goForward(p); };
   const navContextValue = !IS_PILOT ? baseNavContext : {
     ...baseNavContext,
-    navLinks: pilotNavLinks(settings, pilotGo),
+    navLinks: pilotNavLinks(settings, pilotGo, { quizOnly: allQuizOnly(pilot.days) }),
     activeTabKey: pilotActiveTab(shownPage, shownPage === "quiz" ? quizReturnPage : playerReturnPage),
     onHome: () => pilotGo("today"), onAllCourses: () => pilotGo("journey"), onForYou: () => pilotGo("explore"),
     onDiscover: () => pilotGo("explore"), onDashboard: () => pilotGo("me"), onResume: () => pilotGo("today"),
@@ -1024,6 +1024,7 @@ export default function App() {
           <PilotJourneyPage {...pilotPageProps}
             onOpenDay={d => openPilotDay(d, { returnPage: "journey" })}
             onOpenQuiz={d => openPilotQuiz(d, "journey")}
+            onSignIn={() => setShowAuthModal(true)}
             onLocked={d => showToast(pt(settings, "notOpenYet", { date: formatDay(d.releaseAt, settings) }))} />
         );
       case "explore":
@@ -1281,7 +1282,9 @@ export default function App() {
       case "gateway":
         if (IS_PILOT) return (
           <PilotWelcomePage {...pilotPageProps} languages={languages} onSaveSettings={handleSaveSettings}
-            onStartDay={d => openPilotDay(d, { returnPage: "today" })}
+            onStartDay={d => (isQuizOnly(d)
+              ? (user && !user.is_anonymous ? openPilotQuiz(d, "today") : setShowAuthModal(true))
+              : openPilotDay(d, { returnPage: "today" }))}
             onSignIn={() => setShowAuthModal(true)} />
         );
         return (
