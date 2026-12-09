@@ -38,7 +38,7 @@ import { IS_PILOT, PILOT_COURSE_ID, PILOT_REDIRECT } from "./pilot/config";
 import { usePilotSchedule } from "./pilot/usePilotSchedule";
 import { pilotNavLinks, pilotActiveTab } from "./pilot/tabs";
 import { t as pt, formatDay } from "./pilot/strings";
-import { isReleased, isQuizOnly, allQuizOnly } from "./pilot/schedule";
+import { isReleased, canOpenDay, isQuizOnly, allQuizOnly } from "./pilot/schedule";
 import PilotWelcomePage from "./pilot/PilotWelcomePage";
 import PilotTodayPage from "./pilot/PilotTodayPage";
 import PilotJourneyPage from "./pilot/PilotJourneyPage";
@@ -130,6 +130,7 @@ export default function App() {
   // ── Pilot: one course, one shared day list for every tab ──
   const [pilotRefresh, setPilotRefresh] = useState(0);
   const [pilotMap, setPilotMap]         = useState({ userId: null, pct: null });
+  const [pilotStaff, setPilotStaff]   = useState(false);   // Admin / Creator: may preview days before they open
   const pilotQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
   const pilot = usePilotSchedule({
     courseId: IS_PILOT ? PILOT_COURSE_ID : null,
@@ -138,6 +139,12 @@ export default function App() {
     completedLessons, lessonProgress,
     refreshKey: pilotRefresh,
   });
+  useEffect(() => {
+    if (!IS_PILOT || !user || user.is_anonymous) { setPilotStaff(false); return undefined; }
+    let live = true;
+    supabaseClient.rpc("is_editorial_staff").then(({ data }) => { if (live) setPilotStaff(data === true); });   // the same rule the database enforces
+    return () => { live = false; };
+  }, [user?.id, user?.is_anonymous]);
   // The full app's pages that the pilot doesn't have are shown as their pilot counterpart.
   const shownPage = IS_PILOT ? (PILOT_REDIRECT[page] || page) : page;
 
@@ -583,7 +590,7 @@ export default function App() {
 
   async function openPilotDay(day, { returnPage = "today", fromStart = false } = {}) {
     if (!day) return;
-    if (!isReleased(day, pilot.now)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    if (!canOpenDay(day, pilot.now, pilotStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
     const rows = await pilotRows(day);
     if (!rows) return;
     if (fromStart) setLessonProgress(prev => { const m = new Map(prev); m.delete(day.lessonId); return m; });
@@ -599,7 +606,7 @@ export default function App() {
 
   async function openPilotQuiz(day, returnPage = "today") {
     if (!day?.quizId) return;
-    if (!isReleased(day, pilot.now)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    if (!canOpenDay(day, pilot.now, pilotStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
     const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), pilotRows(day)]);
     if (!quizzes?.length) return;
     await openQuiz(quizzes[0], { course: pilotCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage });
@@ -1025,6 +1032,7 @@ export default function App() {
             onOpenDay={d => openPilotDay(d, { returnPage: "journey" })}
             onOpenQuiz={d => openPilotQuiz(d, "journey")}
             onSignIn={() => setShowAuthModal(true)}
+            staffPreview={pilotStaff}
             onLocked={d => showToast(pt(settings, "notOpenYet", { date: formatDay(d.releaseAt, settings) }))} />
         );
       case "explore":

@@ -23,6 +23,8 @@ export function withLocalProgress(days, completedLessons, lessonProgress) {
 }
 
 export const isReleased = (day, nowMs) => !day.releaseAt || Date.parse(day.releaseAt) <= nowMs;
+/** Editorial staff (Admin / Creator) may open a day before it opens, to preview it. The database allows it too. */
+export const canOpenDay = (day, nowMs, isStaff = false) => !!isStaff || isReleased(day, nowMs);
 export const hasQuiz = (day) => !!day.quizId && day.quizPublished !== false;
 /** A day that is just a quiz: it has a quiz and no snippets to read first (the quiz-only pilot). */
 export const isQuizOnly = (day) => hasQuiz(day) && day.snippetCount === 0;

@@ -81,6 +81,7 @@
 .tag-done { background: #E3F4EA; color: #0B6B37; }
 .tag-today { background: var(--color-primary); color: #fff; }
 .tag-missed { background: #FFF1DB; color: #8A4B00; }
+.tag-preview { background: #EDE7FB; color: #4B2E9B; }
 .pl-quiz-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 12px; margin-right: 4px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: #fff; font-family: var(--font-ui); font-size: var(--text-sm); color: var(--color-primary); cursor: pointer; }
 .pl-journey-head { display: flex; flex-direction: column; gap: 6px; }
 

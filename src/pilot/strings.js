@@ -67,6 +67,7 @@ const en = {
   stateToday: "Today",
   stateMissed: "Catch up",
   stateLocked: "Opens {date}",
+  statePreview: "Preview",
   quizScore: "Quiz {score}/{max}",
   quiz: "Quiz",
   notOpenYet: "This day opens {date}",

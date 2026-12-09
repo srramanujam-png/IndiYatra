@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly } from "./schedule";
+import { withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -94,5 +94,15 @@ describe("quiz-only course (a day with a quiz and no snippets)", () => {
     expect(missedDays(days, NOW).map((d) => d.day)).toEqual([4]);
     expect(streak(days, NOW)).toBe(2);                                     // 5, 6 done; today (7) still open
     expect(streak(quizCourse([1, 2, 3, 4, 5, 6, 7]), NOW)).toBe(7);
+  });
+});
+
+describe("staff preview", () => {
+  it("staff may open a day before it opens; learners may not", () => {
+    const locked = mk(12);                                  // day 12 opens after NOW
+    expect(canOpenDay(locked, NOW, false)).toBe(false);
+    expect(canOpenDay(locked, NOW)).toBe(false);
+    expect(canOpenDay(locked, NOW, true)).toBe(true);
+    expect(canOpenDay(mk(3), NOW, false)).toBe(true);        // an open day is open to everyone
   });
 });
