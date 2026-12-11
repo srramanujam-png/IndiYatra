@@ -1,8 +1,8 @@
 -- 20261211000300_series_badges.sql
 -- Badges for quiz series (courses with map_progress_basis = 'quiz', e.g. the Mahabharata series). Gopal, 11 Dec:
---   Curiosity   (BADGE_P02)  finish your first quiz of the series
---   Persistence (BADGE_S02)  finish three quizzes in a row, in series order (e.g. Quiz 4, 5 and 6)
---   Endurance   (BADGE_P05)  finish every quiz released so far, once at least 4 quizzes have been released.
+--   Gargi · Curiosity        (BADGE_P02)  finish your first quiz of the series
+--   Nachiketa · Persistence (BADGE_S02)  finish three quizzes in a row, in series order (e.g. Quiz 4, 5 and 6)
+--   Dhruva · Endurance       (BADGE_P05)  finish every quiz released so far, once at least 4 quizzes have been released.
 --                            Kept once earned; the app shows it coloured only while the learner is up to date
 --                            and greyed while a newer quiz is waiting (hidden until first earned).
 -- "Finish" = a completed quiz attempt (the learner reached the score screen).
@@ -82,7 +82,14 @@ BEGIN
   END LOOP;
 END $$;
 
--- What the badges say when tapped on the map (shared catalogue: these three now describe the series rules).
-UPDATE public.badges SET description = 'Finish your first quiz.'                                   WHERE badge_id = 'BADGE_P02';
-UPDATE public.badges SET description = 'Finish three quizzes in a row.'                            WHERE badge_id = 'BADGE_S02';
-UPDATE public.badges SET description = 'Keep up with every quiz released so far (from Quiz 4 onwards). It glows while you are up to date.' WHERE badge_id = 'BADGE_P05';
+-- The three badges as characters (Gargi, Nachiketa, Dhruva). Shared catalogue, so the names show everywhere.
+-- badge_icon is a first letter until the pictures arrive. The app shows its own "not yet earned" text for these.
+UPDATE public.badges SET badge_name = 'Gargi · Curiosity', badge_icon = 'G',
+  description = 'Gargi - You are curious. You have completed your first quiz. Gargi is the epitome of curiosity, as she questioned Yajnavalkya in King Janaka''s court continuously.'
+  WHERE badge_id = 'BADGE_P02';
+UPDATE public.badges SET badge_name = 'Nachiketa · Persistence', badge_icon = 'N',
+  description = 'Nachiketa - You are persistent. You have completed three quizzes in a row. Nachiketa is the epitome of persistence, as he waited three days at Yama''s door and kept asking until Yama answered him.'
+  WHERE badge_id = 'BADGE_S02';
+UPDATE public.badges SET badge_name = 'Dhruva · Endurance', badge_icon = 'D',
+  description = 'Dhruva - You endure. You are up to date with every quiz released so far. Dhruva is the epitome of endurance, as his tapas never wavered and he became the Pole Star, the star that never moves.'
+  WHERE badge_id = 'BADGE_P05';

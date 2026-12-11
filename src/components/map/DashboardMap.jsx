@@ -46,7 +46,13 @@ function SpriteIcon({ sprites, name }) {
  *  prevOverride   – { m, plants } to compare against instead of the remembered record (the popup passes the state from BEFORE the lesson;
  *                   null = "no history"). The remembered record is still updated so the dashboard does not replay it.
  */
-const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Curiosity, Persistence, Endurance
+const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Gargi (Curiosity), Nachiketa (Persistence), Dhruva (Endurance)
+// What a series badge says when it is not (or no longer) lit. The earned text comes from badges.description.
+const SERIES_BADGE_PENDING = {
+  BADGE_P02: "Gargi · Curiosity — finish your first quiz to earn this badge.",
+  BADGE_S02: "Nachiketa · Persistence — finish three quizzes in a row to earn this badge.",
+  BADGE_P05: "Dhruva · Endurance — you earned this by keeping up with every quiz. Catch up on the latest quiz to light it up again, like the Pole Star that never moves.",
+};
 
 // series = the quiz-series Me page: no plants (no triggers in a quiz-only course), only the series badges, and under the map
 // only the "Answer n more questions to unveil …" line.
@@ -257,8 +263,10 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   // (every released quiz finished) and greyed while a newer quiz is waiting.
   const badges = series
     ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId) && !(b.badgeId === "BADGE_P05" && !b.earned))
-        .map((b) => (b.badgeId !== "BADGE_P05" || enduranceUpToDate ? b
-          : { ...b, earned: false, description: "You earned this by keeping up with every quiz. Catch up on the latest quiz to light it up again." }))
+        .map((b) => {
+          const lit = b.badgeId === "BADGE_P05" ? b.earned && enduranceUpToDate : b.earned;
+          return lit ? b : { ...b, earned: false, description: SERIES_BADGE_PENDING[b.badgeId] };
+        })
     : state?.badges || [];
   const badgeBtn = (b) => (
     <button key={b.badgeId} type="button" className={`ymap-badge${b.earned ? " earned" : ""}`} style={{ "--d": `${badges.indexOf(b) * 0.07}s` }}
