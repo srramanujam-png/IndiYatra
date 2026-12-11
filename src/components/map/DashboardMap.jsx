@@ -46,7 +46,9 @@ function SpriteIcon({ sprites, name }) {
  *  prevOverride   – { m, plants } to compare against instead of the remembered record (the popup passes the state from BEFORE the lesson;
  *                   null = "no history"). The remembered record is still updated so the dashboard does not replay it.
  */
-// pilot = the quiz-pilot Me page: no plants or badges (no triggers for them in a quiz-only course), and under the map
+const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Curiosity, Persistence, Endurance
+
+// pilot = the quiz-series Me page: no plants (no triggers in a quiz-only course), only the series badges, and under the map
 // only the "Answer n more questions to unveil …" line.
 export default function DashboardMap({ slots = null, stateOverride = null, cardOverride = undefined, courseId = null, refreshKey = 0, seenKey = "anon", compact = false, prevOverride = undefined, pilot = false }) {
   const [state, setState] = useState(stateOverride);
@@ -250,7 +252,8 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   // ── badges (max 12): ONE garland on an arc in the sea that wraps the peninsula from the Arabian Sea, under Kanyakumari, into the Bay of Bengal
   // (matches the mala theme). Phones use a tighter, flatter ellipse inside the cropped view. The first badge sits at the west end and earned
   // badges fill toward the east, like the mala grows round the coast. Positions are % of the whole frame (the arc lives inside the world layer).
-  const badges = pilot ? [] : state?.badges || [];
+  // Quiz series: only the three badges with series rules (20261211000300_series_badges.sql).
+  const badges = pilot ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId)) : state?.badges || [];
   const badgeBtn = (b) => (
     <button key={b.badgeId} type="button" className={`ymap-badge${b.earned ? " earned" : ""}`} style={{ "--d": `${badges.indexOf(b) * 0.07}s` }}
       data-tip={`${b.name} · ${b.earned ? "Earned" : "Locked"}`}

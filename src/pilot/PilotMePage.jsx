@@ -1,6 +1,7 @@
 // src/pilot/PilotMePage.jsx — the learner's own view (pilot): headline, the India map, the next thing it will
 // unveil, four numbers (quizzes taken, questions tried, % right, leaderboard place), the leaderboard, and the
-// oldest quizzes still waiting to be tried. Plants and badges are left out: a quiz-only course has no triggers for them.
+// oldest quizzes still waiting to be tried. Plants are left out (no triggers in a quiz-only course); the map shows the
+// three series badges (Curiosity, Persistence, Endurance).
 import { useEffect, useState } from "react";
 import DashboardMap from "../components/map/DashboardMap";
 import { supabaseClient } from "../lib/api/client";
