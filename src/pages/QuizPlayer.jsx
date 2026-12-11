@@ -72,7 +72,16 @@ export default function QuizPlayer({
     }));
   });
 
-  const [current,     setCurrent]   = useState(0);
+  // Where the learner is, kept per quiz in sessionStorage so a page reload (e.g. the phone reloading the tab after
+  // a trip to WhatsApp) comes back to the same question. Stored by question key, since order can be shuffled.
+  const posStoreKey = `iy-quiz-pos:${quiz?.quiz_id ?? ""}`;
+  const [current,     setCurrent]   = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(posStoreKey);
+      const i = saved == null ? -1 : questions.findIndex(qq => String(qq.question_key) === saved);
+      return i > 0 ? i : 0;
+    } catch { return 0; }
+  });
   // answers: Map<index, { chosen: string|null, isCorrect: bool|null, revealed: bool }>
   const [answers,     setAnswers]   = useState(() => new Map());
   const [phase,       setPhase]     = useState("quiz"); // 'quiz' | 'confirm_finish' | 'score'
@@ -178,6 +187,14 @@ export default function QuizPlayer({
 
   const total = questions.length;
   const q     = questions[current];
+
+  useEffect(() => {
+    try {
+      const k = questions[current]?.question_key;
+      if (phase === "score") sessionStorage.removeItem(posStoreKey);
+      else if (k != null) sessionStorage.setItem(posStoreKey, String(k));
+    } catch { /* storage unavailable: nothing to remember */ }
+  }, [current, phase, questions, posStoreKey]);
 
   // Fetch the next two questions' pictures while this one is on screen, so they appear at once.
   useEffect(() => {
@@ -622,7 +639,8 @@ export default function QuizPlayer({
     const tap = () => { if (navigator.vibrate) navigator.vibrate(8); };
     return (
       <>
-            {/* Social strip */}
+            {/* Social strip: like / bookmark this question. The quiz's own like, bookmark and share live on the
+                finish screen (sharing mid-quiz sent people to WhatsApp and could lose their place). */}
             <div className="qp-social">
               <div className="qp-social-left">
                 {qKey && (
@@ -647,35 +665,6 @@ export default function QuizPlayer({
                     </button>
                   </>
                 )}
-              </div>
-              <div className="qp-social-right">
-                <button
-                  className={"qp-social-btn" + (likes.has("quiz:" + quiz?.quiz_id) ? " active" : "") + (!user || user.is_anonymous ? " disabled" : "")}
-                  title={!user || user.is_anonymous ? "Sign in to like" : likes.has("quiz:" + quiz?.quiz_id) ? "Unlike this quiz" : "Like this quiz"}
-                  onClick={() => { tap(); if (!user || user.is_anonymous) { showSigninToast("Sign in to like quizzes"); return; } onToggleLike?.("quiz", String(quiz?.quiz_id), quiz?.title || "Quiz"); }}
-                >
-                  <span className="qp-social-icon">
-                    <svg viewBox="0 0 24 24" fill={likes.has("quiz:" + quiz?.quiz_id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6c-1.7-1.6-4.4-1.6-6 .1L12 7.5 9.2 4.7c-1.6-1.7-4.3-1.7-6 0-1.7 1.7-1.7 4.4 0 6.1L12 19l8.8-8.2c1.7-1.7 1.7-4.4 0-6.1z"/></svg>
-                  </span>
-                </button>
-                <button
-                  className={"qp-social-btn" + (bookmarks.has("quiz:" + quiz?.quiz_id) ? " active" : "") + (!user || user.is_anonymous ? " disabled" : "")}
-                  title={!user || user.is_anonymous ? "Sign in to bookmark" : bookmarks.has("quiz:" + quiz?.quiz_id) ? "Remove bookmark" : "Bookmark this quiz"}
-                  onClick={() => { tap(); if (!user || user.is_anonymous) { showSigninToast("Sign in to bookmark quizzes"); return; } onToggleBookmark?.("quiz", String(quiz?.quiz_id), quiz?.title || "Quiz"); }}
-                >
-                  <span className="qp-social-icon">
-                    <svg viewBox="0 0 24 24" fill={bookmarks.has("quiz:" + quiz?.quiz_id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                  </span>
-                </button>
-                <button
-                  className="qp-social-btn"
-                  onClick={() => { tap(); handleShareQuiz(); }}
-                  title="Share quiz" aria-label="Share quiz"
-                >
-                  <span className="qp-social-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                  </span>
-                </button>
               </div>
             </div>
       </>
