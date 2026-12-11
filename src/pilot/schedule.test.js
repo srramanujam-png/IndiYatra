@@ -134,4 +134,8 @@ describe("journey stats", () => {
   it("colours days by tried / open / locked", () => {
     expect(ds.map((d) => journeyTone(d, prog, NOW2))).toEqual(["tried", "tried", "open", "locked"]);
   });
+  it("a quiz tried before it opens (staff preview) is still tried", () => {
+    const early = Date.parse("2026-12-11T03:00:00Z");
+    expect(ds.map((d) => journeyTone(d, prog, early))).toEqual(["tried", "tried", "locked", "locked"]);
+  });
 });

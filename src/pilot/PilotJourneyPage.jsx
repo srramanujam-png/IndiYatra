@@ -69,9 +69,8 @@ export default function PilotJourneyPage({ settings, user, course, days, now, lo
               {days.map((d) => {
                 const st = dayState(d, today, now);
                 const tone = journeyTone(d, user ? progress : null, now);
-                const sub = st === "locked"
-                  ? t(settings, "opensAt", { date: formatDay(d.releaseAt, settings), time: formatTime(d.releaseAt, settings) })
-                  : d.quizMaxScore != null ? t(settings, "quizScore", { score: d.quizBestScore ?? 0, max: d.quizMaxScore })
+                const sub = d.quizMaxScore != null ? t(settings, "quizScore", { score: d.quizBestScore ?? 0, max: d.quizMaxScore })
+                  : st === "locked" ? t(settings, "opensAt", { date: formatDay(d.releaseAt, settings), time: formatTime(d.releaseAt, settings) })
                   : st === "today" ? t(settings, "stateToday") : st === "missed" ? t(settings, "stateMissed") : null;
                 const busy = pendingId === d.lessonId;
                 return (

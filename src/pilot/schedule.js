@@ -122,7 +122,8 @@ export function journeyStats(days, progress, nowMs) {
 
 /** A day's colour on Journey: 'tried' (any answer or done), 'open' (opened, untried) or 'locked'. */
 export function journeyTone(day, progress, nowMs) {
-  if (!isReleased(day, nowMs)) return "locked";
+  // Tried wins over the release date: staff who previewed a quiz before it opens see it as tried.
   const q = (progress?.quizzes || []).find((r) => String(r.quizId) === String(day.quizId));
-  return isDone(day) || (q?.answered || 0) > 0 ? "tried" : "open";
+  if (isDone(day) || (q?.answered || 0) > 0) return "tried";
+  return isReleased(day, nowMs) ? "open" : "locked";
 }
