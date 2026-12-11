@@ -41,7 +41,7 @@
 
   /* ── Body ── */
   .qp-body { position: relative; flex: 1; max-width: 1120px; width: 100%; margin: 0 auto; padding: 28px 1.5rem 120px; }
-  @media (max-width: 899px) { .qp-body { padding: 12px 12px 24px; } }
+  @media (max-width: 899px) { .qp-body { padding: 10px 8px 24px; } }
 
   /* ── Question timer (per-question) ── */
   .qp-q-timer {
