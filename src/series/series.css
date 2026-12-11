@@ -29,8 +29,8 @@
 
 /* covers */
 .pl-cover { width: 100%; aspect-ratio: 16 / 7; border-radius: var(--radius-img); background: var(--color-sheet-tint) center / cover no-repeat; display: grid; place-items: center; }
-.pl-cover.pl-hero { aspect-ratio: 16 / 9; }
-.pl-cover-mark { font-size: 44px; color: var(--color-browse); opacity: .7; }
+.pl-cover.art { position: relative; aspect-ratio: 4 / 3; max-height: 380px; background-position: center 60%; }
+.pl-cover-credit { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, .55); color: #fff; font-family: var(--font-ui); font-size: .68rem; }
 
 /* cards */
 .pl-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: #fff; }
@@ -128,7 +128,6 @@
    Welcome hero), blue buttons with rounded corners, icons on light teal squares, Nunito Sans throughout. */
 .pl-page { background: #EEF6F5; }
 .pl-title { color: var(--color-primary); font-weight: 500; letter-spacing: .005em; }
-.pl-welcome .pl-title { color: #DF7C00; font-weight: 700; font-size: 2.1rem; line-height: 1.15; }
 .pl-label { color: var(--color-primary); font-family: var(--font-body); font-weight: 800; letter-spacing: .06em; }
 .pl-card, .pl-about { border: 0; border-radius: 18px; padding: 20px; box-shadow: 0 1px 3px rgba(16, 24, 40, .06); }
 .pl-card.celebrate { border: 1px solid var(--color-secondary); }

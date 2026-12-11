@@ -5,6 +5,7 @@ import { globalStyles } from "../styles/global";
 import { t, formatDay } from "./strings";
 import { isReleased } from "./schedule";
 import { WELCOME_PICTURE_URL } from "./config";
+import IntroDemo from "./IntroDemo";
 import "./welcome.css";
 
 const SCREENS = 4;
@@ -56,15 +57,8 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
 
         <section {...slide(1, "")}>
           <div className="ob-body">
-            <div className="ob-demo" aria-hidden="true">
-              <div className="ob-demo-q"><i /><i className="short" /></div>
-              <div className="ob-demo-opt"><b>A</b><i /></div>
-              <div className="ob-demo-opt right"><b><span className="ti ti-check" /></b><i /></div>
-              <div className="ob-demo-opt"><b>C</b><i /></div>
-              <div className="ob-demo-note"><i /><i /><i className="short" /></div>
-              <span className="ob-demo-swipe"><span className="ti ti-hand-finger" /><span className="ti ti-arrow-narrow-left" /></span>
-            </div>
             <h2>{t(settings, "obQuizTitle")}</h2>
+            <IntroDemo key={at === 1 ? "playing" : "waiting"} settings={settings} active={at === 1} />
             <ol className="ob-steps">
               <li>{t(settings, "obQuizStep1")}</li>
               <li>{t(settings, "obQuizStep2")}</li>

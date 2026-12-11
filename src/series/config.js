@@ -15,3 +15,7 @@ export const SERIES_REDIRECT = {
 
 // Picture on the first intro screen (public/welcome.jpg). It is shown whole, never cropped.
 export const WELCOME_PICTURE_URL = "/welcome.jpg";
+
+// Paintings by MTV Acharya, from the picture site (used with the publisher's OK).
+export const DEMO_PICTURE_URL = "https://pics.indiyatra.in/q02-07.jpg";   // the example on the second intro screen
+export const DEFAULT_COVER_URL = "https://pics.indiyatra.in/q02-06.jpg";  // shown where a course or day has no cover of its own

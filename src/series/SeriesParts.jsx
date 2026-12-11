@@ -2,6 +2,7 @@
 import PageHeader from "../components/PageHeader";
 import { globalStyles } from "../styles/global";
 import { t, countdownText } from "./strings";
+import { DEFAULT_COVER_URL } from "./config";
 
 /** Page frame every series screen uses: the shared global styles (each page injects them), header, main column. */
 export function SeriesFrame({ wide = false, className = "", children }) {
@@ -28,10 +29,11 @@ export function Countdown({ targetIso, now, settings }) {
 }
 
 export function Cover({ url, label, className = "" }) {
+  const src = url || DEFAULT_COVER_URL;
   return (
-    <div className={`pl-cover ${className}`} role={url ? "img" : undefined} aria-label={url ? label : undefined}
-      style={url ? { backgroundImage: `url("${String(url).replace(/"/g, "%22")}")` } : undefined}>
-      {!url && <span className="pl-cover-mark" aria-hidden="true"><i className="ti ti-building-monument" /></span>}
+    <div className={`pl-cover${url ? "" : " art"} ${className}`} role="img" aria-label={label}
+      style={{ backgroundImage: `url("${String(src).replace(/"/g, "%22")}")` }}>
+      {!url && <span className="pl-cover-credit" aria-hidden="true">Painting: MTV Acharya</span>}
     </div>
   );
 }
