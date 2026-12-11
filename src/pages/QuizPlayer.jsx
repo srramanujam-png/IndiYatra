@@ -3,6 +3,7 @@ import { HERITAGE, DEFAULT_LANG_ID } from "../lib/supabase";
 import { supabaseClient, saveQuizAttempt, getAttemptCount, saveSnippetQuestion, saveStandaloneQuestion, gradeQuizAnswer, getFullQuestionRow } from "../lib/auth";
 import { track } from "../lib/track";
 import SharePopover from "../components/SharePopover";
+import usePhonePicture from "../hooks/usePhonePicture";
 import { globalStyles } from "../styles/global";
 import { APP_URL } from "../config/appStrings";
 import styles from "./QuizPlayer.css?raw";
@@ -215,6 +216,12 @@ export default function QuizPlayer({
   }, [current, questions]);
   const ans   = answers.get(current);
   const isAnswered  = !!ans;
+  const phonePic = usePhonePicture({
+    current,
+    hasPicture: !!q?.asset?.file_path,
+    showAtOnce: isAnswered || isTimed,
+    onScreen: attemptCount !== null && phase !== "score",   // the pauses start once the question is visible
+  });
 
   // ── Question timer ────────────────────────────────────────────────────────
   const clearQTimer = useCallback(() => {
@@ -911,6 +918,39 @@ export default function QuizPlayer({
   const quizTimePct = quizTimeLimit ? (quizTimeLeft / quizTimeLimit) * 100 : 100;
   const isUrgent    = isTimed && qTimeLeft <= 5;
 
+  // Options (and the last question's Finish) — in the card, or in the phone slide-up panel
+  const optionsBlock = q && (
+    <div ref={phonePic.optionsRef} className={phonePic.ready ? undefined : "qp-not-ready"}>
+      <div className="qp-options">
+        {q._options.map((opt, oi) => {
+          const cls = getOptionClass(opt);
+          return (
+            <button
+              key={opt.label}
+              className={`qp-option fs-body ${cls}`}
+              onClick={() => selectOption(opt.label)}
+              disabled={isAnswered}
+            >
+              <span className="qp-option-marker">{OPTION_LABELS[oi]}</span>
+              <span className="qp-option-text">{opt.label}</span>
+              {cls.includes("correct") && <i className="qp-option-result-icon ti ti-check" />}
+              {cls.includes("wrong") && <i className="qp-option-result-icon ti ti-x" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Phones: explicit Finish on the last question (desktop uses the bottom bar) */}
+      {current === total - 1 && (
+        <div className="qp-last-cta">
+          <button className="qp-inline-finish" onClick={requestFinish}>
+            <i className="ti ti-flag-3" /> Finish quiz
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="qp-wrap">
       <style>{globalStyles}{styles}</style>
@@ -999,48 +1039,45 @@ export default function QuizPlayer({
               <div className="qp-question fs-heading">{q.question}</div>
             </div>
 
-            {/* Options */}
-            <div className="qp-options">
-              {q._options.map((opt, oi) => {
-                const cls = getOptionClass(opt);
-                return (
-                  <button
-                    key={opt.label}
-                    className={`qp-option fs-body ${cls}`}
-                    onClick={() => selectOption(opt.label)}
-                    disabled={isAnswered}
-                  >
-                    <span className="qp-option-marker">{OPTION_LABELS[oi]}</span>
-                    <span className="qp-option-text">{opt.label}</span>
-                    {cls.includes("correct") && <i className="qp-option-result-icon ti ti-check" />}
-                    {cls.includes("wrong") && <i className="qp-option-result-icon ti ti-x" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Phones: explicit Finish on the last question (desktop uses the bottom bar) */}
-            {current === total - 1 && (
-              <div className="qp-last-cta">
-                <button className="qp-inline-finish" onClick={requestFinish}>
-                  <i className="ti ti-flag-3" /> Finish quiz
-                </button>
+            {phonePic.isPhone && q.asset?.file_path && (
+              <div
+                className={"qp-phone-pic" + (phonePic.tall ? " tall" : "")}
+                {...(phonePic.tall ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": phonePic.open ? "Hide the options to see the whole picture" : "Show the options",
+                  onClick: (e) => { e.stopPropagation(); phonePic.toggle(); },
+                  onKeyDown: (e) => { if (e.key === "Enter") phonePic.toggle(); },
+                } : {})}
+              >
+                <img
+                  ref={phonePic.imgRef}
+                  src={q.asset.file_path}
+                  alt={q.asset.alt_text || ""}
+                  onLoad={phonePic.measure}
+                  onError={phonePic.onError}
+                  style={phonePic.maxH ? { maxHeight: phonePic.maxH } : undefined}
+                />
               </div>
             )}
+
+            {!phonePic.inPanel && optionsBlock}
           </div>
 
           {/* Right column: image */}
-          <div className="qp-right-col">
-            {q.asset?.file_path ? (
-              <div className="qp-right-col-img">
-                <img src={q.asset.file_path} alt={q.asset.alt_text || ""} />
-              </div>
-            ) : (
-              <div className="qp-right-col-empty">
-                <i className="ti ti-photo" style={{ fontSize: "2rem" }} />
-              </div>
-            )}
-          </div>
+          {!phonePic.isPhone && (
+            <div className="qp-right-col">
+              {q.asset?.file_path ? (
+                <div className="qp-right-col-img">
+                  <img src={q.asset.file_path} alt={q.asset.alt_text || ""} />
+                </div>
+              ) : (
+                <div className="qp-right-col-empty">
+                  <i className="ti ti-photo" style={{ fontSize: "2rem" }} />
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Second row (desktop): the explanation under the question and picture, as wide as the
               question column so lines stay readable. Mobile uses the slide-up sheet instead. */}
@@ -1054,6 +1091,18 @@ export default function QuizPlayer({
             </div>
           )}
         </div>
+
+        {/* Phones, tall picture: options slide up over it */}
+        {phonePic.inPanel && (
+          <div key={"opts-" + current} className={"qp-opts-panel" + (phonePic.open ? " open" : "")} onClick={onCardTap}>
+            {optionsBlock}
+          </div>
+        )}
+        {phonePic.inPanel && !phonePic.open && (
+          <button key={"show-" + current} type="button" className="qp-show-opts" onClick={phonePic.toggle}>
+            Show options
+          </button>
+        )}
 
         {/* Explanation sheet — mobile slide-up (matches snippet tap-to-read) */}
         {explainSheet && isAnswered && ans?.chosen !== null && (

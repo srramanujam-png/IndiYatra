@@ -95,7 +95,8 @@
     transition: border-color 0.15s, background 0.15s; background: white;
     font-family: 'Nunito Sans', system-ui, sans-serif; font-size: calc(1rem + 1pt); font-weight: 500; color: var(--color-text-main); text-align: left;
   }
-  .qp-option:hover:not(.locked) { border-color: #FF8E00; background: #FFF8EE; }
+  @media (hover: hover) { .qp-option:hover:not(.locked) { border-color: #FF8E00; background: #FFF8EE; } }
+  .qp-not-ready .qp-option, .qp-not-ready .qp-inline-finish { pointer-events: none; }
   .qp-option:disabled { pointer-events: none; } /* let taps pass through to open the explanation sheet */
   .qp-option.selected  { border-color: #FF8E00; background: #FFF8EE; }
   .qp-option.correct   { border-color: #00924A;   background: #EDFBF3; color: #065F3E; animation: qpFlashBgCorrect 0.6s ease; }
@@ -127,7 +128,6 @@
     flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
     background: white; min-height: 200px;
   }
-  @media (max-width: 899px) { .qp-right-col-img { min-height: 0; } .qp-right-col-img img { max-height: min(300px, 30vh); } .qp-right-col-empty { display: none !important; } }
   .qp-right-col-img img { width: 100%; max-height: 480px; object-fit: contain; display: block; }
   .qp-right-col-empty {
     flex: 1; width: 100%; min-height: 200px; display: flex; flex-direction: column;
@@ -467,3 +467,29 @@
   .qp-review-ans-row { font-size: 1rem; }
   .qp-review-explanation { font-size: calc(1.125rem + 1pt); line-height: 1.6; }
   .qp-review-explanation p { font-size: inherit !important; }
+
+  /* Phones: picture between question and options; tall pictures get a slide-up options panel (Gopal, 11 Dec) */
+  @media (max-width: 899px) {
+    .qp-phone-pic { padding: 8px 16px 0; }
+    .qp-phone-pic img { display: block; width: 100%; max-height: 40vh; object-fit: contain; }
+    .qp-phone-pic.tall { cursor: pointer; padding-bottom: 12px; }
+    .qp-opts-panel {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 110;
+      max-height: 75vh; max-height: 75dvh; overflow-y: auto;
+      background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(16,24,40,0.22);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transform: translateY(110%); visibility: hidden;
+      transition: transform 0.35s ease, visibility 0s linear 0.35s;
+    }
+    .qp-opts-panel.open { transform: translateY(0); visibility: visible; transition: transform 0.35s ease; }
+    .qp-show-opts {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 115;
+      min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      background: var(--color-primary); color: #fff; box-shadow: 0 4px 12px rgba(16,24,40,0.25);
+      font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 1rem; font-weight: 700;
+      animation: qpShowIn 0.2s ease 0.25s both;  /* no flash when a picture turns out to fit */
+    }
+  }
+  @keyframes qpShowIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .qp-opts-panel, .qp-opts-panel.open { transition: none; } }
