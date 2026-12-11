@@ -1,6 +1,6 @@
 // src/series/SeriesWelcomePage.jsx — the intro: four swipeable screens, shown once to first-time visitors
 // and replayable from About ("How it works"). Swiping is the browser's own scroll snapping.
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { globalStyles } from "../styles/global";
 import { logoUrl } from "../lib/supabase";
 import { t, formatDay } from "./strings";
@@ -15,6 +15,9 @@ const SCREENS = 4;
 export default function SeriesWelcomePage({ settings, user, languages = [], onSaveSettings, days, now, onStart, onSignIn, guestsCanPlay = false, whatsappUrl = "" }) {
   const trackRef = useRef(null);
   const [at, setAt] = useState(0);
+  const [played, setPlayed] = useState({});     // screens whose animation has run through once
+  const demoPlayed = useCallback(() => setPlayed((p) => ({ ...p, 1: true })), []);
+  const tourPlayed = useCallback(() => setPlayed((p) => ({ ...p, 2: true })), []);
   const total = days?.length || 18;
   const first = days?.[0] || null;
   const signedIn = !!user && !user.is_anonymous;
@@ -68,7 +71,7 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
         <section {...slide(1, "")}>
           <div className="ob-body">
             <h2>{t(settings, "obQuizTitle")}</h2>
-            <IntroDemo key={at === 1 ? "playing" : "waiting"} settings={settings} active={at === 1} />
+            <IntroDemo key={at === 1 ? "playing" : "waiting"} settings={settings} active={at === 1} onDone={demoPlayed} />
             <ol className="ob-steps">
               <li>{t(settings, "obQuizStep1")}</li>
               <li>{t(settings, "obQuizStep2")}</li>
@@ -78,13 +81,9 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
         </section>
 
         <section {...slide(2, "")}>
-          <div className="ob-body">
+          <div className="ob-body ob-fill">
             <h2>{t(settings, "obDailyTitle")}</h2>
-            <IntroTour key={at === 2 ? "playing" : "waiting"} settings={settings} active={at === 2} load={at >= 1} />
-            <div className="ob-about">
-              <span className="ti ti-info-circle" aria-hidden="true" />
-              <div><b>{t(settings, "tabAbout")}</b>{t(settings, "obAbout")}</div>
-            </div>
+            <IntroTour key={at === 2 ? "playing" : "waiting"} settings={settings} active={at === 2} load={at >= 1} onDone={tourPlayed} />
           </div>
         </section>
 
@@ -132,7 +131,7 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
               aria-label={t(settings, "obScreenOf", { i: i + 1, n: SCREENS })} onClick={() => goTo(i)} />
           ))}
         </div>
-        <button type="button" className="pl-btn primary ob-next" onClick={() => goTo(at + 1)} style={{ visibility: at < SCREENS - 1 ? "visible" : "hidden" }}>{t(settings, "obNext")}</button>
+        <button type="button" className={`pl-btn primary ob-next${played[at] ? " lit" : ""}`} onClick={() => goTo(at + 1)} style={{ visibility: at < SCREENS - 1 ? "visible" : "hidden" }}>{t(settings, "obNext")}</button>
       </div>
     </div>
   );

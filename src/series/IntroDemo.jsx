@@ -13,15 +13,19 @@ const OPTIONS = ["demoOptionA", "demoOptionB", "demoOptionC", "demoOptionD"];
 const RIGHT = 1;   // demoOptionB
 const WRONG = 0;
 
-export default function IntroDemo({ settings, active }) {
+export default function IntroDemo({ settings, active, onDone }) {
   const [still] = useState(() => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const [[step, round], setAt] = useState([still ? NOTE : 0, 0]);
 
   useEffect(() => {
-    if (!active || still) return undefined;
-    const id = setTimeout(() => setAt(step === SWIPE ? [0, round + 1] : [step + 1, round]), STEPS_MS[step]);
+    if (!active) return undefined;
+    if (still) { onDone?.(); return undefined; }
+    const id = setTimeout(() => {
+      if (step === NOTE) onDone?.();                // seen all of it: the page lights up Next
+      setAt(step === SWIPE ? [0, round + 1] : [step + 1, round]);
+    }, STEPS_MS[step]);
     return () => clearTimeout(id);
-  }, [active, still, step, round]);
+  }, [active, still, step, round, onDone]);
 
   const pick = round % 2 === 0 ? WRONG : RIGHT;     // first a miss (shows both colours), then a hit
   const answered = step >= 3;
