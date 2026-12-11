@@ -94,7 +94,6 @@ export default function QuizPlayer({
   const [sheetTopPx, setSheetTopPx] = useState(null);
   const questionTextRef = useRef(null);
   const questionBlockRef = useRef(null);
-  const floatBarRef = useRef(null);
   const sheetTimerRef = useRef(null);
 
   // Swipe state (same as SnippetPlayer)
@@ -155,26 +154,22 @@ export default function QuizPlayer({
     return () => clearTimeout(sheetTimerRef.current);
   }, [current]);
 
-  // When the explanation sheet opens on mobile: push the question card down
-  // just enough to clear the floating action bar, then size the sheet + its
-  // dim overlay to start right below the (now fully visible) question card —
-  // so the question/options are never covered or dimmed. Margin is set
-  // imperatively (no transition) so the measurement right after it is exact.
+  // When the explanation sheet opens on phones: bring the question up to just below the top bar, then start
+  // the sheet (and its tap-to-close overlay) right under the question text, so the question stays readable and
+  // the note gets the rest of the screen. The sheet always keeps at least 60% of the screen.
   useLayoutEffect(() => {
     function layout() {
       if (!questionBlockRef.current) return;
       const isMobile = window.matchMedia("(max-width: 899px)").matches;
-      if (explainSheet && isMobile && floatBarRef.current) {
-        const floatH = floatBarRef.current.getBoundingClientRect().height;
-        const shift = Math.round(floatH) + 12;
-        questionBlockRef.current.style.marginTop = shift + "px";
-        // Sheet slides up to the bottom of the question text, but is never shorter than 60% of the screen
+      if (explainSheet && isMobile) {
+        const bar = document.querySelector(".qp-topbar");
+        const barBottom = bar ? bar.getBoundingClientRect().bottom : 0;
         const qEl = questionTextRef.current || questionBlockRef.current;
+        const top = questionBlockRef.current.getBoundingClientRect().top;
+        if (top < barBottom + 4) window.scrollBy(0, top - barBottom - 8);   // scrolled past it: bring it back
         const bottom = qEl.getBoundingClientRect().bottom;
-        const minTop = floatBarRef.current.getBoundingClientRect().bottom + 8;
-        setSheetTopPx(Math.max(minTop, Math.min(bottom + 14, window.innerHeight * 0.40)));
+        setSheetTopPx(Math.max(barBottom + 8, Math.min(bottom + 14, window.innerHeight * 0.40)));
       } else {
-        questionBlockRef.current.style.marginTop = "";
         setSheetTopPx(null);
       }
     }
@@ -634,15 +629,12 @@ export default function QuizPlayer({
   // Social strip — rendered in the inline panel (desktop) and the mobile sheet
   // Left = actions on THIS question, right = actions on the WHOLE quiz + share,
   // centre = question progress counter (quizzes have no comment action).
-  function renderSocialStrip() {
+  // Like / bookmark for the current question — in the desktop explanation panel and in the phone note's header.
+  function renderQuestionActions() {
     const qKey = q?.question_key != null ? String(q.question_key) : null;
     const tap = () => { if (navigator.vibrate) navigator.vibrate(8); };
     return (
       <>
-            {/* Social strip: like / bookmark this question. The quiz's own like, bookmark and share live on the
-                finish screen (sharing mid-quiz sent people to WhatsApp and could lose their place). */}
-            <div className="qp-social">
-              <div className="qp-social-left">
                 {qKey && (
                   <>
                     <button
@@ -665,9 +657,15 @@ export default function QuizPlayer({
                     </button>
                   </>
                 )}
-              </div>
-            </div>
       </>
+    );
+  }
+
+  function renderSocialStrip() {
+    return (
+      <div className="qp-social">
+        <div className="qp-social-left">{renderQuestionActions()}</div>
+      </div>
     );
   }
 
@@ -947,11 +945,6 @@ export default function QuizPlayer({
           </div>
         )}
 
-        {/* Floating action bar — shown while the explanation sheet is open, so
-            like/bookmark/share stay reachable without covering the question */}
-        <div className={"qp-float-social" + (explainSheet ? " open" : "")} ref={floatBarRef} onClick={e => e.stopPropagation()}>
-          {renderSocialStrip()}
-        </div>
 
         {/* Two-column layout */}
         <div
@@ -1062,9 +1055,12 @@ export default function QuizPlayer({
                 <div className="qp-sheet-handle" />
                 <button className="qp-sheet-close" aria-label="Close" onClick={() => setExplainSheet(false)}><i className="ti ti-x" /></button>
                 <div className={"qp-sheet-header " + (ans.isCorrect ? "correct" : "wrong")}>
-                  {ans.isCorrect
-                    ? <><i className="ti ti-circle-check" /> Correct!</>
-                    : <><i className="ti ti-circle-x" /> Correct answer: {q.correct_option}</>}
+                  <span className="qp-sheet-verdict">
+                    {ans.isCorrect
+                      ? <><i className="ti ti-circle-check" /> Correct!</>
+                      : <><i className="ti ti-circle-x" /> Correct answer: {q.correct_option}</>}
+                  </span>
+                  <span className="qp-sheet-actions" onTouchStart={e => e.stopPropagation()}>{renderQuestionActions()}</span>
                 </div>
               </div>
               <div className="qp-sheet-body" ref={sheetBodyRef}>

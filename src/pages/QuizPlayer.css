@@ -208,21 +208,6 @@
     .qp-sheet-overlay, .qp-sheet { display: none !important; }
   }
 
-  /* ── Floating action bar shown while the explanation sheet is open ── */
-  .qp-float-social {
-    position: fixed; left: 10px; right: 10px; top: 64px; z-index: 150;
-    background: var(--color-panel-tint); border: 1px solid var(--color-browse);
-    border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.18);
-    opacity: 0; pointer-events: none; transform: translateY(-6px);
-    transition: opacity 0.22s ease, transform 0.22s ease;
-  }
-  .qp-float-social .qp-social-btn { color: var(--color-teal-ink); }
-  .qp-float-social .qp-social-btn.active { color: #FF8E00; }
-  .qp-float-social.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
-  .qp-float-social .qp-social { border-top: none; margin-top: 0; padding: 4px 12px; }
-  @media (min-width: 900px) {
-    .qp-float-social { display: none !important; }
-  }
   @media (max-width: 899px) {
     .qp-explain-section { display: none; }
   }
@@ -427,3 +412,10 @@
     font-size: 0.9375rem; font-weight: 600; font-family: 'Nunito Sans', system-ui, sans-serif;
   }
   .qp-edit-cancel-btn:hover { background: var(--color-border-muted); }
+
+  /* Phone note header: verdict on the left, like + bookmark on the right (Gopal, 11 Dec) */
+  .qp-sheet-header { justify-content: space-between; padding-right: 54px; }
+  .qp-sheet-verdict { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .qp-sheet-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .qp-sheet-actions .qp-social-btn { padding: 8px; min-height: 40px; color: var(--color-text-body); }
+  .qp-sheet-actions .qp-social-btn.active { color: #FF8E00; }
