@@ -419,3 +419,18 @@
   .qp-sheet-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .qp-sheet-actions .qp-social-btn { padding: 8px; min-height: 40px; color: var(--color-text-body); }
   .qp-sheet-actions .qp-social-btn.active { color: #FF8E00; }
+
+  /* Phone note footer: Next question / Finish quiz, pinned under the scrolling note (Gopal, 11 Dec) */
+  .qp-sheet-body { padding-bottom: 16px; }
+  .qp-sheet-foot {
+    flex-shrink: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--color-border); background: var(--color-sheet-tint);
+  }
+  .qp-sheet-next {
+    width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: none; border-radius: 16px; background: var(--color-primary); color: #fff;
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .qp-sheet-next:active { transform: scale(.97); filter: brightness(.92); }
+  .qp-sheet-next.finish { background: #00924A; }

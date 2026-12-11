@@ -1065,9 +1065,12 @@ export default function QuizPlayer({
               </div>
               <div className="qp-sheet-body" ref={sheetBodyRef}>
                 {renderExplainBlocks()}
-                {current === total - 1 && (
-                  <button className="qp-sheet-finish" onClick={requestFinish}>Finish Quiz ✓</button>
-                )}
+              </div>
+              {/* Always-visible next step: swiping also works, but a button is easier to find */}
+              <div className="qp-sheet-foot">
+                {current === total - 1
+                  ? <button type="button" className="qp-sheet-next finish" onClick={requestFinish}><i className="ti ti-flag-3" aria-hidden="true" /> Finish quiz</button>
+                  : <button type="button" className="qp-sheet-next" onClick={() => { if (navigator.vibrate) navigator.vibrate(8); setExplainSheet(false); goNext(); }}>Next question <i className="ti ti-arrow-right" aria-hidden="true" /></button>}
               </div>
             </div>
           </>
