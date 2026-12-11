@@ -50,7 +50,7 @@ const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Curiosity
 
 // series = the quiz-series Me page: no plants (no triggers in a quiz-only course), only the series badges, and under the map
 // only the "Answer n more questions to unveil …" line.
-export default function DashboardMap({ slots = null, stateOverride = null, cardOverride = undefined, courseId = null, refreshKey = 0, seenKey = "anon", compact = false, prevOverride = undefined, series = false }) {
+export default function DashboardMap({ slots = null, stateOverride = null, cardOverride = undefined, courseId = null, refreshKey = 0, seenKey = "anon", compact = false, prevOverride = undefined, series = false, enduranceUpToDate = false }) {
   const [state, setState] = useState(stateOverride);
   const [card, setCardData] = useState(cardOverride ?? null);
   const [assets, setAssets] = useState(null);
@@ -253,7 +253,13 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   // (matches the mala theme). Phones use a tighter, flatter ellipse inside the cropped view. The first badge sits at the west end and earned
   // badges fill toward the east, like the mala grows round the coast. Positions are % of the whole frame (the arc lives inside the world layer).
   // Quiz series: only the three badges with series rules (20261211000300_series_badges.sql).
-  const badges = series ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId)) : state?.badges || [];
+  // Endurance (BADGE_P05) in a series: hidden until earned, then coloured only while the learner is up to date
+  // (every released quiz finished) and greyed while a newer quiz is waiting.
+  const badges = series
+    ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId) && !(b.badgeId === "BADGE_P05" && !b.earned))
+        .map((b) => (b.badgeId !== "BADGE_P05" || enduranceUpToDate ? b
+          : { ...b, earned: false, description: "You earned this by keeping up with every quiz. Catch up on the latest quiz to light it up again." }))
+    : state?.badges || [];
   const badgeBtn = (b) => (
     <button key={b.badgeId} type="button" className={`ymap-badge${b.earned ? " earned" : ""}`} style={{ "--d": `${badges.indexOf(b) * 0.07}s` }}
       data-tip={`${b.name} · ${b.earned ? "Earned" : "Locked"}`}

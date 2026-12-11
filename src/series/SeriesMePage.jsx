@@ -37,7 +37,7 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
         <h1 className="pl-title pl-me-title">{t(settings, "meHeadline")}</h1>
 
         {signedIn ? (
-          <div className="pl-map"><DashboardMap courseId={courseId} refreshKey={refreshKey} seenKey={user.id} compact series /></div>
+          <div className="pl-map"><DashboardMap courseId={courseId} refreshKey={refreshKey} seenKey={user.id} compact series enduranceUpToDate={s.upToDate} /></div>
         ) : (
           <section className="pl-card">
             <p className="pl-done-h"><i className="ti ti-map-2" aria-hidden="true" /> {t(settings, "signInForMap")}</p>

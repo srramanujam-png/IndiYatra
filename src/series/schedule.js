@@ -154,5 +154,13 @@ export function meStats(days, progress, nowMs) {
     if (q?.correct != null) { hasCorrect = true; correct += q.correct; }
   }
   untried.sort((x, y) => x.day - y.day);
-  return { taken, released, tried, total, pct: hasCorrect && answered > 0 ? Math.round((correct / answered) * 100) : null, untried };
+  return { taken, released, tried, total, pct: hasCorrect && answered > 0 ? Math.round((correct / answered) * 100) : null, untried,
+    upToDate: enduranceUpToDate(days, nowMs) };
+}
+
+/** Endurance is lit only while the learner is up to date: every released quiz finished, once at least 4 have
+ *  been released (the same rule the database uses to award it the first time). */
+export function enduranceUpToDate(days, nowMs) {
+  const rel = (days || []).filter((d) => d.quizId != null && isReleased(d, nowMs));
+  return rel.length >= 4 && rel.every(isDone);
 }

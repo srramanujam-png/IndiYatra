@@ -2,7 +2,9 @@
 -- Badges for quiz series (courses with map_progress_basis = 'quiz', e.g. the Mahabharata series). Gopal, 11 Dec:
 --   Curiosity   (BADGE_P02)  finish your first quiz of the series
 --   Persistence (BADGE_S02)  finish three quizzes in a row, in series order (e.g. Quiz 4, 5 and 6)
---   Endurance   (BADGE_P05)  finish every quiz released so far, once at least 4 quizzes have been released
+--   Endurance   (BADGE_P05)  finish every quiz released so far, once at least 4 quizzes have been released.
+--                            Kept once earned; the app shows it coloured only while the learner is up to date
+--                            and greyed while a newer quiz is waiting (hidden until first earned).
 -- "Finish" = a completed quiz attempt (the learner reached the score screen).
 -- Checked whenever an attempt is completed (trigger on quiz_attempts); a one-time catch-up at the end awards
 -- badges already earned. Badges are awarded once and kept. The lesson-based rules for other courses are unchanged.
@@ -83,4 +85,4 @@ END $$;
 -- What the badges say when tapped on the map (shared catalogue: these three now describe the series rules).
 UPDATE public.badges SET description = 'Finish your first quiz.'                                   WHERE badge_id = 'BADGE_P02';
 UPDATE public.badges SET description = 'Finish three quizzes in a row.'                            WHERE badge_id = 'BADGE_S02';
-UPDATE public.badges SET description = 'Finish every quiz released so far (from Quiz 4 onwards).' WHERE badge_id = 'BADGE_P05';
+UPDATE public.badges SET description = 'Keep up with every quiz released so far (from Quiz 4 onwards). It glows while you are up to date.' WHERE badge_id = 'BADGE_P05';

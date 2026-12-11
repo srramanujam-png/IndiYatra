@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { meStats, allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
+import { enduranceUpToDate, meStats, allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -163,5 +163,16 @@ describe("me stats", () => {
     const s = meStats(ds, prog, NOW3);
     expect(s).toMatchObject({ taken: 3, released: 5, tried: 16, total: 52, pct: 75 });
     expect(s.untried.map((d) => d.day)).toEqual([2, 4]);
+  });
+});
+
+describe("endurance up to date", () => {
+  const mk = (n, done) => ({ day: n, quizId: "q" + n, releaseAt: `2026-12-${19 + n}T00:30:00Z`, quizDoneAt: done ? "x" : null });
+  const at = (iso) => Date.parse(iso);
+  it("needs four released quizzes, all finished", () => {
+    const ds = [mk(1, true), mk(2, true), mk(3, true), mk(4, true), mk(5, false)];
+    expect(enduranceUpToDate(ds, at("2026-12-23T10:00:00Z"))).toBe(true);    // 4 released, all done
+    expect(enduranceUpToDate(ds, at("2026-12-24T10:00:00Z"))).toBe(false);   // quiz 5 opened, not done
+    expect(enduranceUpToDate(ds, at("2026-12-22T10:00:00Z"))).toBe(false);   // only 3 released
   });
 });
