@@ -221,7 +221,7 @@ export default function PageHeader(props) {
     ? "Guest"
     : (profile?.display_name || (user?.email ? user.email.split("@")[0] : ""));
   const avatarLabel = isGuest ? "G" : (rawLabel.slice(0, 2).toUpperCase() || "?");
-  // A caller-supplied tab list (the pilot) marks its links with `key` and picks the active one itself.
+  // A caller-supplied tab list (the series) marks its links with `key` and picks the active one itself.
   const activeTab   = merged.activeTabKey ?? (PAGE_TO_TAB[activePage] || "");
 
   /* hasResume: only for logged-in users with a saved route */

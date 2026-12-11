@@ -34,20 +34,20 @@ import AllCoursesPage from "./pages/AllCoursesPage";
 import QuizPlayer from "./pages/QuizPlayer";
 import ForYouPage from "./pages/ForYouPage";
 import AppFooter from "./components/AppFooter";
-// One-course pilot (VITE_PILOT_COURSE_ID): Welcome / Today / Journey / Explore / Me. Unset = full app, unchanged.
-import { IS_PILOT, PILOT_COURSE_ID, PILOT_REDIRECT } from "./pilot/config";
-import { usePilotSchedule } from "./pilot/usePilotSchedule";
-import { usePilotSettings } from "./pilot/usePilotSettings";
-import { pilotNavLinks, pilotActiveTab } from "./pilot/tabs";
-import { t as pt, formatDay } from "./pilot/strings";
-import { isReleased, canOpenDay, isQuizOnly, allQuizOnly } from "./pilot/schedule";
-import PilotWelcomePage from "./pilot/PilotWelcomePage";
-import PilotTodayPage from "./pilot/PilotTodayPage";
-import PilotJourneyPage from "./pilot/PilotJourneyPage";
-import PilotExplorePage from "./pilot/PilotExplorePage";
-import PilotMePage from "./pilot/PilotMePage";
-import PilotAboutPage from "./pilot/PilotAboutPage";
-import "./pilot/pilot.css";
+// One-course series (VITE_PILOT_COURSE_ID): Welcome / Today / Journey / Explore / Me. Unset = full app, unchanged.
+import { IS_SERIES, SERIES_COURSE_ID, SERIES_REDIRECT } from "./series/config";
+import { useSeriesSchedule } from "./series/useSeriesSchedule";
+import { useSeriesSettings } from "./series/useSeriesSettings";
+import { seriesNavLinks, seriesActiveTab } from "./series/tabs";
+import { t as pt, formatDay } from "./series/strings";
+import { isReleased, canOpenDay, isQuizOnly, allQuizOnly } from "./series/schedule";
+import SeriesWelcomePage from "./series/SeriesWelcomePage";
+import SeriesTodayPage from "./series/SeriesTodayPage";
+import SeriesJourneyPage from "./series/SeriesJourneyPage";
+import SeriesExplorePage from "./series/SeriesExplorePage";
+import SeriesMePage from "./series/SeriesMePage";
+import SeriesAboutPage from "./series/SeriesAboutPage";
+import "./series/series.css";
 import { EntityPreviewProvider } from "./components/EntityPreview";
 const AdminPage  = lazy(() => import("./pages/AdminPage"));
 const EditorPage = lazy(() => import("./pages/EditorPage"));
@@ -72,7 +72,7 @@ const transitionStyles = `
 export default function App() {
   const [settings, setSettings]         = useState(loadSettings);
   const [languages, setLanguages]       = useState([]);
-  const [pilotLangIds, setPilotLangIds] = useState(null);   // pilot: languages that actually have questions
+  const [seriesLangIds, setSeriesLangIds] = useState(null);   // series: languages that actually have questions
   const [completedLessons, setCompletedLessons] = useState(new Set());
   const [lessonProgress,   setLessonProgress]   = useState(new Map());
   const [moduleLessons, setModuleLessons]       = useState([]);
@@ -98,7 +98,7 @@ export default function App() {
   const [showAuthModal,    setShowAuthModal]    = useState(false);   // false | "signup" | "signin" (which tab the box opens on)
   const [showProfileModal, setShowProfileModal] = useState(false);
 
-  const [page, setPage]                         = useState(IS_PILOT ? "today" : "home");
+  const [page, setPage]                         = useState(IS_SERIES ? "today" : "home");
   const [selectedCourse, setSelectedCourse]     = useState(null);
   const [playlistSnippetIds, setPlaylistSnippetIds] = useState(null);
   const [playlistStartIndex, setPlaylistStartIndex] = useState(0);
@@ -131,43 +131,43 @@ export default function App() {
   const [selectedModule, setSelectedModule]     = useState(null);
   const [selectedLesson, setSelectedLesson]     = useState(null);
 
-  // ── Pilot: one course, one shared day list for every tab ──
-  const [pilotRefresh, setPilotRefresh] = useState(0);
-  const [pilotMap, setPilotMap]         = useState({ userId: null, pct: null });
-  const pilotSite = usePilotSettings(IS_PILOT);              // guests-may-play switch and the sign-in nudge text
-  const guestsCanPlay = IS_PILOT && pilotSite.guestsCanPlay;
-  const [pilotStaff, setPilotStaff]   = useState(false);   // Admin / Creator: may preview days before they open
-  const pilotQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
-  const pilot = usePilotSchedule({
-    courseId: IS_PILOT ? PILOT_COURSE_ID : null,
+  // ── Series: one course, one shared day list for every tab ──
+  const [seriesRefresh, setSeriesRefresh] = useState(0);
+  const [seriesMap, setSeriesMap]         = useState({ userId: null, pct: null });
+  const seriesSite = useSeriesSettings(IS_SERIES);              // guests-may-play switch and the sign-in nudge text
+  const guestsCanPlay = IS_SERIES && seriesSite.guestsCanPlay;
+  const [seriesStaff, setSeriesStaff]   = useState(false);   // Admin / Creator: may preview days before they open
+  const seriesQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
+  const series = useSeriesSchedule({
+    courseId: IS_SERIES ? SERIES_COURSE_ID : null,
     languageId: settings.languageId,
     userId: user?.id,
     completedLessons, lessonProgress,
-    refreshKey: pilotRefresh,
+    refreshKey: seriesRefresh,
   });
-  // Pilot language menu: offer only languages that have questions. Day 1's quiz stands for the course (every
+  // Series language menu: offer only languages that have questions. Day 1's quiz stands for the course (every
   // day is imported in the same languages). Until that answer arrives — or before Day 1 opens — only the
   // default language shows, so the menu stays hidden instead of listing all 14.
-  const pilotFirstQuizId = IS_PILOT ? (pilot.days || []).find(d => d.quizId)?.quizId || null : null;
+  const seriesFirstQuizId = IS_SERIES ? (series.days || []).find(d => d.quizId)?.quizId || null : null;
   useEffect(() => {
-    if (!pilotFirstQuizId) return undefined;
+    if (!seriesFirstQuizId) return undefined;
     let live = true;
-    supabaseClient.rpc("get_quiz_questions_secure", { p_quiz_id: pilotFirstQuizId }).then(({ data, error }) => {
+    supabaseClient.rpc("get_quiz_questions_secure", { p_quiz_id: seriesFirstQuizId }).then(({ data, error }) => {
       if (!live || error) return;
-      setPilotLangIds(new Set((data || []).map(r => r.language).filter(Boolean)));
+      setSeriesLangIds(new Set((data || []).map(r => r.language).filter(Boolean)));
     });
     return () => { live = false; };
-  }, [pilotFirstQuizId]);
-  const shownLanguages = !IS_PILOT ? languages
-    : languages.filter(l => l.language_id === DEFAULT_LANG_ID || pilotLangIds?.has(l.language_id));
+  }, [seriesFirstQuizId]);
+  const shownLanguages = !IS_SERIES ? languages
+    : languages.filter(l => l.language_id === DEFAULT_LANG_ID || seriesLangIds?.has(l.language_id));
   useEffect(() => {
-    if (!IS_PILOT || !user || user.is_anonymous) { setPilotStaff(false); return undefined; }
+    if (!IS_SERIES || !user || user.is_anonymous) { setSeriesStaff(false); return undefined; }
     let live = true;
-    supabaseClient.rpc("is_editorial_staff").then(({ data }) => { if (live) setPilotStaff(data === true); });   // the same rule the database enforces
+    supabaseClient.rpc("is_editorial_staff").then(({ data }) => { if (live) setSeriesStaff(data === true); });   // the same rule the database enforces
     return () => { live = false; };
   }, [user?.id, user?.is_anonymous]);
-  // The full app's pages that the pilot doesn't have are shown as their pilot counterpart.
-  const shownPage = IS_PILOT ? (PILOT_REDIRECT[page] || page) : page;
+  // The full app's pages that the series doesn't have are shown as their series counterpart.
+  const shownPage = IS_SERIES ? (SERIES_REDIRECT[page] || page) : page;
 
   // Navigate forward/back helpers
   function goForward(newPage, fn) {
@@ -271,7 +271,7 @@ export default function App() {
     clearTimeout(redirectResetTimer.current);
     if (hasRedirectedOnLoginRef.current) return; // already redirected this session
     hasRedirectedOnLoginRef.current = true;
-    if (IS_PILOT) {
+    if (IS_SERIES) {
       if (page === "gateway") goForward("today");   // signed in from Welcome: straight to today's lesson
     } else if (profile?.last_visited_route && (page === "home" || page === "gateway")) {
       setForYouInitialSection("resume");
@@ -285,7 +285,7 @@ export default function App() {
   useEffect(() => {
     if (authLoading) return;
     if (isDeepHash(window.location.hash)) return;
-    const visitedKey = IS_PILOT ? "indiyatra_pilot_visited" : "indiyatra_visited";
+    const visitedKey = IS_SERIES ? "indiyatra_pilot_visited" : "indiyatra_visited";
     if (!user && !localStorage.getItem(visitedKey)) {
       localStorage.setItem(visitedKey, "1");
       setPage("gateway");
@@ -312,17 +312,17 @@ export default function App() {
     },
   };
 
-  // Pilot: the "x% of the map" line on Today (signed-in learners only; guests have no map).
-  const pilotMapUser = IS_PILOT && user && !user.is_anonymous ? user.id : null;
+  // Series: the "x% of the map" line on Today (signed-in learners only; guests have no map).
+  const seriesMapUser = IS_SERIES && user && !user.is_anonymous ? user.id : null;
   useEffect(() => {
-    if (!pilotMapUser) return undefined;
+    if (!seriesMapUser) return undefined;
     let live = true;
-    fetchMapState(PILOT_COURSE_ID)
-      .then(st => { if (live) setPilotMap({ userId: pilotMapUser, pct: st?.status === "ok" ? Math.round(Number(st.progressPercent) * 10) / 10 : null }); })
-      .catch(() => { if (live) setPilotMap({ userId: pilotMapUser, pct: null }); });
+    fetchMapState(SERIES_COURSE_ID)
+      .then(st => { if (live) setSeriesMap({ userId: seriesMapUser, pct: st?.status === "ok" ? Math.round(Number(st.progressPercent) * 10) / 10 : null }); })
+      .catch(() => { if (live) setSeriesMap({ userId: seriesMapUser, pct: null }); });
     return () => { live = false; };
-  }, [pilotMapUser, pilotRefresh]);
-  const pilotMapPct = pilotMapUser && pilotMap.userId === pilotMapUser ? pilotMap.pct : null;
+  }, [seriesMapUser, seriesRefresh]);
+  const seriesMapPct = seriesMapUser && seriesMap.userId === seriesMapUser ? seriesMap.pct : null;
 
   useEffect(() => {
     const target = pageToHash(shownPage, {
@@ -398,7 +398,7 @@ export default function App() {
       // Every map step is best-effort: a slow or failing map call must never delay or break saving the completion.
       (async () => {
         const timeout = (ms) => new Promise(r => setTimeout(() => r(null), ms));
-        const popup = MAP_LESSON_POPUP && !IS_PILOT;   // pilot map moves with quiz answers, not lessons
+        const popup = MAP_LESSON_POPUP && !IS_SERIES;   // series map moves with quiz answers, not lessons
         const before = popup ? await Promise.race([fetchMapState(null).catch(() => null), timeout(1500)]) : null;
         const { error } = await saveCompletion(
           user.id,
@@ -407,7 +407,7 @@ export default function App() {
           points || 0,
           snippetCount || null
         );
-        if (IS_PILOT) setPilotRefresh(k => k + 1);
+        if (IS_SERIES) setSeriesRefresh(k => k + 1);
         if (error || !before) return;
         const after = await Promise.race([fetchMapState(null).catch(() => null), timeout(3000)]);
         if (shouldShowMapPopup(before, after)) setMapPopup({ before, after });
@@ -581,8 +581,8 @@ export default function App() {
 
   async function openQuiz(quiz, { returnPage, ...ctx } = {}) {
     if (!quiz) return;
-    if (IS_PILOT) {
-      pilotQuizBeforeRef.current = user && !user.is_anonymous ? fetchMapState(PILOT_COURSE_ID).catch(() => null) : null;
+    if (IS_SERIES) {
+      seriesQuizBeforeRef.current = user && !user.is_anonymous ? fetchMapState(SERIES_COURSE_ID).catch(() => null) : null;
     }
     const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
     if ("course" in ctx) setSelectedCourse(ctx.course);
@@ -595,10 +595,10 @@ export default function App() {
   }
 
 
-  // ── Pilot: open a day's lesson / quiz / one snippet ──────────────────────────
-  const pilotRowCache = useRef(new Map());
-  async function pilotRows(day) {
-    const hit = pilotRowCache.current.get(day.lessonId);
+  // ── Series: open a day's lesson / quiz / one snippet ──────────────────────────
+  const seriesRowCache = useRef(new Map());
+  async function seriesRows(day) {
+    const hit = seriesRowCache.current.get(day.lessonId);
     if (hit) return hit;
     const [lessons, mods] = await Promise.all([
       supabase("lessons", `?lesson_id=eq.${day.lessonId}&select=*`),
@@ -606,24 +606,24 @@ export default function App() {
     ]);
     if (!lessons?.length) return null;
     const rows = { lesson: lessons[0], mod: mods?.[0] || { module_id: day.moduleId, theme_id: day.themeId, level_id: day.levelId } };
-    pilotRowCache.current.set(day.lessonId, rows);
+    seriesRowCache.current.set(day.lessonId, rows);
     return rows;
   }
-  const pilotCourseObj = () => ({ course_id: PILOT_COURSE_ID, course_name: pilot.course?.name || "" });
+  const seriesCourseObj = () => ({ course_id: SERIES_COURSE_ID, course_name: series.course?.name || "" });
 
-  async function openPilotDay(day, { returnPage = "today", fromStart = false } = {}) {
+  async function openSeriesDay(day, { returnPage = "today", fromStart = false } = {}) {
     if (!day) return;
-    if (!canOpenDay(day, pilot.now, pilotStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
-    const rows = await pilotRows(day);
+    if (!canOpenDay(day, series.now, seriesStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    const rows = await seriesRows(day);
     if (!rows) return;
     if (fromStart) setLessonProgress(prev => { const m = new Map(prev); m.delete(day.lessonId); return m; });
     else if (Number.isInteger(day.snippetIndex) && !lessonProgress.has(day.lessonId)) {
       setLessonProgress(prev => new Map(prev).set(day.lessonId, day.snippetIndex));   // resume where the server says
     }
-    // every day's lesson, for the completion screen's "whole course done" check (the pilot shows no "Next lesson" button)
-    setModuleLessons(pilot.days.map(d => ({ lesson_id: d.lessonId, lesson_name: d.name })));
+    // every day's lesson, for the completion screen's "whole course done" check (the series shows no "Next lesson" button)
+    setModuleLessons(series.days.map(d => ({ lesson_id: d.lessonId, lesson_name: d.name })));
     openLesson({ ...rows.lesson, lesson_name: day.name, lesson_description: day.description }, {
-      course: pilotCourseObj(), mod: rows.mod, theme: { theme_id: rows.mod.theme_id }, levelId: rows.mod.level_id || null, returnPage,
+      course: seriesCourseObj(), mod: rows.mod, theme: { theme_id: rows.mod.theme_id }, levelId: rows.mod.level_id || null, returnPage,
     });
   }
 
@@ -637,34 +637,34 @@ export default function App() {
     return true;
   }
 
-  async function openPilotQuiz(day, returnPage = "today") {
+  async function openSeriesQuiz(day, returnPage = "today") {
     if (!day?.quizId) return;
-    if (!canOpenDay(day, pilot.now, pilotStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
+    if (!canOpenDay(day, series.now, seriesStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
     if (!(await ensureQuizSession())) return;
-    const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), pilotRows(day)]);
+    const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), seriesRows(day)]);
     if (!quizzes?.length) return;
-    await openQuiz(quizzes[0], { course: pilotCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage });
+    await openQuiz(quizzes[0], { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage });
   }
 
-  async function openPilotSnippet(snip) {
-    const day = pilot.days.find(d => d.lessonId === snip.lessonId);
+  async function openSeriesSnippet(snip) {
+    const day = series.days.find(d => d.lessonId === snip.lessonId);
     if (!day) return;
     const maps = await supabase("lesson_snippet_mapping", `?lesson_id=eq.${day.lessonId}&select=snippet_id,order_index&order=order_index`);
     const idx = Math.max(0, (maps || []).findIndex(m => String(m.snippet_id) === String(snip.snippetId)));
     setLessonProgress(prev => new Map(prev).set(day.lessonId, idx));
-    openPilotDay(day, { returnPage: "explore" });
+    openSeriesDay(day, { returnPage: "explore" });
   }
 
-  function handlePilotQuizSubmitted() {
-    setPilotRefresh(k => k + 1);
-    const beforeP = pilotQuizBeforeRef.current;
-    pilotQuizBeforeRef.current = null;
+  function handleSeriesQuizSubmitted() {
+    setSeriesRefresh(k => k + 1);
+    const beforeP = seriesQuizBeforeRef.current;
+    seriesQuizBeforeRef.current = null;
     if (!beforeP) return;
     (async () => {
       const before = await beforeP;
-      const after = await fetchMapState(PILOT_COURSE_ID).catch(() => null);
+      const after = await fetchMapState(SERIES_COURSE_ID).catch(() => null);
       if (shouldShowMapPopup(before, after)) setMapPopup({ before, after });
-    })().catch(e => console.warn("pilot map popup:", e));
+    })().catch(e => console.warn("series map popup:", e));
   }
 
   async function handleBookmarkNavigate(item, fromSection) {
@@ -909,7 +909,7 @@ export default function App() {
       setForYouInitialSection(fromSection || "resume");
       openLesson(lesson, {
         ...(mod && { mod }), ...(theme && { theme }), ...(mod?.level_id && { levelId: mod.level_id }),
-        returnPage: IS_PILOT ? "today" : "for-you",
+        returnPage: IS_SERIES ? "today" : "for-you",
       });
     } catch (e) {
       console.warn("handleOpenLessonById:", e);
@@ -950,9 +950,9 @@ export default function App() {
         break;
       case "lesson":
         if (selectedLesson?.lesson_id === id) setPage("player");
-        else if (IS_PILOT) {
-          const day = pilot.days.find(d => d.lessonId === id);
-          if (day && isReleased(day, pilot.now)) openPilotDay(day); else setPage("today");
+        else if (IS_SERIES) {
+          const day = series.days.find(d => d.lessonId === id);
+          if (day && isReleased(day, series.now)) openSeriesDay(day); else setPage("today");
         }
         else handleOpenLessonById(id);
         break;
@@ -961,8 +961,8 @@ export default function App() {
       case "explore":
       case "me":
       case "about":
-        if (IS_PILOT) { setPage(name); break; }
-        window.history.replaceState(null, "", "#/");   // pilot-only address in the full app: plain home
+        if (IS_SERIES) { setPage(name); break; }
+        window.history.replaceState(null, "", "#/");   // series-only address in the full app: plain home
         setPage("home"); break;
       case "quiz":
         if (selectedQuiz?.quiz_id === id) setPage("quiz");
@@ -988,8 +988,8 @@ export default function App() {
     user,
     profile,
     settings,
-    onHome:       () => goBack(IS_PILOT ? "today" : "home"),
-    onDashboard: () => goForward(IS_PILOT ? "me" : "dashboard"),
+    onHome:       () => goBack(IS_SERIES ? "today" : "home"),
+    onDashboard: () => goForward(IS_SERIES ? "me" : "dashboard"),
     onLikes:     () => goForward("likes"),
     onBookmarks: () => goForward("bookmarks"),
     onDiscover:  () => goForward("discover"),
@@ -1022,21 +1022,21 @@ export default function App() {
     activePage: page,
     settings, onSaveSettings: handleSaveSettings, languages: shownLanguages,
   };
-  const pilotGo = (p) => { if (shownPage !== p) goForward(p); };
-  const navContextValue = !IS_PILOT ? baseNavContext : {
+  const seriesGo = (p) => { if (shownPage !== p) goForward(p); };
+  const navContextValue = !IS_SERIES ? baseNavContext : {
     ...baseNavContext,
-    navLinks: pilotNavLinks(settings, pilotGo, { quizOnly: allQuizOnly(pilot.days) }),
-    activeTabKey: pilotActiveTab(shownPage, shownPage === "quiz" ? quizReturnPage : playerReturnPage),
-    onHome: () => pilotGo("today"), onAllCourses: () => pilotGo("journey"), onForYou: () => pilotGo("explore"),
-    onDiscover: () => pilotGo("explore"), onDashboard: () => pilotGo("me"), onResume: () => pilotGo("today"),
+    navLinks: seriesNavLinks(settings, seriesGo, { quizOnly: allQuizOnly(series.days) }),
+    activeTabKey: seriesActiveTab(shownPage, shownPage === "quiz" ? quizReturnPage : playerReturnPage),
+    onHome: () => seriesGo("today"), onAllCourses: () => seriesGo("journey"), onForYou: () => seriesGo("explore"),
+    onDiscover: () => seriesGo("explore"), onDashboard: () => seriesGo("me"), onResume: () => seriesGo("today"),
   };
-  const pilotBackLabel = (p) => pt(settings, p === "journey" ? "backToJourney" : p === "explore" ? "backToExplore" : p === "me" ? "backToMe" : "backToToday");
-  const pilotPageProps = {
-    settings, user, course: pilot.course, days: pilot.days, now: pilot.now,
-    loading: pilot.loading, error: pilot.error, onReload: pilot.reload,
+  const seriesBackLabel = (p) => pt(settings, p === "journey" ? "backToJourney" : p === "explore" ? "backToExplore" : p === "me" ? "backToMe" : "backToToday");
+  const seriesPageProps = {
+    settings, user, course: series.course, days: series.days, now: series.now,
+    loading: series.loading, error: series.error, onReload: series.reload,
     canPlay: !!user || guestsCanPlay,                       // can start a quiz from here (signed in, guest, or a guest session is created on tap)
     isGuest: !!user?.is_anonymous, guestsCanPlay,
-    guestNudge: pilotSite.guestNudge || pt(settings, "guestNudge"),
+    guestNudge: seriesSite.guestNudge || pt(settings, "guestNudge"),
   };
 
   // Label for the Lesson-complete screen's primary "Back to ___" button when
@@ -1058,38 +1058,38 @@ export default function App() {
     switch (shownPage) {
       case "today":
         return (
-          <PilotTodayPage {...pilotPageProps} mapPercent={pilotMapPct}
-            onOpenDay={(d, o) => openPilotDay(d, { returnPage: "today", ...o })}
-            onOpenQuiz={d => openPilotQuiz(d, "today")}
+          <SeriesTodayPage {...seriesPageProps} mapPercent={seriesMapPct}
+            onOpenDay={(d, o) => openSeriesDay(d, { returnPage: "today", ...o })}
+            onOpenQuiz={d => openSeriesQuiz(d, "today")}
             onSignIn={() => setShowAuthModal("signup")}
             onGoMe={() => goForward("me")} onGoJourney={() => goForward("journey")} />
         );
       case "journey":
         return (
-          <PilotJourneyPage {...pilotPageProps}
-            onOpenDay={d => openPilotDay(d, { returnPage: "journey" })}
-            onOpenQuiz={d => openPilotQuiz(d, "journey")}
+          <SeriesJourneyPage {...seriesPageProps}
+            onOpenDay={d => openSeriesDay(d, { returnPage: "journey" })}
+            onOpenQuiz={d => openSeriesQuiz(d, "journey")}
             onSignIn={() => setShowAuthModal("signup")}
-            staffPreview={pilotStaff} user={user} refreshKey={pilotRefresh} />
+            staffPreview={seriesStaff} user={user} refreshKey={seriesRefresh} />
         );
       case "explore":
         return (
-          <PilotExplorePage {...pilotPageProps} bookmarks={bookmarks}
-            onOpenSnippet={openPilotSnippet}
+          <SeriesExplorePage {...seriesPageProps} bookmarks={bookmarks}
+            onOpenSnippet={openSeriesSnippet}
             onSurprise={ids => handleSurpriseMe("explore", ids)} />
         );
       case "about":
-        return <PilotAboutPage settings={settings} aboutText={pilotSite.aboutText} />;
+        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} />;
       case "me":
         return (
-          <PilotMePage settings={settings} user={user} courseId={PILOT_COURSE_ID} days={pilot.days} now={pilot.now}
-            refreshKey={pilotRefresh}
+          <SeriesMePage settings={settings} user={user} courseId={SERIES_COURSE_ID} days={series.days} now={series.now}
+            refreshKey={seriesRefresh}
             onSignIn={() => setShowAuthModal("signup")}
-            onOpenQuiz={d => openPilotQuiz(d, "me")}
+            onOpenQuiz={d => openSeriesQuiz(d, "me")}
             onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")} />
         );
       case "player": {
-        const backToLessonsLabel = IS_PILOT ? pilotBackLabel(playerReturnPage)
+        const backToLessonsLabel = IS_SERIES ? seriesBackLabel(playerReturnPage)
           : playerReturnPage === "for-you"
           ? forYouTabBackLabel(forYouInitialSection)
           : "Back to Lessons";
@@ -1101,7 +1101,7 @@ export default function App() {
             module={selectedModule}
             lesson={selectedLesson}
             levelId={selectedLevelId}
-            allLessons={IS_PILOT ? [] : moduleLessons}
+            allLessons={IS_SERIES ? [] : moduleLessons}
             earnedBadges={earnedBadges}
             initialSnippetIndex={playlistSnippetIds ? playlistStartIndex : (lessonProgress.get(selectedLesson?.lesson_id) ?? 0)}
             playlistSnippetIds={playlistSnippetIds}
@@ -1135,8 +1135,8 @@ export default function App() {
             playlistLabel={playlistLabel}
             snippetShareMsg={profile?.snippet_share_message || localStorage.getItem("indiyatra_snippet_share_message") || DEFAULT_SNIPPET_SHARE_MSG}
             lessonQuiz={lessonQuiz}
-            onTakeQuiz={lessonQuiz ? () => openQuiz(lessonQuiz, { returnPage: IS_PILOT ? playerReturnPage : "player" }) : null}
-            dashboardLabel={IS_PILOT ? pt(settings, "seeMyMap") : undefined}
+            onTakeQuiz={lessonQuiz ? () => openQuiz(lessonQuiz, { returnPage: IS_SERIES ? playerReturnPage : "player" }) : null}
+            dashboardLabel={IS_SERIES ? pt(settings, "seeMyMap") : undefined}
           />
         );
       }
@@ -1218,14 +1218,14 @@ export default function App() {
             questions={quizQuestions}
             lesson={selectedLesson}
             onBack={() => goBack(quizReturnPage)}
-            onDashboard={() => goForward(IS_PILOT ? "me" : "dashboard")}
+            onDashboard={() => goForward(IS_SERIES ? "me" : "dashboard")}
             onRetake={() => openQuiz(selectedQuiz)}
             onSignIn={() => setShowAuthModal("signup")}
-            onSubmitted={IS_PILOT ? handlePilotQuizSubmitted : undefined}
+            onSubmitted={IS_SERIES ? handleSeriesQuizSubmitted : undefined}
             allowGuest={guestsCanPlay}
-            guestNudge={guestsCanPlay ? (pilotSite.guestNudge || pt(settings, "guestNudge")) : null}
-            backLabel={IS_PILOT ? pilotBackLabel(quizReturnPage) : undefined}
-            dashboardLabel={IS_PILOT ? pt(settings, "seeMyMap") : undefined}
+            guestNudge={guestsCanPlay ? (seriesSite.guestNudge || pt(settings, "guestNudge")) : null}
+            backLabel={IS_SERIES ? seriesBackLabel(quizReturnPage) : undefined}
+            dashboardLabel={IS_SERIES ? pt(settings, "seeMyMap") : undefined}
           />
         );
       case "course":
@@ -1330,9 +1330,9 @@ export default function App() {
           </Suspense>
         );
       case "gateway":
-        if (IS_PILOT) return (
-          <PilotWelcomePage {...pilotPageProps} languages={shownLanguages} onSaveSettings={handleSaveSettings}
-            onStartDay={d => (isQuizOnly(d) ? openPilotQuiz(d, "today") : openPilotDay(d, { returnPage: "today" }))}
+        if (IS_SERIES) return (
+          <SeriesWelcomePage {...seriesPageProps} languages={shownLanguages} onSaveSettings={handleSaveSettings}
+            onStartDay={d => (isQuizOnly(d) ? openSeriesQuiz(d, "today") : openSeriesDay(d, { returnPage: "today" }))}
             onSignIn={() => setShowAuthModal("signin")} />
         );
         return (
@@ -1368,8 +1368,8 @@ export default function App() {
         {mapPopup && (
           <Suspense fallback={null}>
             <MilestoneModal open before={mapPopup.before} after={mapPopup.after} seenKey={user?.id || "anon"}
-              courseId={IS_PILOT ? PILOT_COURSE_ID : null}
-              onClose={() => setMapPopup(null)} onOpenDashboard={() => { setMapPopup(null); goForward(IS_PILOT ? "me" : "dashboard"); }} />
+              courseId={IS_SERIES ? SERIES_COURSE_ID : null}
+              onClose={() => setMapPopup(null)} onOpenDashboard={() => { setMapPopup(null); goForward(IS_SERIES ? "me" : "dashboard"); }} />
           </Suspense>
         )}
 

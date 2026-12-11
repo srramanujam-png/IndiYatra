@@ -1,4 +1,4 @@
-// src/pilot/usePilotSchedule.js — loads the pilot course's day list (get_course_schedule) in the learner's
+// src/series/useSeriesSchedule.js — loads the series course's day list (get_course_schedule) in the learner's
 // language, keeps a clock that follows the SERVER's time (so a wrong phone clock can't open a day early
 // or hide one), and re-checks when a day opens or the tab comes back into view.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +11,7 @@ export async function fetchCourseSchedule(courseId, languageId) {
   return data;
 }
 
-export function usePilotSchedule({ courseId, languageId, userId, completedLessons, lessonProgress, refreshKey = 0 }) {
+export function useSeriesSchedule({ courseId, languageId, userId, completedLessons, lessonProgress, refreshKey = 0 }) {
   const [res, setRes] = useState({ key: null, data: null, error: null });
   const [tick, setTick] = useState(0);
   const offsetRef = useRef(0);                 // serverNow − localNow, ms

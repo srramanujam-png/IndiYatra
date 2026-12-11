@@ -1,10 +1,10 @@
-// src/pilot/PilotTodayPage.jsx — returning learners land here: today's lesson, today's quiz,
+// src/series/SeriesTodayPage.jsx — returning learners land here: today's lesson, today's quiz,
 // days to catch up, and when the next day opens.
 import { t, formatDay, countdownText } from "./strings";
 import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQuiz, isQuizOnly } from "./schedule";
-import { PilotFrame, Cover, Countdown, PilotStatus } from "./PilotParts";
+import { SeriesFrame, Cover, Countdown, SeriesStatus } from "./SeriesParts";
 
-export default function PilotTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
+export default function SeriesTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
   canPlay = false, isGuest = false, guestNudge = "",
   onOpenDay, onOpenQuiz, onSignIn, onGoMe, onGoJourney }) {
   const today = todayDay(days, now);
@@ -20,8 +20,8 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
   const readFrac = today?.snippetCount ? (step === "start" ? 0 : step === "continue" ? snippetPos / today.snippetCount : 1) : 0;
 
   return (
-    <PilotFrame>
-        <PilotStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
+    <SeriesFrame>
+        <SeriesStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
 
         {course && !today && days[0] && (
           <section className="pl-card">
@@ -129,6 +129,6 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
             </section>
           </>
         )}
-    </PilotFrame>
+    </SeriesFrame>
   );
 }

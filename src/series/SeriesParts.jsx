@@ -1,10 +1,10 @@
-// src/pilot/PilotParts.jsx — small pieces shared by the pilot screens.
+// src/series/SeriesParts.jsx — small pieces shared by the series screens.
 import PageHeader from "../components/PageHeader";
 import { globalStyles } from "../styles/global";
 import { t, countdownText } from "./strings";
 
-/** Page frame every pilot screen uses: the shared global styles (each page injects them), header, main column. */
-export function PilotFrame({ wide = false, className = "", children }) {
+/** Page frame every series screen uses: the shared global styles (each page injects them), header, main column. */
+export function SeriesFrame({ wide = false, className = "", children }) {
   return (
     <div className="pl-page">
       <style>{globalStyles}</style>
@@ -36,7 +36,7 @@ export function Cover({ url, label, className = "" }) {
   );
 }
 
-export function PilotStatus({ loading, error, empty, settings, onRetry }) {
+export function SeriesStatus({ loading, error, empty, settings, onRetry }) {
   if (loading) return <div className="pl-status" aria-busy="true"><span className="skel pl-skel" /><span className="skel pl-skel short" /></div>;
   if (error) return (
     <div className="pl-status" role="alert">

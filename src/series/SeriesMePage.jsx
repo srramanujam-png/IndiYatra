@@ -1,4 +1,4 @@
-// src/pilot/PilotMePage.jsx — the learner's own view (pilot): headline, the India map, the next thing it will
+// src/series/SeriesMePage.jsx — the learner's own view (series): headline, the India map, the next thing it will
 // unveil, four numbers (quizzes taken, questions tried, % right, leaderboard place), the leaderboard, and the
 // oldest quizzes still waiting to be tried. Plants are left out (no triggers in a quiz-only course); the map shows the
 // three series badges (Curiosity, Persistence, Endurance).
@@ -6,14 +6,14 @@ import { useEffect, useState } from "react";
 import DashboardMap from "../components/map/DashboardMap";
 import { supabaseClient } from "../lib/api/client";
 import { t } from "./strings";
-import { PilotFrame } from "./PilotParts";
+import { SeriesFrame } from "./SeriesParts";
 import { meStats } from "./schedule";
 
 function Stat({ label, value }) {
   return <div className="pl-stat"><span className="pl-stat-v">{value}</span><span className="pl-stat-l">{label}</span></div>;
 }
 
-export default function PilotMePage({ settings, user, courseId, days, now, refreshKey = 0, onSignIn, onOpenQuiz, onLikes, onBookmarks, onSettings }) {
+export default function SeriesMePage({ settings, user, courseId, days, now, refreshKey = 0, onSignIn, onOpenQuiz, onLikes, onBookmarks, onSettings }) {
   const signedIn = !!user && !user.is_anonymous;
   const userId = user?.id || null;
   const [qp, setQp] = useState(null);
@@ -33,11 +33,11 @@ export default function PilotMePage({ settings, user, courseId, days, now, refre
   const dash = "–";
 
   return (
-    <PilotFrame wide>
+    <SeriesFrame wide>
         <h1 className="pl-title pl-me-title">{t(settings, "meHeadline")}</h1>
 
         {signedIn ? (
-          <div className="pl-map"><DashboardMap courseId={courseId} refreshKey={refreshKey} seenKey={user.id} compact pilot /></div>
+          <div className="pl-map"><DashboardMap courseId={courseId} refreshKey={refreshKey} seenKey={user.id} compact series /></div>
         ) : (
           <section className="pl-card">
             <p className="pl-done-h"><i className="ti ti-map-2" aria-hidden="true" /> {t(settings, "signInForMap")}</p>
@@ -91,6 +91,6 @@ export default function PilotMePage({ settings, user, courseId, days, now, refre
           <button type="button" className="pl-tile" onClick={onBookmarks}><i className="ti ti-bookmark" aria-hidden="true" /><div><b>{t(settings, "bookmarks")}</b></div><i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" /></button>
           <button type="button" className="pl-tile" onClick={onSettings}><i className="ti ti-settings" aria-hidden="true" /><div><b>{t(settings, "settings")}</b></div><i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" /></button>
         </nav>
-    </PilotFrame>
+    </SeriesFrame>
   );
 }

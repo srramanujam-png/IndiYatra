@@ -30,7 +30,7 @@ const SIMPLE_PAGES = {
   "bookmarks":   "#/bookmarks",
   "admin":       "#/admin",
   "editor":      "#/editor",
-  // one-course pilot (VITE_PILOT_COURSE_ID)
+  // quiz-series app (VITE_SERIES_COURSE_ID)
   "today":       "#/today",
   "journey":     "#/journey",
   "explore":     "#/explore",
@@ -94,6 +94,6 @@ export function parseHash(hash) {
 /** True if the hash points at a specific place worth restoring on load. */
 export function isDeepHash(hash) {
   const { name } = parseHash(hash);
-  // The pilot's tab pages are starting points, not deep links (a first-time visitor still gets Welcome).
+  // The series's tab pages are starting points, not deep links (a first-time visitor still gets Welcome).
   return !["home", "gateway", "today", "journey", "explore", "me", "about"].includes(name);
 }

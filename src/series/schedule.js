@@ -1,4 +1,4 @@
-// src/pilot/schedule.js — pure day / streak logic for the one-course pilot.
+// src/series/schedule.js — pure day / streak logic for the one-course series.
 //
 // Input: the `days` array from get_course_schedule (one entry per lesson, in course order) plus
 // local progress the app already keeps for guests (completedLessons, lessonProgress).
@@ -26,7 +26,7 @@ export const isReleased = (day, nowMs) => !day.releaseAt || Date.parse(day.relea
 /** Editorial staff (Admin / Creator) may open a day before it opens, to preview it. The database allows it too. */
 export const canOpenDay = (day, nowMs, isStaff = false) => !!isStaff || isReleased(day, nowMs);
 export const hasQuiz = (day) => !!day.quizId && day.quizPublished !== false;
-/** A day that is just a quiz: it has a quiz and no snippets to read first (the quiz-only pilot). */
+/** A day that is just a quiz: it has a quiz and no snippets to read first (the quiz-only series). */
 export const isQuizOnly = (day) => hasQuiz(day) && day.snippetCount === 0;
 /** True when every day of the course is quiz-only. */
 export const allQuizOnly = (days) => !!days?.length && days.every(isQuizOnly);

@@ -210,7 +210,7 @@ describe("progress-card text", () => {
       .toEqual({ lead: "Read 2 stories more to reach your next 45% step", names: "" });
     expect(nextUnlockText({ nextUnlock: null }, manifest)).toBe(null); expect(nextUnlockText(null, manifest)).toBe(null);
   });
-  it("counts questions instead of stories on the quiz basis (pilot course)", () => {
+  it("counts questions instead of stories on the quiz basis (series course)", () => {
     expect(nextUnlockText({ nextUnlock: { milestoneIndex: 1, thresholdPercent: 5, unit: "questions", questionsToGo: 3 } }, manifest))
       .toEqual({ lead: "Answer 3 questions more to unveil", names: "Tungabhadra, Aravalli Range and Golden Temple" });
     expect(nextUnlockText({ nextUnlock: { milestoneIndex: 9, thresholdPercent: 45, unit: "questions", questionsToGo: 1 } }, manifest))

@@ -1,10 +1,10 @@
-// src/pilot/PilotJourneyPage.jsx — every quiz of the course as a coloured card: tried (green), opened but
+// src/series/SeriesJourneyPage.jsx — every quiz of the course as a coloured card: tried (green), opened but
 // untried (blue), not open yet (saffron). A status line on top: quizzes done · % right · questions left to try.
 import { useEffect, useState } from "react";
 import { supabaseClient } from "../lib/api/client";
 import { t, formatDay, formatTime } from "./strings";
 import { todayDay, dayState, hasQuiz, isQuizOnly, allQuizOnly, journeyStats, journeyTone, allTried } from "./schedule";
-import { PilotFrame, PilotStatus } from "./PilotParts";
+import { SeriesFrame, SeriesStatus } from "./SeriesParts";
 
 function Thumb({ day, tone }) {
   const [bad, setBad] = useState(false);
@@ -18,7 +18,7 @@ function Thumb({ day, tone }) {
   );
 }
 
-export default function PilotJourneyPage({ settings, user, course, days, now, loading, error, onReload, onOpenDay, onOpenQuiz,
+export default function SeriesJourneyPage({ settings, user, course, days, now, loading, error, onReload, onOpenDay, onOpenQuiz,
   onSignIn, staffPreview = false, canPlay = false, refreshKey = 0 }) {
   const today = todayDay(days, now);
   const total = days?.length || 0;
@@ -56,8 +56,8 @@ export default function PilotJourneyPage({ settings, user, course, days, now, lo
   }
 
   return (
-    <PilotFrame>
-        <PilotStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
+    <SeriesFrame>
+        <SeriesStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
         {course && (
           <>
             <div className="pl-journey-head">
@@ -102,6 +102,6 @@ export default function PilotJourneyPage({ settings, user, course, days, now, lo
             </div>
           </div>
         )}
-    </PilotFrame>
+    </SeriesFrame>
   );
 }

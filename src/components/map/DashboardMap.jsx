@@ -48,9 +48,9 @@ function SpriteIcon({ sprites, name }) {
  */
 const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Curiosity, Persistence, Endurance
 
-// pilot = the quiz-series Me page: no plants (no triggers in a quiz-only course), only the series badges, and under the map
+// series = the quiz-series Me page: no plants (no triggers in a quiz-only course), only the series badges, and under the map
 // only the "Answer n more questions to unveil …" line.
-export default function DashboardMap({ slots = null, stateOverride = null, cardOverride = undefined, courseId = null, refreshKey = 0, seenKey = "anon", compact = false, prevOverride = undefined, pilot = false }) {
+export default function DashboardMap({ slots = null, stateOverride = null, cardOverride = undefined, courseId = null, refreshKey = 0, seenKey = "anon", compact = false, prevOverride = undefined, series = false }) {
   const [state, setState] = useState(stateOverride);
   const [card, setCardData] = useState(cardOverride ?? null);
   const [assets, setAssets] = useState(null);
@@ -93,7 +93,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   const frame = useMemo(() => manifest?.frame || DEFAULT_FRAME, [manifest]);
   const view = useMemo(() => (narrow ? VIEW_NARROW : VIEW_FULL) || { x0: 0, y0: 0, w: frame.W, h: frame.H }, [narrow, frame]);
   const unlocked = useMemo(() => (manifest && state ? unlockedIds(manifest, state.milestoneIndex) : []), [manifest, state]);
-  const plants = useMemo(() => (pilot ? [] : assets && state ? buildPlantList(state.plantCounts, assets.candidates, manifest.plantRules, assets.candidates.unit) : []), [assets, state, manifest, pilot]);
+  const plants = useMemo(() => (series ? [] : assets && state ? buildPlantList(state.plantCounts, assets.candidates, manifest.plantRules, assets.candidates.unit) : []), [assets, state, manifest, series]);
 
   // ── responsive canvas ──
   useEffect(() => {
@@ -253,7 +253,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   // (matches the mala theme). Phones use a tighter, flatter ellipse inside the cropped view. The first badge sits at the west end and earned
   // badges fill toward the east, like the mala grows round the coast. Positions are % of the whole frame (the arc lives inside the world layer).
   // Quiz series: only the three badges with series rules (20261211000300_series_badges.sql).
-  const badges = pilot ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId)) : state?.badges || [];
+  const badges = series ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId)) : state?.badges || [];
   const badgeBtn = (b) => (
     <button key={b.badgeId} type="button" className={`ymap-badge${b.earned ? " earned" : ""}`} style={{ "--d": `${badges.indexOf(b) * 0.07}s` }}
       data-tip={`${b.name} · ${b.earned ? "Earned" : "Locked"}`}
@@ -330,7 +330,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
           {ready && pct !== null && <div className="ymap-pct" aria-hidden="true">{formatPercent(stage === 4 ? Math.round(pct * pctFrac) : pct)}% Completed<small>{courseId ? (card?.course?.name || "this course") : "across all courses"}</small></div>}
           {tip && <div className="ymap-tip" role="tooltip" style={{ left: px(tip.x, "x"), top: px(tip.y, "y") }}>{tip.text}</div>}
           </div>{/* end .ymap-world */}
-          {ready && !slots && !pilot && <ProgressCard card={card} state={state} manifest={manifest} variant="overlay" scoped={!!courseId} />}
+          {ready && !slots && !series && <ProgressCard card={card} state={state} manifest={manifest} variant="overlay" scoped={!!courseId} />}
           {popup && (
             <div className={`ymap-card${popup.celebrate ? " celebrate" : ""}`} role="dialog" aria-label={popup.title}>
               <button className="x" type="button" aria-label="Close" onClick={() => setCard(null)}>×</button>
@@ -376,7 +376,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
 
       {bodyEl}
 
-      {ready && <ProgressCard card={card} state={state} manifest={manifest} variant={pilot ? "next" : "below"} scoped={!!courseId} />}
+      {ready && <ProgressCard card={card} state={state} manifest={manifest} variant={series ? "next" : "below"} scoped={!!courseId} />}
       {ready && !compact && (
         <>
           {legendEl}

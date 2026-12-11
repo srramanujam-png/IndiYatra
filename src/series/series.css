@@ -1,4 +1,4 @@
-/* src/pilot/pilot.css — the one-course pilot screens. Uses the tokens in src/index.css only. */
+/* src/series/series.css — the one-course series screens. Uses the tokens in src/index.css only. */
 .pl-page { min-height: 100vh; background: var(--color-bg-body); }
 .pl-main { max-width: 640px; margin: 0 auto; padding: var(--space-4) var(--space-3) 112px; display: flex; flex-direction: column; gap: var(--space-3); font-family: var(--font-body); color: var(--color-text-body); }
 .pl-main.wide { max-width: 1100px; }

@@ -1,4 +1,4 @@
-// src/pilot/strings.js — interface text for the pilot screens.
+// src/series/strings.js — interface text for the series screens.
 //
 // Lesson titles, snippet text and quiz questions come translated from the database. This file holds
 // only the words around them (buttons, labels). English is complete; add a block per language, keyed

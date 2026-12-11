@@ -1,4 +1,4 @@
-// src/pilot/about.js — turns the About page text into blocks (pure, unit-tested).
+// src/series/about.js — turns the About page text into blocks (pure, unit-tested).
 
 /** Text → blocks: [{ type: "h"|"p"|"ul", text|items }]. */
 export function parseAbout(src) {

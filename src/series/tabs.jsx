@@ -1,4 +1,4 @@
-// src/pilot/tabs.jsx — the pilot's tabs (Today, Journey, Explore, Me, About), in the shape PageHeader's navLinks expects
+// src/series/tabs.jsx — the series's tabs (Today, Journey, Explore, Me, About), in the shape PageHeader's navLinks expects
 // ({ key, label, icon, onClick }). PageHeader shows them in the top bar on desktop and the bottom bar on phones.
 import { t } from "./strings";
 
@@ -8,7 +8,7 @@ const icon = (name) => {
 };
 const IC = { today: icon("ti-sun"), journey: icon("ti-route"), explore: icon("ti-compass"), me: icon("ti-user-circle"), about: icon("ti-info-circle") };
 
-export function pilotNavLinks(settings, go, { quizOnly = false } = {}) {
+export function seriesNavLinks(settings, go, { quizOnly = false } = {}) {
   return [
     { key: "today",   label: t(settings, "tabToday"),   icon: IC.today,   onClick: () => go("today") },
     { key: "journey", label: t(settings, "tabJourney"), icon: IC.journey, onClick: () => go("journey") },
@@ -19,7 +19,7 @@ export function pilotNavLinks(settings, go, { quizOnly = false } = {}) {
 }
 
 /** Which tab is lit for a page. The player and quiz light the tab the learner came from. */
-export function pilotActiveTab(page, returnPage) {
+export function seriesActiveTab(page, returnPage) {
   if (["today", "journey", "explore", "me", "about"].includes(page)) return page;
   if (page === "player" || page === "quiz") return ["today", "journey", "explore", "me"].includes(returnPage) ? returnPage : "today";
   if (["likes", "bookmarks", "settings"].includes(page)) return "me";

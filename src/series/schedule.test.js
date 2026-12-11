@@ -7,7 +7,7 @@ const DAY = 86400000;
 const mk = (n, extra = {}) => ({ day: n, lessonId: `L${n}`, quizId: `Q${n}`, quizPublished: true, releaseAt: new Date(NOW - (7 - n) * DAY + 60000 * (n === 7 ? -1 : 0)).toISOString(), ...extra });
 const course = (done = []) => Array.from({ length: 18 }, (_, i) => mk(i + 1, done.includes(i + 1) ? { lessonDone: true, quizDoneAt: "2026-12-01T00:00:00Z" } : {}));
 
-describe("pilot schedule", () => {
+describe("series schedule", () => {
   it("today is the latest open day; the next locked day follows it", () => {
     const days = course();
     expect(todayDay(days, NOW).day).toBe(7);

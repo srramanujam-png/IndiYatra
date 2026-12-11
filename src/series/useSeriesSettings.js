@@ -1,4 +1,4 @@
-// src/pilot/usePilotSettings.js — the two pilot switches that live in the database (table site_settings),
+// src/series/useSeriesSettings.js — the two series switches that live in the database (table site_settings),
 // so they can be changed without a new build:
 //   pilot_guests_can_play_quizzes  'true' = guests may take quizzes (anything else, or missing = sign-in needed)
 //   pilot_guest_nudge              text that invites a guest to sign in; empty = the built-in wording (strings.js)
@@ -7,15 +7,15 @@
 // The database enforces the first one as well; this only decides what the screens offer.
 import { useEffect, useState } from "react";
 import { supabaseClient } from "../lib/api/client";
-import { PILOT_SETTING_KEYS as KEYS, parsePilotSettings } from "./settings";
+import { SERIES_SETTING_KEYS as KEYS, parseSeriesSettings } from "./settings";
 
-export function usePilotSettings(enabled) {
+export function useSeriesSettings(enabled) {
   const [s, setS] = useState({ guestsCanPlay: false, guestNudge: "", aboutText: "" });   // closed until the database says otherwise
   useEffect(() => {
     if (!enabled) return undefined;
     let live = true;
     supabaseClient.from("site_settings").select("key, value").in("key", KEYS)
-      .then(({ data }) => { if (live && data) setS(parsePilotSettings(data)); })
+      .then(({ data }) => { if (live && data) setS(parseSeriesSettings(data)); })
       .catch(() => {});
     return () => { live = false; };
   }, [enabled]);

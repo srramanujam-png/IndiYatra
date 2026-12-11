@@ -1,4 +1,4 @@
-// src/pilot/PilotExplorePage.jsx — search and shelves, limited to the days that are open.
+// src/series/SeriesExplorePage.jsx — search and shelves, limited to the days that are open.
 // Merges the full app's Discover (search) and For You (shelves). A shelf appears only once it has
 // a few stories in it, so the first days don't show a row of empty boxes.
 import { useEffect, useMemo, useState } from "react";
@@ -6,7 +6,7 @@ import { supabaseClient } from "../lib/api/client";
 import { DEFAULT_LANG_ID } from "../lib/supabase";
 import { t } from "./strings";
 import { isReleased, todayDay } from "./schedule";
-import { PilotFrame, PilotStatus } from "./PilotParts";
+import { SeriesFrame, SeriesStatus } from "./SeriesParts";
 
 const MIN_SHELF = 3;
 const SHELF_MAX = 12;
@@ -57,7 +57,7 @@ function Shelf({ title, items, dayOf, onOpen }) {
   );
 }
 
-export default function PilotExplorePage({ settings, user, course, days, now, loading, error, onReload, bookmarks = new Set(), onOpenSnippet, onSurprise }) {
+export default function SeriesExplorePage({ settings, user, course, days, now, loading, error, onReload, bookmarks = new Set(), onOpenSnippet, onSurprise }) {
   const open = useMemo(() => (days || []).filter((d) => isReleased(d, now)), [days, now]);
   const openKey = open.map((d) => d.lessonId).join(",");
   const [res, setRes] = useState({ key: null, snips: null, err: null });
@@ -90,8 +90,8 @@ export default function PilotExplorePage({ settings, user, course, days, now, lo
   };
 
   return (
-    <PilotFrame>
-        <PilotStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
+    <SeriesFrame>
+        <SeriesStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
         {course && (
           <>
             <label className="pl-search">
@@ -100,7 +100,7 @@ export default function PilotExplorePage({ settings, user, course, days, now, lo
             </label>
 
             {snips === null && <div className="pl-status" aria-busy="true"><span className="skel pl-skel" /></div>}
-            {err && <PilotStatus error={err} settings={settings} onRetry={onReload} />}
+            {err && <SeriesStatus error={err} settings={settings} onRetry={onReload} />}
 
             {results && (
               <section className="pl-section" aria-live="polite">
@@ -126,6 +126,6 @@ export default function PilotExplorePage({ settings, user, course, days, now, lo
             )}
           </>
         )}
-    </PilotFrame>
+    </SeriesFrame>
   );
 }

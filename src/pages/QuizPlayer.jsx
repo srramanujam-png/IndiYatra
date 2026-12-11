@@ -32,8 +32,8 @@ export default function QuizPlayer({
   onRetake,
   onSignIn,
   onSubmitted,                       // called with the server's result once a signed-in attempt is saved
-  allowGuest = false,                // pilot: a guest session may answer (the database decides too)
-  guestNudge = null,                 // pilot: text inviting a guest to sign in, shown on the score screen
+  allowGuest = false,                // series: a guest session may answer (the database decides too)
+  guestNudge = null,                 // series: text inviting a guest to sign in, shown on the score screen
   backLabel = "Back to Lessons",
   dashboardLabel = "Go to Dashboard",
   bookmarks = new Set(),
