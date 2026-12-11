@@ -2,6 +2,7 @@ import { useState } from "react";
 import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously } from "../lib/auth";
 import { APP_NAME, AUTH } from "../config/appStrings";
 import styles from "./AuthModal.css?raw";
+import { friendlyAuthError } from "../lib/authErrors";
 
 
 
@@ -16,8 +17,9 @@ function GoogleIcon() {
   );
 }
 
-export default function AuthModal({ onClose }) {
-  const [mode, setMode]       = useState("signin");
+// Opens on "Create account" (most visitors are new); "I already have an account" buttons pass initialMode="signin".
+export default function AuthModal({ onClose, initialMode = "signup" }) {
+  const [mode, setMode]       = useState(initialMode === "signin" ? "signin" : "signup");
   const [email, setEmail]     = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,7 +32,7 @@ export default function AuthModal({ onClose }) {
     setLoading(true);
     clearMessages();
     const { error: err } = await signInAnonymously();
-    if (err) { setError(err.message); setLoading(false); }
+    if (err) { setError(friendlyAuthError(err)); setLoading(false); }
     else { onClose(); }
   }
 

@@ -178,6 +178,16 @@ export default function QuizPlayer({
 
   const total = questions.length;
   const q     = questions[current];
+
+  // Fetch the next two questions' pictures while this one is on screen, so they appear at once.
+  useEffect(() => {
+    const imgs = [];
+    for (const i of [current + 1, current + 2]) {
+      const src = questions[i]?.asset?.file_path;
+      if (src) { const im = new Image(); im.decoding = "async"; im.src = src; imgs.push(im); }
+    }
+    return () => { imgs.length = 0; };
+  }, [current, questions]);
   const ans   = answers.get(current);
   const isAnswered  = !!ans;
 

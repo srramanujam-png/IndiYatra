@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
+import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
 import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, getQuizForLesson, signInAnonymously } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
 import ProfileModal  from "./components/ProfileModal";
-import { supabase, LEVEL_LABELS } from "./lib/supabase";
+import { supabase, LEVEL_LABELS, DEFAULT_LANG_ID } from "./lib/supabase";
 import { pageToHash, parseHash, isDeepHash } from "./lib/router";
 import { loadSettings, saveSettings, DEFAULT_SETTINGS } from "./hooks/useSettings";
 import { onFetchError } from "./lib/fetchStatus";
@@ -70,6 +71,7 @@ const transitionStyles = `
 export default function App() {
   const [settings, setSettings]         = useState(loadSettings);
   const [languages, setLanguages]       = useState([]);
+  const [pilotLangIds, setPilotLangIds] = useState(null);   // pilot: languages that actually have questions
   const [completedLessons, setCompletedLessons] = useState(new Set());
   const [lessonProgress,   setLessonProgress]   = useState(new Map());
   const [moduleLessons, setModuleLessons]       = useState([]);
@@ -92,7 +94,7 @@ export default function App() {
   const [userEditorialRole, setUserEditorialRole] = useState(null);
 
   const { user, profile, authLoading, refreshProfile } = useAuth();
-  const [showAuthModal,    setShowAuthModal]    = useState(false);
+  const [showAuthModal,    setShowAuthModal]    = useState(false);   // false | "signup" | "signin" (which tab the box opens on)
   const [showProfileModal, setShowProfileModal] = useState(false);
 
   const [page, setPage]                         = useState(IS_PILOT ? "today" : "home");
@@ -142,6 +144,21 @@ export default function App() {
     completedLessons, lessonProgress,
     refreshKey: pilotRefresh,
   });
+  // Pilot language menu: offer only languages that have questions. Day 1's quiz stands for the course (every
+  // day is imported in the same languages). Until that answer arrives — or before Day 1 opens — only the
+  // default language shows, so the menu stays hidden instead of listing all 14.
+  const pilotFirstQuizId = IS_PILOT ? (pilot.days || []).find(d => d.quizId)?.quizId || null : null;
+  useEffect(() => {
+    if (!pilotFirstQuizId) return undefined;
+    let live = true;
+    supabaseClient.rpc("get_quiz_questions_secure", { p_quiz_id: pilotFirstQuizId }).then(({ data, error }) => {
+      if (!live || error) return;
+      setPilotLangIds(new Set((data || []).map(r => r.language).filter(Boolean)));
+    });
+    return () => { live = false; };
+  }, [pilotFirstQuizId]);
+  const shownLanguages = !IS_PILOT ? languages
+    : languages.filter(l => l.language_id === DEFAULT_LANG_ID || pilotLangIds?.has(l.language_id));
   useEffect(() => {
     if (!IS_PILOT || !user || user.is_anonymous) { setPilotStaff(false); return undefined; }
     let live = true;
@@ -313,6 +330,8 @@ export default function App() {
       quizId:     selectedQuiz?.quiz_id,
       isPlaylist: !!playlistSnippetIds,
     });
+    // Never overwrite a sign-in callback (#access_token=… / #error=…) before Supabase has read it.
+    if (/(^|[#&])(access_token|error|error_description)=/.test(window.location.hash)) return;
     if (window.location.hash !== target) window.location.hash = target;
   }, [shownPage, selectedCourse, selectedLesson, selectedQuiz, playlistSnippetIds]);
 
@@ -479,10 +498,10 @@ export default function App() {
     }
   }
 
-  function showToast(msg) {
+  function showToast(msg, ms = 2000) {
     setToastMsg(msg);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(""), 2000);
+    toastTimer.current = setTimeout(() => setToastMsg(""), ms);
   }
 
   // Bookmarks and likes behave the same way: flip local state at once, write in
@@ -496,7 +515,7 @@ export default function App() {
   };
 
   function toggleSaved(kind, contentType, contentId, label) {
-    if (!user || user.is_anonymous) { setShowAuthModal(true); return; }
+    if (!user || user.is_anonymous) { setShowAuthModal("signup"); return; }
     const k = SAVED_KINDS[kind];
     const wasOn = k.has(contentType + ":" + contentId);
     const flip = (type, id) => {
@@ -611,9 +630,9 @@ export default function App() {
   // session on the spot when guests may play, otherwise the sign-in box opens.
   async function ensureQuizSession() {
     if (user) return true;
-    if (!guestsCanPlay) { setShowAuthModal(true); return false; }
+    if (!guestsCanPlay) { setShowAuthModal("signup"); return false; }
     const { error } = await signInAnonymously();
-    if (error) { showToast(error.message || "Could not start. Please try again."); setShowAuthModal(true); return false; }
+    if (error) { showToast(friendlyAuthError(error), isRateLimitError(error) ? 6000 : 3000); setShowAuthModal("signup"); return false; }
     return true;
   }
 
@@ -958,7 +977,7 @@ export default function App() {
   const authContextValue = {
     user,
     profile,
-    onSignIn:  () => setShowAuthModal(true),
+    onSignIn:  () => setShowAuthModal("signup"),
     onSignOut: handleSignOut,
     onProfile: () => setShowProfileModal(true),
   };
@@ -982,7 +1001,7 @@ export default function App() {
     onToggleLike: handleToggleLike,
     activePage:  page,
     onSaveSettings: handleSaveSettings,
-    languages,
+    languages: shownLanguages,
     lessonProgress,
   };
 
@@ -999,7 +1018,7 @@ export default function App() {
     onOpenSettings: () => goForward("settings"),
     isAdmin, userEditorialRole,
     activePage: page,
-    settings, onSaveSettings: handleSaveSettings, languages,
+    settings, onSaveSettings: handleSaveSettings, languages: shownLanguages,
   };
   const pilotGo = (p) => { if (shownPage !== p) goForward(p); };
   const navContextValue = !IS_PILOT ? baseNavContext : {
@@ -1040,7 +1059,7 @@ export default function App() {
           <PilotTodayPage {...pilotPageProps} mapPercent={pilotMapPct}
             onOpenDay={(d, o) => openPilotDay(d, { returnPage: "today", ...o })}
             onOpenQuiz={d => openPilotQuiz(d, "today")}
-            onSignIn={() => setShowAuthModal(true)}
+            onSignIn={() => setShowAuthModal("signup")}
             onGoMe={() => goForward("me")} onGoJourney={() => goForward("journey")} />
         );
       case "journey":
@@ -1048,7 +1067,7 @@ export default function App() {
           <PilotJourneyPage {...pilotPageProps}
             onOpenDay={d => openPilotDay(d, { returnPage: "journey" })}
             onOpenQuiz={d => openPilotQuiz(d, "journey")}
-            onSignIn={() => setShowAuthModal(true)}
+            onSignIn={() => setShowAuthModal("signup")}
             staffPreview={pilotStaff}
             onLocked={d => showToast(pt(settings, "notOpenYet", { date: formatDay(d.releaseAt, settings) }))} />
         );
@@ -1062,7 +1081,7 @@ export default function App() {
         return (
           <PilotMePage settings={settings} user={user} courseId={PILOT_COURSE_ID} days={pilot.days} now={pilot.now}
             refreshKey={pilotRefresh}
-            onSignIn={() => setShowAuthModal(true)}
+            onSignIn={() => setShowAuthModal("signup")}
             onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")} />
         );
       case "player": {
@@ -1197,7 +1216,7 @@ export default function App() {
             onBack={() => goBack(quizReturnPage)}
             onDashboard={() => goForward(IS_PILOT ? "me" : "dashboard")}
             onRetake={() => openQuiz(selectedQuiz)}
-            onSignIn={() => setShowAuthModal(true)}
+            onSignIn={() => setShowAuthModal("signup")}
             onSubmitted={IS_PILOT ? handlePilotQuizSubmitted : undefined}
             allowGuest={guestsCanPlay}
             guestNudge={guestsCanPlay ? (pilotSite.guestNudge || pt(settings, "guestNudge")) : null}
@@ -1308,9 +1327,9 @@ export default function App() {
         );
       case "gateway":
         if (IS_PILOT) return (
-          <PilotWelcomePage {...pilotPageProps} languages={languages} onSaveSettings={handleSaveSettings}
+          <PilotWelcomePage {...pilotPageProps} languages={shownLanguages} onSaveSettings={handleSaveSettings}
             onStartDay={d => (isQuizOnly(d) ? openPilotQuiz(d, "today") : openPilotDay(d, { returnPage: "today" }))}
-            onSignIn={() => setShowAuthModal(true)} />
+            onSignIn={() => setShowAuthModal("signin")} />
         );
         return (
           <GatewayPage
@@ -1351,7 +1370,7 @@ export default function App() {
         )}
 
         {showAuthModal && (
-          <AuthModal onClose={() => setShowAuthModal(false)} />
+          <AuthModal initialMode={showAuthModal} onClose={() => setShowAuthModal(false)} />
         )}
         {toastMsg && (
           // Centred by a full-width row: the fadeUp animation sets `transform`, which used to cancel translateX(-50%).

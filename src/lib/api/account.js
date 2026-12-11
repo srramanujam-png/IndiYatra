@@ -12,7 +12,7 @@ export async function signInWithEmail(email, password) {
 }
 
 export async function signUpWithEmail(email, password) {
-  return supabaseClient.auth.signUp({ email, password });
+  return supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
 }
 
 export async function signOut() {
