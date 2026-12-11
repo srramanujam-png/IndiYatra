@@ -46,6 +46,7 @@ import PilotTodayPage from "./pilot/PilotTodayPage";
 import PilotJourneyPage from "./pilot/PilotJourneyPage";
 import PilotExplorePage from "./pilot/PilotExplorePage";
 import PilotMePage from "./pilot/PilotMePage";
+import PilotAboutPage from "./pilot/PilotAboutPage";
 import "./pilot/pilot.css";
 import { EntityPreviewProvider } from "./components/EntityPreview";
 const AdminPage  = lazy(() => import("./pages/AdminPage"));
@@ -959,6 +960,7 @@ export default function App() {
       case "journey":
       case "explore":
       case "me":
+      case "about":
         if (IS_PILOT) { setPage(name); break; }
         window.history.replaceState(null, "", "#/");   // pilot-only address in the full app: plain home
         setPage("home"); break;
@@ -1077,6 +1079,8 @@ export default function App() {
             onOpenSnippet={openPilotSnippet}
             onSurprise={ids => handleSurpriseMe("explore", ids)} />
         );
+      case "about":
+        return <PilotAboutPage settings={settings} aboutText={pilotSite.aboutText} />;
       case "me":
         return (
           <PilotMePage settings={settings} user={user} courseId={PILOT_COURSE_ID} days={pilot.days} now={pilot.now}

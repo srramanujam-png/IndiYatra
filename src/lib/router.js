@@ -35,6 +35,7 @@ const SIMPLE_PAGES = {
   "journey":     "#/journey",
   "explore":     "#/explore",
   "me":          "#/me",
+  "about":       "#/about",
 };
 
 /** Current page-state → hash string. ctx carries the selected entities. */
@@ -80,6 +81,7 @@ export function parseHash(hash) {
     "journey":  "journey",
     "explore":  "explore",
     "me":       "me",
+    "about":    "about",
   };
   if (head in simple) return { name: simple[head], id: null };
   if (head === "course")          return { name: "course",          id };
@@ -93,5 +95,5 @@ export function parseHash(hash) {
 export function isDeepHash(hash) {
   const { name } = parseHash(hash);
   // The pilot's tab pages are starting points, not deep links (a first-time visitor still gets Welcome).
-  return !["home", "gateway", "today", "journey", "explore", "me"].includes(name);
+  return !["home", "gateway", "today", "journey", "explore", "me", "about"].includes(name);
 }

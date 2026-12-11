@@ -15,6 +15,26 @@ const en = {
   tabJourney: "Journey",
   tabExplore: "Explore",
   tabMe: "Me",
+  tabAbout: "About",
+
+  // about (the page text itself comes from site_settings 'pilot_about'; this draft shows until that is filled in)
+  aboutTitle: "About this series",
+  aboutDraft: `## The Mahabharata Quiz Series
+Eighteen short quizzes, one a day for eighteen days, that walk through the Mahabharata. Each question comes with a crisp explanation, so you learn something whether your answer is right or wrong.
+
+## How it works
+- A new quiz opens every morning. Find it on Today.
+- Missed a day? Every opened quiz stays in Journey, so you can catch up.
+- Sign in to keep your progress on any device and watch your map of India fill up on Me.
+
+## Sources
+The questions and explanations draw on standard editions and translations of the Mahabharata. The source for each question is shown under its explanation.
+
+## Disclaimer
+The Mahabharata exists in many versions and retellings, and details differ between them. Where versions disagree, we follow the sources noted with each question.
+
+## Further reading
+More quizzes and learning paths: https://indiyatra.in`,
 
   // welcome
   chooseLanguage: "Choose your language",

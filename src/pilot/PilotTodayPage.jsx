@@ -9,7 +9,7 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
   onOpenDay, onOpenQuiz, onSignIn, onGoMe, onGoJourney }) {
   const today = todayDay(days, now);
   const next = nextLockedDay(days, now);
-  const missed = missedDays(days, now);
+  const missed = missedDays(days, now).slice().reverse();   // most recent missed day first, under today's
   const s = streak(days, now);
   const step = todayStep(today);
   const quizOnly = !!today && isQuizOnly(today);
@@ -25,8 +25,8 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
 
         {course && !today && days[0] && (
           <section className="pl-card">
-            <Cover url={course.coverImageUrl} label={course.name} />
             <h1 className="pl-title">{course.name}</h1>
+            <Cover url={course.coverImageUrl} label={course.name} />
             <p className="pl-notice">{t(settings, "courseStartsOn", { date: formatDay(days[0].releaseAt, settings) })}</p>
             <p className="pl-meta"><i className="ti ti-clock" aria-hidden="true" /> <Countdown targetIso={days[0].releaseAt} now={now} settings={settings} /></p>
           </section>
@@ -47,8 +47,8 @@ export default function PilotTodayPage({ settings, user, course, days, now, load
               </section>
             ) : (
               <section className="pl-card" aria-labelledby="pl-today-h">
-                <Cover url={today.coverImageUrl} label={today.name} />
                 <h1 id="pl-today-h" className="pl-title">{today.name}</h1>
+                <Cover url={today.coverImageUrl} label={today.name} />
                 {today.description && <p className="pl-body clamp">{today.description}</p>}
                 {step !== "done" && !quizOnly && (
                   <>

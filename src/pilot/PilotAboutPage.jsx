@@ -1,0 +1,28 @@
+// src/pilot/PilotAboutPage.jsx — background on the series: what it is, sources, disclaimers, further reading.
+// The text lives in site_settings 'pilot_about' so it can be edited in Supabase without a new build; until that
+// row has text, the draft in strings.js shows. Simple format: "## " starts a heading, "- " a bullet, a blank line
+// starts a new paragraph, and web addresses become links. Nothing is read as HTML.
+import { t } from "./strings";
+import { PilotFrame } from "./PilotParts";
+import { parseAbout } from "./about";
+
+const URL_RE = /(https?:\/\/[^\s)]+)/g;
+
+function Linkified({ text }) {
+  return text.split(URL_RE).map((part, i) =>
+    i % 2 === 1 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\//, "")}</a> : part);
+}
+
+export default function PilotAboutPage({ settings, aboutText = "" }) {
+  const blocks = parseAbout(aboutText || t(settings, "aboutDraft"));
+  return (
+    <PilotFrame>
+      <h1 className="pl-title">{t(settings, "aboutTitle")}</h1>
+      <article className="pl-about">
+        {blocks.map((b, i) => b.type === "h" ? <h2 key={i}>{b.text}</h2>
+          : b.type === "ul" ? <ul key={i}>{b.items.map((it, j) => <li key={j}><Linkified text={it} /></li>)}</ul>
+          : <p key={i}><Linkified text={b.text} /></p>)}
+      </article>
+    </PilotFrame>
+  );
+}

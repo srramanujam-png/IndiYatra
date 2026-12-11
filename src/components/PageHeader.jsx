@@ -273,6 +273,11 @@ export default function PageHeader(props) {
     document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h);
   }, [mFontOpen]);
 
+  // Language button: shows the current language as a short code ("EN"), the way many Indian apps label it,
+  // rather than an icon. Hidden while there is only one language to choose.
+  const showLang = (languages || []).length > 1;
+  const langCode = String(settings?.languageCode || "en").slice(0, 2).toUpperCase();
+
   const LangDD = ({ setter }) => (
     <div className="hdr-mini-dd">
       <span className="hdr-mini-dd-title">Language</span>
@@ -367,13 +372,13 @@ export default function PageHeader(props) {
 
         {/* ── Desktop: language + font + avatar ───────────────── */}
         <div className="header-right hdr-desktop" style={{display:"flex",alignItems:"center",gap:"4px"}}>
-          <div className="hdr-mini-wrap" ref={dLangRef}>
-            <button className="mob-icon-btn" type="button" title="Language"
+          {showLang && <div className="hdr-mini-wrap" ref={dLangRef}>
+            <button className="mob-icon-btn" type="button" title="Language" aria-label={`Language: ${settings?.languageName || "English"}`}
               onClick={() => { setDLangOpen(o => !o); setDFontOpen(false); }}>
-              <i className="ti ti-language" style={{fontSize:18}} />
+              <span className="hdr-lang-code">{langCode}</span>
             </button>
             {dLangOpen && <LangDD setter={setDLangOpen} />}
-          </div>
+          </div>}
           <div className="hdr-mini-wrap" ref={dFontRef}>
             <button className="mob-icon-btn" type="button" title="Text Size"
               onClick={() => { setDFontOpen(o => !o); setDLangOpen(false); }}
@@ -429,13 +434,13 @@ export default function PageHeader(props) {
         <div className="hdr-mobile hdr-mob-right">
 
           {/* Language button */}
-          <div className="hdr-mini-wrap" ref={mLangRef}>
-            <button className="mob-icon-btn" type="button" title="Language"
+          {showLang && <div className="hdr-mini-wrap" ref={mLangRef}>
+            <button className="mob-icon-btn" type="button" title="Language" aria-label={`Language: ${settings?.languageName || "English"}`}
               onClick={() => { setMLangOpen(o => !o); setMFontOpen(false); }}>
-              <i className="ti ti-language" style={{fontSize:18}} />
+              <span className="hdr-lang-code">{langCode}</span>
             </button>
             {mLangOpen && <LangDD setter={setMLangOpen} />}
-          </div>
+          </div>}
 
           {/* Font Size button */}
           <div className="hdr-mini-wrap" ref={mFontRef}>

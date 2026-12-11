@@ -2,13 +2,15 @@
 // so they can be changed without a new build:
 //   pilot_guests_can_play_quizzes  'true' = guests may take quizzes (anything else, or missing = sign-in needed)
 //   pilot_guest_nudge              text that invites a guest to sign in; empty = the built-in wording (strings.js)
+//   pilot_about                    the About page text (## headings, - bullets, blank line between paragraphs);
+//                                  empty = the built-in draft (strings.js)
 // The database enforces the first one as well; this only decides what the screens offer.
 import { useEffect, useState } from "react";
 import { supabaseClient } from "../lib/api/client";
 import { PILOT_SETTING_KEYS as KEYS, parsePilotSettings } from "./settings";
 
 export function usePilotSettings(enabled) {
-  const [s, setS] = useState({ guestsCanPlay: false, guestNudge: "" });   // closed until the database says otherwise
+  const [s, setS] = useState({ guestsCanPlay: false, guestNudge: "", aboutText: "" });   // closed until the database says otherwise
   useEffect(() => {
     if (!enabled) return undefined;
     let live = true;

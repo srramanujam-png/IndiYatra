@@ -321,7 +321,7 @@
   .qp-review-ans-val.skipped { color: #D97706;  font-weight: 600; }
   .qp-review-explanation {
     padding: 10px 16px 14px; border-top: 1px solid var(--color-border-muted);
-    font-size: 0.875rem; color: var(--color-text-body); line-height: 1.7; overflow-wrap: anywhere;
+    font-size: 1rem; color: var(--color-text-body); line-height: 1.7; overflow-wrap: anywhere;
     white-space: pre-line;   /* keep the line breaks authors put in explanations */
   }
 
@@ -333,11 +333,12 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 6px 0 2px; border-top: 1px solid var(--color-border); margin-top: 10px; gap: 6px;
   }
-  .qp-social-left  { display: flex; align-items: center; gap: 2px; }
-  .qp-social-right { display: flex; align-items: center; gap: 2px; }
+  .qp-social-left  { display: flex; align-items: center; gap: 14px; }
+  .qp-social-right { display: flex; align-items: center; gap: 14px; }
+  @media (min-width: 900px) { .qp-social-left, .qp-social-right { gap: 18px; } }
   .qp-social-btn {
     display: flex; align-items: center; gap: 4px;
-    background: none; border: none; padding: 8px; min-height: 40px; border-radius: 999px;
+    background: none; border: none; padding: 8px 10px; min-height: 44px; border-radius: 999px;
     font-size: 0.9375rem; color: var(--color-text-body);
     transition: color 0.2s, background 0.15s, transform 0.12s;
     font-family: 'Inter', system-ui, sans-serif; font-weight: 500; cursor: pointer;

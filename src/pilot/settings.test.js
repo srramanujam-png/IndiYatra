@@ -16,4 +16,8 @@ describe("pilot settings", () => {
     expect(parsePilotSettings([{ key: "pilot_guest_nudge", value: "" }]).guestNudge).toBe("");
     expect(parsePilotSettings([]).guestNudge).toBe("");
   });
+  it("the About text is trimmed; empty means use the built-in draft", () => {
+    expect(parsePilotSettings([{ key: "pilot_about", value: "\n## About\nText\n" }]).aboutText).toBe("## About\nText");
+    expect(parsePilotSettings([]).aboutText).toBe("");
+  });
 });

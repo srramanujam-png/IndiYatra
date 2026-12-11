@@ -155,9 +155,11 @@
     .btn-primary, .btn-outline { font-size: 0.8125rem; padding: 10px 16px; }
   }
 
-  /* ── Shared snippet-style content blocks (SnippetPlayer + QuizPlayer) ── */
+  /* ── Shared snippet-style content blocks (SnippetPlayer + QuizPlayer) ──
+     Explanation text is one step larger than other body text (Gopal, 11 Dec); it still scales with the
+     Small / Medium / Large setting because that setting changes the root size. */
   .snip-explanation {
-    font-size: calc(1rem + 1pt); color: var(--color-text-body); line-height: 1.6; margin-bottom: 14px;
+    font-size: calc(1.125rem + 1pt); color: var(--color-text-body); line-height: 1.6; margin-bottom: 14px;
     text-align: left; font-family: 'Literata', serif;
     white-space: pre-line;   /* keep the line breaks authors put in explanations */
   }
@@ -166,24 +168,24 @@
     border-radius: 0 12px 12px 0; padding: 10px 14px; margin-bottom: 10px;
   }
   .snip-kt-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-accent); margin-bottom: 6px; font-family: 'Inter', system-ui, sans-serif; }
-  .snip-kt-word  { font-family: 'Literata', serif; font-size: calc(1rem + 1pt); line-height: 1.6; font-weight: 600; color: var(--color-accent); margin-bottom: 4px; }
-  .snip-kt-meaning { font-size: calc(1rem + 1pt); color: var(--color-text-body); line-height: 1.6; font-family: 'Literata', serif; }
+  .snip-kt-word  { font-family: 'Literata', serif; font-size: calc(1.125rem + 1pt); line-height: 1.6; font-weight: 600; color: var(--color-accent); margin-bottom: 4px; }
+  .snip-kt-meaning { font-size: calc(1.125rem + 1pt); color: var(--color-text-body); line-height: 1.6; font-family: 'Literata', serif; }
 
   .snip-life {
     background: #F0FAF4; border-left: 4px solid var(--color-secondary);
     border-radius: 0 12px 12px 0; padding: 10px 14px; margin-bottom: 10px;
   }
   .snip-life-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-secondary); margin-bottom: 6px; font-family: 'Inter', system-ui, sans-serif; }
-  .snip-life-text  { font-size: calc(1rem + 1pt); color: #2a4a2a; line-height: 1.6; font-family: 'Literata', serif; }
+  .snip-life-text  { font-size: calc(1.125rem + 1pt); color: #2a4a2a; line-height: 1.6; font-family: 'Literata', serif; }
 
   .snip-quiz {
     background: #EEF5FF; border-left: 4px solid var(--color-primary);
     border-radius: 0 12px 12px 0; padding: 10px 14px; margin-bottom: 10px;
   }
   .snip-quiz-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-primary); margin-bottom: 6px; font-family: 'Inter', system-ui, sans-serif; }
-  .snip-quiz-text  { font-size: calc(1rem + 1pt); color: #1a2a4a; line-height: 1.6; font-family: 'Literata', serif; }
+  .snip-quiz-text  { font-size: calc(1.125rem + 1pt); color: #1a2a4a; line-height: 1.6; font-family: 'Literata', serif; }
 
-  .snip-citation { font-size: 0.75rem; color: var(--color-text-body); font-style: italic; text-align: left; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border); font-family: 'Nunito Sans', system-ui, sans-serif; }
+  .snip-citation { font-size: 0.8125rem; color: var(--color-text-body); font-style: italic; text-align: left; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border); font-family: 'Nunito Sans', system-ui, sans-serif; }
 
   /* Bottom nav */
   .player-nav {
