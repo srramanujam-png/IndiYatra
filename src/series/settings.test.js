@@ -16,6 +16,14 @@ describe("series settings", () => {
     expect(parseSeriesSettings([{ key: "pilot_guest_nudge", value: "" }]).guestNudge).toBe("");
     expect(parseSeriesSettings([]).guestNudge).toBe("");
   });
+  it("only a WhatsApp group or channel link makes a join button", () => {
+    const url = (value) => parseSeriesSettings([{ key: "pilot_whatsapp_url", value }]).whatsappUrl;
+    expect(url(" https://chat.whatsapp.com/AbC123 ")).toBe("https://chat.whatsapp.com/AbC123");
+    expect(url("https://whatsapp.com/channel/0029Va")).toBe("https://whatsapp.com/channel/0029Va");
+    expect(url("https://chat.whatsapp.com.evil.example/x")).toBe("");
+    expect(url("javascript:alert(1)")).toBe("");
+    expect(parseSeriesSettings([]).whatsappUrl).toBe("");
+  });
   it("the About text is trimmed; empty means use the built-in draft", () => {
     expect(parseSeriesSettings([{ key: "pilot_about", value: "\n## About\nText\n" }]).aboutText).toBe("## About\nText");
     expect(parseSeriesSettings([]).aboutText).toBe("");

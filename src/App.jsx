@@ -1332,6 +1332,7 @@ export default function App() {
       case "gateway":
         if (IS_SERIES) return (
           <SeriesWelcomePage {...seriesPageProps} languages={shownLanguages} onSaveSettings={handleSaveSettings}
+            whatsappUrl={seriesSite.whatsappUrl}
             onStart={() => goForward("today")}
             onSignIn={() => setShowAuthModal("signup")} />
         );

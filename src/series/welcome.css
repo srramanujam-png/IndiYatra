@@ -1,21 +1,22 @@
 /* src/series/welcome.css — the four intro screens. Uses the tokens in src/index.css; buttons and chips from series.css. */
-.ob { position: relative; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--color-bg-body); font-family: var(--font-body); color: var(--color-text-body); }
+.ob { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #fff; font-family: var(--font-body); color: var(--color-text-body); }
 .ob-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .ob-track::-webkit-scrollbar { display: none; }
 .ob-slide { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; }
 /* margin: auto centres a short screen and still lets a tall one scroll from its top */
-.ob-body { margin: auto; width: 100%; max-width: 440px; box-sizing: border-box; padding: 56px var(--space-3) var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.ob-body { margin: auto; width: 100%; max-width: 440px; box-sizing: border-box; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
 .ob h2 { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: 1.75rem; line-height: 1.2; color: var(--color-text-main); text-align: center; }
 
-/* screen 1: the whole picture (never cropped) over a soft blurred copy of itself, words underneath */
-.ob-cover { background: #0E2440; overflow-x: hidden; }
-.ob-cover-pic { position: relative; flex: 1 0 220px; overflow: hidden; }
-.ob-cover-pic::before { content: ""; position: absolute; inset: -24px; background: var(--ob-picture) center / cover no-repeat; filter: blur(18px) brightness(.55); }
-/* the strip at the top is kept free for Skip, so it never sits on the picture */
-.ob-cover-pic img { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% - 60px - env(safe-area-inset-top, 0px)); object-fit: contain; object-position: center bottom; }
-.ob-cover-text { box-sizing: border-box; width: 100%; max-width: 520px; margin: 0 auto; padding: var(--space-3) var(--space-3) var(--space-2); color: #fff; text-align: center; }
-.ob-cover-text h1 { margin: 0 0 var(--space-1); font-family: var(--font-heading); font-weight: 700; font-size: 1.75rem; line-height: 1.2; color: #fff; }
-.ob-cover-text p { margin: 0; font-size: 1.02rem; line-height: 1.45; color: #E6EEF8; }
+/* screen 1: the whole picture (never cropped) on a plain background, words underneath */
+.ob-cover-pic { position: relative; flex: 1 0 210px; margin: var(--space-2) var(--space-3) 0; }
+.ob-cover-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ob-cover-text { box-sizing: border-box; width: 100%; max-width: 440px; margin: 0 auto; padding: var(--space-3) var(--space-3) var(--space-1); text-align: center; }
+.ob-cover-text h1 { margin: 0 0 var(--space-1); font-family: var(--font-heading); font-weight: 700; font-size: 1.6rem; line-height: 1.2; color: var(--color-primary); }
+.ob-cover-text p { margin: 0; font-size: 1rem; line-height: 1.4; }
+.ob-points { list-style: none; margin: var(--space-2) 0 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; border-radius: var(--radius); background: var(--color-sheet-tint); text-align: left; font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-main); }
+.ob-points li { display: flex; align-items: center; gap: 8px; }
+.ob-points .ti { font-size: 1.1rem; color: var(--color-secondary); }
+@media (max-height: 640px) { .ob-cover-text { padding-top: var(--space-2); } .ob-cover-text h1 { font-size: 1.3rem; } .ob-cover-text p { font-size: .9rem; } .ob-points { margin-top: 6px; padding: 6px 12px; gap: 1px; font-size: .8rem; } .ob-cover-pic { flex-basis: 170px; } }
 
 /* screen 2: the moving example (IntroDemo.jsx) */
 .ob-demo { position: relative; align-self: center; flex: none; width: min(256px, 100%); height: clamp(260px, calc(100vh - 340px), 410px); height: clamp(260px, calc(100dvh - 340px), 410px); overflow: hidden; border: 1px solid var(--color-border); border-radius: 22px; background: #fff; box-shadow: var(--shadow-btn); font-family: var(--font-ui); text-align: left; }
@@ -52,8 +53,8 @@
 @media (max-height: 620px) { .ob-steps { font-size: .92rem; gap: 4px; } }
 
 /* screen 3: the three places */
-.ob-places { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.ob-places li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: #fff; }
+.ob-places { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.ob-places li { display: flex; align-items: center; gap: var(--space-3); padding: 12px var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: #fff; }
 .ob-places .ti { font-size: 2.2rem; color: var(--color-primary); }
 .ob-places div { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-base); line-height: 1.4; }
 .ob-places b { font-family: var(--font-ui); color: var(--color-text-main); }
@@ -64,9 +65,15 @@
 .ob-lead { margin: 0; text-align: center; font-size: var(--text-base); line-height: 1.5; }
 .ob .pl-notice { text-align: center; }
 
-/* skip, dots and Back / Next */
-.ob-skip { position: absolute; z-index: 1; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; min-width: 56px; min-height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; font-family: var(--font-ui); font-size: var(--text-base); font-weight: 600; color: var(--color-primary); cursor: pointer; }
-.ob-skip.on-picture { color: #fff; background: rgba(0,0,0,.35); }
+/* WhatsApp button */
+.ob-whatsapp { display: flex; flex-direction: column; gap: 4px; }
+.ob a.ob-wa { background: #0B7A3E; border-color: #0B7A3E; color: #fff; text-decoration: none; box-sizing: border-box; }
+.ob-wa .ti { font-size: 1.35rem; }
+
+/* logo and Skip on top; dots and Back / Next below */
+.ob-top { flex: none; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 52px; padding: env(safe-area-inset-top, 0px) 8px 0 16px; border-bottom: 1px solid var(--color-border-muted); }
+.ob-logo { height: 30px; width: auto; max-width: 160px; object-fit: contain; }
+.ob-skip { min-width: 56px; min-height: 44px; border: 0; background: transparent; font-family: var(--font-ui); font-size: var(--text-base); font-weight: 600; color: var(--color-primary); cursor: pointer; }
 .ob-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); width: 100%; max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: 10px var(--space-3) calc(10px + env(safe-area-inset-bottom, 0px)); }
 .ob-back { justify-self: start; min-height: 44px; border: 0; background: none; padding: 0 4px; font-family: var(--font-ui); font-size: var(--text-base); color: var(--color-text-muted); cursor: pointer; }
 .ob-next { justify-self: end; min-width: 96px; }
@@ -75,3 +82,14 @@
 .ob-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--color-border); transition: width .2s ease, background .2s ease; }
 .ob-dots button.on::before { width: 20px; background: var(--color-accent); }
 .ob-skip:focus-visible, .ob-back:focus-visible, .ob-dots button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+/* short phones: tighten the lists so each screen fits without scrolling */
+@media (max-height: 640px) {
+  .ob h2 { font-size: 1.4rem; }
+  .ob-body { padding-top: var(--space-2); padding-bottom: var(--space-2); gap: var(--space-2); }
+  .ob-places { gap: 6px; }
+  .ob-places li { padding: 8px 12px; gap: var(--space-2); }
+  .ob-places .ti { font-size: 1.7rem; }
+  .ob-places div { gap: 0; font-size: .85rem; line-height: 1.3; }
+  .ob-lead { font-size: .92rem; }
+}

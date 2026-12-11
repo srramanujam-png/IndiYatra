@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
-import { HERITAGE, DEFAULT_LANG_ID } from "../lib/supabase";
+import { HERITAGE, DEFAULT_LANG_ID, logoUrl } from "../lib/supabase";
 import { supabaseClient, saveQuizAttempt, getAttemptCount, saveSnippetQuestion, saveStandaloneQuestion, gradeQuizAnswer, getFullQuestionRow } from "../lib/auth";
 import { track } from "../lib/track";
 import SharePopover from "../components/SharePopover";
@@ -714,6 +714,7 @@ export default function QuizPlayer({
       <div className="qp-wrap">
         <style>{globalStyles}{styles}</style>
         <div className="qp-topbar">
+          <img className="qp-logo" src={logoUrl} alt="IndiYatra" />
           <button className="qp-back" onClick={onBack}><i className="ti ti-arrow-left" /> Back</button>
           <div className="qp-title">{quiz.title}</div>
           <div style={{ width: 60 }} />
@@ -753,6 +754,7 @@ export default function QuizPlayer({
         <style>{globalStyles}{styles}</style>
         <SharePopover open={shareOpen} onClose={() => setShareOpen(false)} title="Share Quiz" subtitle={quiz?.title || ""} text={quizShareText} url={quizShareUrl} contentType="quiz" contentId={quiz?.quiz_id} />
         <div className="qp-topbar">
+          <img className="qp-logo" src={logoUrl} alt="IndiYatra" />
           <button className="qp-back" onClick={onBack}>
             <i className="ti ti-arrow-left" /> Back
           </button>
@@ -957,6 +959,7 @@ export default function QuizPlayer({
 
       {/* Top bar */}
       <div className="qp-topbar">
+        <img className="qp-logo" src={logoUrl} alt="IndiYatra" />
         <button className="qp-back" onClick={onBack}>
           <i className="ti ti-arrow-left" /> Back
         </button>

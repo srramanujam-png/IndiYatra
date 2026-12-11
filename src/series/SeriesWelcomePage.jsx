@@ -2,6 +2,7 @@
 // and replayable from About ("How it works"). Swiping is the browser's own scroll snapping.
 import { useRef, useState } from "react";
 import { globalStyles } from "../styles/global";
+import { logoUrl } from "../lib/supabase";
 import { t, formatDay } from "./strings";
 import { isReleased } from "./schedule";
 import { WELCOME_PICTURE_URL } from "./config";
@@ -10,7 +11,7 @@ import "./welcome.css";
 
 const SCREENS = 4;
 
-export default function SeriesWelcomePage({ settings, user, languages = [], onSaveSettings, days, now, onStart, onSignIn, guestsCanPlay = false }) {
+export default function SeriesWelcomePage({ settings, user, languages = [], onSaveSettings, days, now, onStart, onSignIn, guestsCanPlay = false, whatsappUrl = "" }) {
   const trackRef = useRef(null);
   const [at, setAt] = useState(0);
   const total = days?.length || 18;
@@ -42,16 +43,24 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
   return (
     <div className="ob" onKeyDown={onKeyDown}>
       <style>{globalStyles}</style>
-      <button type="button" className={`ob-skip${at === 0 ? " on-picture" : ""}`} onClick={onStart}>{t(settings, "obSkip")}</button>
+      <div className="ob-top">
+        <img className="ob-logo" src={logoUrl} alt="IndiYatra" />
+        <button type="button" className="ob-skip" onClick={onStart}>{t(settings, "obSkip")}</button>
+      </div>
 
       <div className="ob-track" ref={trackRef} onScroll={onScroll}>
         <section {...slide(0, "ob-cover")}>
-          <div className="ob-cover-pic" style={{ "--ob-picture": `url("${WELCOME_PICTURE_URL}")` }}>
+          <div className="ob-cover-pic">
             <img src={WELCOME_PICTURE_URL} alt={t(settings, "obPictureAlt")} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
           </div>
           <div className="ob-cover-text">
             <h1>{t(settings, "obSeriesTitle", { n: total })}</h1>
             <p>{t(settings, "obSeriesBody", { n: total })}</p>
+            <ul className="ob-points">
+              {["obPoint1", "obPoint2", "obPoint3"].map((key) => (
+                <li key={key}><span className="ti ti-check" aria-hidden="true" />{t(settings, key)}</li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -71,7 +80,7 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
           <div className="ob-body">
             <h2>{t(settings, "obDailyTitle")}</h2>
             <ul className="ob-places">
-              {[["ti-sun", "tabToday", "obToday"], ["ti-route", "tabJourney", "obJourney"], ["ti-map-2", "tabMe", "obMe"]].map(([icon, name, body]) => (
+              {[["ti-sun", "tabToday", "obToday"], ["ti-route", "tabJourney", "obJourney"], ["ti-map-2", "tabMe", "obMe"], ["ti-info-circle", "tabAbout", "obAbout"]].map(([icon, name, body]) => (
                 <li key={name}>
                   <span className={`ti ${icon}`} aria-hidden="true" />
                   <div><b>{t(settings, name)}</b><span>{t(settings, body)}</span></div>
@@ -104,6 +113,15 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
               {t(settings, signedIn ? "obGoToday" : guestsCanPlay ? "obPlayGuest" : "obLookAround")}
             </button>
             {!signedIn && <button type="button" className="pl-btn ghost block" onClick={onSignIn}>{t(settings, "signIn")}</button>}
+            {whatsappUrl && (
+              <div className="ob-whatsapp">
+                <a className="pl-btn block ob-wa" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  <span className="ti ti-brand-whatsapp" aria-hidden="true" />
+                  {t(settings, whatsappUrl.includes("/channel/") ? "obWhatsappChannel" : "obWhatsappGroup")}
+                </a>
+                <p className="pl-meta center">{t(settings, "obReminders")}</p>
+              </div>
+            )}
           </div>
         </section>
       </div>
