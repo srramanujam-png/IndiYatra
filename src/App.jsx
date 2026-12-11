@@ -1070,8 +1070,7 @@ export default function App() {
             onOpenDay={d => openPilotDay(d, { returnPage: "journey" })}
             onOpenQuiz={d => openPilotQuiz(d, "journey")}
             onSignIn={() => setShowAuthModal("signup")}
-            staffPreview={pilotStaff}
-            onLocked={d => showToast(pt(settings, "notOpenYet", { date: formatDay(d.releaseAt, settings) }))} />
+            staffPreview={pilotStaff} user={user} refreshKey={pilotRefresh} />
         );
       case "explore":
         return (

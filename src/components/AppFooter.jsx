@@ -16,21 +16,23 @@ const footerStyles = `
     font-family: 'Alumni Sans', sans-serif; font-size: 1.25rem; font-weight: 700;
     color: ${HERITAGE}; text-decoration: none;
   }
-  .app-footer-logo img { height: 28px; width: auto; }
+  .app-footer-logo img { height: 40px; width: auto; }
   .app-footer-copy {
     font-size: 0.8125rem; color: var(--color-text-muted);
     text-align: center; flex: 1;
   }
   .app-footer-social {
-    display: flex; align-items: center; gap: 14px;
+    display: flex; align-items: center; gap: 28px;
   }
   .app-footer-social a {
-    color: var(--color-text-muted); font-size: 1.125rem; text-decoration: none;
+    color: var(--color-text-muted); font-size: 1.5rem; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px;
     transition: color 0.2s;
   }
   .app-footer-social a:hover { color: ${SAFFRON}; }
   @media (max-width: 600px) {
-    .app-footer-inner { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+    .app-footer-inner { flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+    .app-footer-social { gap: 22px; }
     .app-footer-copy { order: 3; flex: none; }
   }
 `;

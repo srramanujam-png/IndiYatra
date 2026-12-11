@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
+import { journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -104,5 +104,34 @@ describe("staff preview", () => {
     expect(canOpenDay(locked, NOW)).toBe(false);
     expect(canOpenDay(locked, NOW, true)).toBe(true);
     expect(canOpenDay(mk(3), NOW, false)).toBe(true);        // an open day is open to everyone
+  });
+});
+
+describe("journey stats", () => {
+  const NOW2 = Date.parse("2026-12-22T10:00:00Z");
+  const ds = [
+    { day: 1, quizId: "q1", releaseAt: "2026-12-20T00:30:00Z", quizDoneAt: "x" },
+    { day: 2, quizId: "q2", releaseAt: "2026-12-21T00:30:00Z" },
+    { day: 3, quizId: "q3", releaseAt: "2026-12-22T00:30:00Z" },
+    { day: 4, quizId: "q4", releaseAt: "2026-12-23T00:30:00Z" },
+  ];
+  const prog = { quizzes: [
+    { quizId: "q1", total: 10, answered: 10, correct: 8 },
+    { quizId: "q2", total: 10, answered: 5, correct: 3 },
+    { quizId: "q3", total: 10, answered: 0, correct: 0 },
+    { quizId: "q4", total: 10, answered: 0, correct: 0 },
+  ] };
+  it("counts % right of tried and untried questions in opened quizzes", () => {
+    const s = journeyStats(ds, prog, NOW2);
+    expect(s.pct).toBe(73);          // 11 of 15
+    expect(s.untried).toBe(15);      // q2: 5 + q3: 10; q4 not open yet
+    expect(s.total).toBe(4);
+  });
+  it("has no numbers without a session or before anything is tried", () => {
+    expect(journeyStats(ds, null, NOW2)).toMatchObject({ pct: null, untried: null });
+    expect(journeyStats(ds, { quizzes: [] }, NOW2).pct).toBe(null);
+  });
+  it("colours days by tried / open / locked", () => {
+    expect(ds.map((d) => journeyTone(d, prog, NOW2))).toEqual(["tried", "tried", "open", "locked"]);
   });
 });

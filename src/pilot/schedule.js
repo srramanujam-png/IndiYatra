@@ -98,3 +98,31 @@ export function formatCountdown(targetMs, nowMs) {
 
 /** Rough minutes to read a day's snippets (about 40 seconds a snippet), at least 1. */
 export const minutesFor = (snippetCount) => Math.max(1, Math.round(((snippetCount || 0) * 40) / 60));
+
+/** Journey status line: quizzes done, % right of the questions tried, questions still untried in opened quizzes.
+ *  `progress` is course_quiz_progress's result (null for visitors without a session); its per-quiz rows carry
+ *  total / answered / correct. pct is null until something has been tried or when 'correct' isn't available. */
+export function journeyStats(days, progress, nowMs) {
+  const list = days || [];
+  const byQuiz = new Map((progress?.quizzes || []).map((q) => [String(q.quizId), q]));
+  let answered = 0, correct = 0, untried = 0, hasCorrect = false;
+  for (const d of list) {
+    const q = d.quizId != null ? byQuiz.get(String(d.quizId)) : null;
+    if (!q) continue;
+    answered += q.answered || 0;
+    if (q.correct != null) { hasCorrect = true; correct += q.correct; }
+    if (isReleased(d, nowMs)) untried += Math.max(0, (q.total || 0) - (q.answered || 0));
+  }
+  return {
+    done: doneCount(list), total: list.length,
+    pct: hasCorrect && answered > 0 ? Math.round((correct / answered) * 100) : null,
+    untried: progress ? untried : null,
+  };
+}
+
+/** A day's colour on Journey: 'tried' (any answer or done), 'open' (opened, untried) or 'locked'. */
+export function journeyTone(day, progress, nowMs) {
+  if (!isReleased(day, nowMs)) return "locked";
+  const q = (progress?.quizzes || []).find((r) => String(r.quizId) === String(day.quizId));
+  return isDone(day) || (q?.answered || 0) > 0 ? "tried" : "open";
+}

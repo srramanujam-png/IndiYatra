@@ -1,12 +1,59 @@
-// src/pilot/PilotJourneyPage.jsx — the course page: one flat list of days (done / today / catch up / opens on …).
-import { t, formatDay } from "./strings";
-import { todayDay, dayState, doneCount, hasQuiz, isQuizOnly } from "./schedule";
-import { PilotFrame, DayDot, PilotStatus } from "./PilotParts";
+// src/pilot/PilotJourneyPage.jsx — every quiz of the course as a coloured card: tried (green), opened but
+// untried (blue), not open yet (saffron). A status line on top: quizzes done · % right · questions left to try.
+import { useEffect, useState } from "react";
+import { supabaseClient } from "../lib/api/client";
+import { t, formatDay, formatTime } from "./strings";
+import { todayDay, dayState, hasQuiz, isQuizOnly, allQuizOnly, journeyStats, journeyTone } from "./schedule";
+import { PilotFrame, PilotStatus } from "./PilotParts";
 
-export default function PilotJourneyPage({ settings, course, days, now, loading, error, onReload, onOpenDay, onOpenQuiz, onLocked, onSignIn, staffPreview = false, canPlay = false }) {
+function Thumb({ day, tone }) {
+  const [bad, setBad] = useState(false);
+  if (tone !== "locked" && day.coverImageUrl && !bad) {
+    return <img className="pl-jthumb" src={day.coverImageUrl} alt="" loading="lazy" onError={() => setBad(true)} />;
+  }
+  return (
+    <span className={`pl-jthumb pl-jthumb-${tone}`} aria-hidden="true">
+      {tone === "locked" ? <i className="ti ti-lock" /> : day.day}
+    </span>
+  );
+}
+
+export default function PilotJourneyPage({ settings, user, course, days, now, loading, error, onReload, onOpenDay, onOpenQuiz,
+  onSignIn, staffPreview = false, canPlay = false, refreshKey = 0 }) {
   const today = todayDay(days, now);
   const total = days?.length || 0;
-  const done = doneCount(days);
+  const [progress, setProgress] = useState(null);
+  const [pendingId, setPendingId] = useState(null);   // the card being opened (spinner)
+  const [lockedDay, setLockedDay] = useState(null);   // "not open yet" popup
+
+  const userId = user?.id || null;
+  useEffect(() => {
+    if (!userId || !course?.courseId) return undefined;
+    let live = true;
+    supabaseClient.rpc("course_quiz_progress", { p_course_id: course.courseId })
+      .then(({ data, error: e }) => { if (live && !e) setProgress(data || null); });
+    return () => { live = false; };
+  }, [userId, course?.courseId, refreshKey]);
+
+  const stats = journeyStats(days, user ? progress : null, now);
+  const quizOnly = allQuizOnly(days);
+  const statusParts = [
+    t(settings, quizOnly ? "quizzesDone" : "daysDone", { n: stats.done, total }),
+    stats.pct != null ? t(settings, "pctRight", { p: stats.pct }) : null,
+    stats.untried != null && stats.untried > 0 ? t(settings, "untriedLeft", { n: stats.untried }) : null,
+  ].filter(Boolean);
+
+  async function open(d, st) {
+    if (pendingId) return;
+    if (navigator.vibrate) navigator.vibrate(12);
+    if (st === "locked" && !staffPreview) { setLockedDay(d); return; }
+    setPendingId(d.lessonId);
+    try {
+      if (isQuizOnly(d) || (hasQuiz(d) && (d.lessonDone || d.quizDoneAt))) {
+        if (canPlay) await onOpenQuiz(d); else onSignIn?.();
+      } else await onOpenDay(d);
+    } finally { setPendingId(null); }
+  }
 
   return (
     <PilotFrame>
@@ -15,41 +62,47 @@ export default function PilotJourneyPage({ settings, course, days, now, loading,
           <>
             <div className="pl-journey-head">
               <h1 className="pl-title">{course.name}</h1>
-              <p className="pl-meta">{t(settings, "daysDone", { n: done, total })}</p>
-              <div className="pl-bar green" role="img" aria-label={t(settings, "daysDone", { n: done, total })}><i style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} /></div>
+              <p className="pl-jstatus">{statusParts.map((p, i) => <span key={i}>{p}</span>)}</p>
+              <div className="pl-bar green" role="img" aria-label={statusParts.join(", ")}><i style={{ width: `${total ? Math.round((stats.done / total) * 100) : 0}%` }} /></div>
             </div>
-            <ol className="pl-list journey">
+            <ol className="pl-jlist">
               {days.map((d) => {
                 const st = dayState(d, today, now);
-                const preview = st === "locked" && staffPreview;          // staff may open a day before it opens
-                const sub = st === "locked" && !(preview && d.quizMaxScore != null) ? t(settings, "stateLocked", { date: formatDay(d.releaseAt, settings) })
+                const tone = journeyTone(d, user ? progress : null, now);
+                const sub = st === "locked"
+                  ? t(settings, "opensAt", { date: formatDay(d.releaseAt, settings), time: formatTime(d.releaseAt, settings) })
                   : d.quizMaxScore != null ? t(settings, "quizScore", { score: d.quizBestScore ?? 0, max: d.quizMaxScore })
-                  : isQuizOnly(d) ? t(settings, "quizOnlyDay") : t(settings, "snippetsCount", { n: d.snippetCount });
-                const showQuiz = st !== "locked" && hasQuiz(d) && canPlay && !isQuizOnly(d) && (d.lessonDone || d.quizDoneAt);
-                // the green tick already says "done"; the label is kept only when there's room (no Quiz button)
-                const badge = st === "done" ? (showQuiz ? null : t(settings, "stateDone")) : preview ? t(settings, "statePreview") : st === "today" ? t(settings, "stateToday") : st === "missed" ? t(settings, "stateMissed") : null;
+                  : st === "today" ? t(settings, "stateToday") : st === "missed" ? t(settings, "stateMissed") : null;
+                const busy = pendingId === d.lessonId;
                 return (
-                  <li key={d.lessonId} className={`pl-row-wrap st-${st}`}>
-                    <button type="button" className="pl-row" aria-disabled={st === "locked" && !preview}
-                      onClick={() => (st === "locked" && !preview ? onLocked?.(d) : isQuizOnly(d) ? (canPlay ? onOpenQuiz(d) : onSignIn?.()) : onOpenDay(d))}
-                      aria-label={`${t(settings, "dayOf", { n: d.day, total })}: ${d.name}. ${st === "done" ? t(settings, "stateDone") + ". " : ""}${badge && st !== "done" ? badge : sub}`}>
-                      <DayDot state={st} day={d.day} />
-                      <span className="pl-row-main">
-                        <span className="pl-row-title">{d.name}</span>
-                        <span className="pl-row-sub">{sub}</span>
+                  <li key={d.lessonId}>
+                    <button type="button" className={`pl-jcard tone-${tone}${busy ? " busy" : ""}`} onClick={() => open(d, st)}
+                      aria-busy={busy || undefined}
+                      aria-label={`${t(settings, "quizNo", { n: d.day })}: ${d.name}${sub ? ". " + sub : ""}`}>
+                      <Thumb day={d} tone={tone} />
+                      <span className="pl-jmain">
+                        <span className="pl-jno">{t(settings, "quizNo", { n: d.day })}{st === "today" ? ` · ${t(settings, "stateToday")}` : ""}</span>
+                        <span className="pl-jtitle">{d.name}</span>
+                        {sub && st !== "today" && <span className="pl-jsub">{sub}</span>}
                       </span>
-                      {badge && <span className={`pl-tag tag-${preview ? "preview" : st}`}>{badge}</span>}
+                      <i className={`ti ${busy ? "ti-loader-2 pl-spin" : tone === "tried" ? "ti-circle-check" : "ti-chevron-right"} pl-jgo`} aria-hidden="true" />
                     </button>
-                    {showQuiz && (
-                      <button type="button" className="pl-quiz-chip" onClick={() => onOpenQuiz(d)} aria-label={`${t(settings, "quiz")}: ${d.name}`}>
-                        <i className="ti ti-help-circle" aria-hidden="true" /> {t(settings, "quiz")}
-                      </button>
-                    )}
                   </li>
                 );
               })}
             </ol>
           </>
+        )}
+
+        {lockedDay && (
+          <div className="pl-modal-bg" onClick={() => setLockedDay(null)}>
+            <div className="pl-modal" role="dialog" aria-modal="true" aria-labelledby="pl-locked-h" onClick={(e) => e.stopPropagation()}>
+              <span className="pl-modal-ic" aria-hidden="true"><i className="ti ti-calendar-time" /></span>
+              <h2 id="pl-locked-h" className="pl-title">{t(settings, "notOpenTitle")}</h2>
+              <p className="pl-body">{t(settings, "notOpenBody", { n: lockedDay.day, date: formatDay(lockedDay.releaseAt, settings), time: formatTime(lockedDay.releaseAt, settings) })}</p>
+              <button type="button" className="pl-btn primary block" autoFocus onClick={() => setLockedDay(null)}>{t(settings, "ok")}</button>
+            </div>
+          </div>
         )}
     </PilotFrame>
   );

@@ -84,6 +84,14 @@ More quizzes and learning paths: https://indiyatra.in`,
 
   // journey
   daysDone: "{n} of {total} days done",
+  quizzesDone: "{n} of {total} quizzes done",
+  pctRight: "{p}% right",
+  untriedLeft: "{n} questions to try",
+  quizNo: "Quiz {n}",
+  opensAt: "Opens {date}, {time}",
+  notOpenTitle: "Not open yet",
+  notOpenBody: "Quiz {n} opens on {date} at {time}. Come back then!",
+  ok: "OK",
   stateDone: "Done",
   stateToday: "Today",
   stateMissed: "Catch up",
@@ -148,6 +156,11 @@ export function formatDay(iso, settings) {
   if (!iso) return "";
   const d = new Date(iso);
   return d.toLocaleDateString(localeFor(settings), { weekday: "short", day: "numeric", month: "short" });
+}
+
+export function formatTime(iso, settings) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleTimeString(localeFor(settings), { hour: "numeric", minute: "2-digit" });
 }
 
 /** "Day 8 opens in 14 h 5 min" — the time part, in the learner's language. */
