@@ -233,17 +233,23 @@
     position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200;
     display: flex; align-items: center; justify-content: center; padding: 1rem;
   }
+  /* Finish popup — same look as the website's popups (white card, 16px corners, soft shadow) */
   .qp-confirm-card {
-    background: white; border-radius: 16px; padding: 28px 24px; max-width: 380px; width: 100%;
-    text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    position: relative; background: white; border-radius: 16px; padding: 28px 24px 24px; max-width: 364px; width: 100%;
+    text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
   }
-  .qp-confirm-icon { font-size: 2rem; margin-bottom: 8px; color: #00924A; }
-  .qp-confirm-title { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.5rem; font-weight: 500; color: var(--color-text-main); margin-bottom: 8px; }
-  .qp-confirm-body  { font-size: 0.9375rem; color: var(--color-text-body); margin-bottom: 24px; line-height: 1.6; }
-  .qp-confirm-btns  { display: flex; flex-direction: column; gap: 10px; }
-  .qp-confirm-btn   { border-radius: 999px; padding: 12px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; border: 2px solid transparent; }
-  .qp-confirm-btn.primary { background: #00509E; color: white; border-color: #00509E; }
-  .qp-confirm-btn.cancel  { background: white; color: var(--color-text-body); border-color: var(--color-border); }
+  .qp-confirm-x { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; background: none; border-radius: 999px;
+    color: var(--color-primary); font-size: 1.15rem; cursor: pointer; display: grid; place-items: center; }
+  .qp-confirm-x:hover { background: #EEF6F5; }
+  .qp-confirm-icon { font-size: 2.4rem; line-height: 1; color: var(--color-primary); }
+  .qp-confirm-title { margin: 0; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 1.25rem; font-weight: 600; color: #101828; }
+  .qp-confirm-body  { margin: 0 0 8px; font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 0.9375rem; font-weight: 500; color: #4A5565; line-height: 1.5; }
+  .qp-confirm-btn   { width: 100%; min-height: 44px; border-radius: 16px; padding: 10px 16px; font-family: 'Nunito Sans', system-ui, sans-serif;
+    font-size: 0.9375rem; font-weight: 600; cursor: pointer; border: 1px solid var(--color-primary); }
+  .qp-confirm-btn.primary   { background: var(--color-primary); color: white; }
+  .qp-confirm-btn.secondary { background: white; color: var(--color-primary); }
+  .qp-confirm-btn:active { transform: scale(.98); }
 
   /* ── Score screen ── */
   .qp-score-wrap { width: 100%; min-width: 0; max-width: 680px; margin: 0 auto; padding: 32px 1rem 120px; }
@@ -434,3 +440,30 @@
   }
   .qp-sheet-next:active { transform: scale(.97); filter: brightness(.92); }
   .qp-sheet-next.finish { background: #00924A; }
+
+  /* Phones: swipe arrows at the screen edges (tap them too); a gentle nudge on the first question */
+  .qp-edge { display: none; }
+  @media (max-width: 899px) {
+    .qp-edge {
+      display: grid; place-items: center; position: fixed; top: 46%; z-index: 120;
+      width: 26px; height: 56px; border: 0; padding: 0; cursor: pointer;
+      background: rgba(0, 80, 158, 0.10); color: var(--color-primary); font-size: 1.35rem;
+    }
+    .qp-edge.prev { left: 0; border-radius: 0 14px 14px 0; }
+    .qp-edge.next { right: 0; border-radius: 14px 0 0 14px; }
+    .qp-edge:active { background: rgba(0, 80, 158, 0.22); }
+    .qp-edge.hint { animation: qpNudge 1.6s ease-in-out 3; }
+  }
+  @keyframes qpNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .qp-edge.hint { animation: none; } }
+
+  /* Answer review: clear separation between questions; text the same size as the explanation note */
+  .qp-review-item { border: 1.5px solid #CFE0DE; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(16,24,40,0.06); }
+  .qp-review-item.r-correct { border-left: 6px solid #00924A; }
+  .qp-review-item.r-wrong   { border-left: 6px solid #DC2626; }
+  .qp-review-item.r-skipped { border-left: 6px solid #D97706; }
+  .qp-review-header { background: #F7FAFA; border-bottom: 1px solid #DCE8E6; }
+  .qp-review-q { font-size: 1.0625rem; font-weight: 700; }
+  .qp-review-ans-row { font-size: 1rem; }
+  .qp-review-explanation { font-size: calc(1.125rem + 1pt); line-height: 1.6; }
+  .qp-review-explanation p { font-size: inherit !important; }

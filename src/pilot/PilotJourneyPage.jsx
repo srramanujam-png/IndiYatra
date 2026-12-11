@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabaseClient } from "../lib/api/client";
 import { t, formatDay, formatTime } from "./strings";
-import { todayDay, dayState, hasQuiz, isQuizOnly, allQuizOnly, journeyStats, journeyTone } from "./schedule";
+import { todayDay, dayState, hasQuiz, isQuizOnly, allQuizOnly, journeyStats, journeyTone, allTried } from "./schedule";
 import { PilotFrame, PilotStatus } from "./PilotParts";
 
 function Thumb({ day, tone }) {
@@ -83,7 +83,7 @@ export default function PilotJourneyPage({ settings, user, course, days, now, lo
                         <span className="pl-jtitle"><span className="pl-jno">{d.day}.</span> {d.name}</span>
                         {sub && <span className="pl-jsub">{sub}</span>}
                       </span>
-                      <i className={`ti ${busy ? "ti-loader-2 pl-spin" : tone === "tried" ? "ti-circle-check" : "ti-chevron-right"} pl-jgo`} aria-hidden="true" />
+                      <i className={`ti ${busy ? "ti-loader-2 pl-spin" : tone === "tried" && allTried(d, user ? progress : null) ? "ti-circle-check" : "ti-chevron-right"} pl-jgo`} aria-hidden="true" />
                     </button>
                   </li>
                 );

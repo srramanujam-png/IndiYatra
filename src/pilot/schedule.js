@@ -127,3 +127,11 @@ export function journeyTone(day, progress, nowMs) {
   if (isDone(day) || (q?.answered || 0) > 0) return "tried";
   return isReleased(day, nowMs) ? "open" : "locked";
 }
+
+/** True when every question of the day's quiz has been answered (Journey's green tick). Without per-quiz
+ *  numbers, falls back to "quiz finished". */
+export function allTried(day, progress) {
+  const q = (progress?.quizzes || []).find((r) => String(r.quizId) === String(day.quizId));
+  if (q && q.total > 0) return (q.answered || 0) >= q.total;
+  return !progress && isDone(day);
+}

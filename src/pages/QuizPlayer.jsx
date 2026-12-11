@@ -48,10 +48,23 @@ export default function QuizPlayer({
   const quizTimeLimit = quiz?.time_limit || null; // overall quiz seconds
 
   // ── Shuffle questions + options on mount ─────────────────────────────────
+  // A score screen saved in this tab within the last 20 minutes (see the effect after finishQuiz): after a reload —
+  // e.g. the phone reloading the page on the way back from WhatsApp — the learner lands back on their score.
+  const scoreStoreKey = `iy-quiz-score:${quiz?.quiz_id ?? ""}`;
+  const [savedScore] = useState(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(scoreStoreKey) || "null");
+      return v && Date.now() - v.at < 20 * 60 * 1000 ? v : null;
+    } catch { return null; }
+  });
   const [questions] = useState(() => {
     // Pool selection: always random; shuffle_questions controls display order
     let qs = [...rawQuestions];
-    if (quiz?.question_pool_size && quiz.question_pool_size < qs.length) {
+    const order = savedScore?.order;
+    const byKey = new Map(qs.map(qq => [String(qq.question_key), qq]));
+    if (order && order.every(k => byKey.has(k))) {
+      qs = order.map(k => byKey.get(k));           // the saved score's questions, in the same order
+    } else if (quiz?.question_pool_size && quiz.question_pool_size < qs.length) {
       qs = shuffle(qs).slice(0, quiz.question_pool_size);
     } else if (quiz?.shuffle_questions) {
       qs = shuffle(qs);
@@ -84,8 +97,8 @@ export default function QuizPlayer({
   });
   // answers: Map<index, { chosen: string|null, isCorrect: bool|null, revealed: bool }>
   const [answers,     setAnswers]   = useState(() => new Map());
-  const [phase,       setPhase]     = useState("quiz"); // 'quiz' | 'confirm_finish' | 'score'
-  const [scoreData,   setScoreData] = useState(null);
+  const [phase,       setPhase]     = useState(() => (savedScore?.data ? "score" : "quiz")); // 'quiz' | 'confirm_finish' | 'score'
+  const [scoreData,   setScoreData] = useState(() => savedScore?.data || null);
   const [shareOpen, setShareOpen] = useState(false);
   const [explainSheet, setExplainSheet] = useState(false); // mobile slide-up sheet
   // Floating action bar (shown while the explanation sheet is open) — keeps
@@ -423,8 +436,12 @@ export default function QuizPlayer({
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setSigninToast(""), 2200);
   }
+  function forgetScore() { try { sessionStorage.removeItem(scoreStoreKey); } catch { /* ignore */ } }
+
+  // 1. Ask only when something is unanswered; with every question answered, go straight to the score.
   function requestFinish() {
-    // Always confirm: "Show Scores" or "Continue Quiz"
+    const unanswered = questions.reduce((n, _, i) => n + (answers.has(i) ? 0 : 1), 0);
+    if (unanswered === 0) { finishQuiz(); return; }
     setPhase("confirm_finish");
   }
   async function finishQuiz() {
@@ -459,8 +476,13 @@ export default function QuizPlayer({
     const passPct = quiz?.pass_percent;
     const passed  = passPct != null ? (earnedPoints / totalPoints * 100) >= passPct : null;
 
-    setScoreData({ correct, wrong, skipped, total, totalPoints, earnedPoints, answersArr, passed });
+    const sd = { correct, wrong, skipped, total, totalPoints, earnedPoints, answersArr, passed };
+    setScoreData(sd);
     setPhase("score");
+    try {
+      sessionStorage.setItem(scoreStoreKey, JSON.stringify({ at: Date.now(), data: sd,
+        order: questions.map(qq => String(qq.question_key)) }));
+    } catch { /* storage unavailable */ }
 
     // Save attempt — 2.4: server re-grades and scores; client sends choices only
     if (user) {
@@ -735,8 +757,7 @@ export default function QuizPlayer({
         {signinToast && <div className="signin-toast">{signinToast}</div>}
           <div className="qp-score-card">
             <div className="qp-score-emoji">{emoji}</div>
-            <div className="qp-score-title">Quiz Complete!</div>
-            <div className="qp-score-subtitle">{quiz.title}</div>
+            <div className="qp-score-title">You have completed the {String(quiz.title || "").replace(/^the\s+/i, "")} Quiz</div>
 
             {passed !== null && (
               <>
@@ -819,14 +840,14 @@ export default function QuizPlayer({
 
             <div className="qp-score-actions">
               {onRetake && !(quiz.max_attempts && attemptCount >= quiz.max_attempts) && (
-                <button className="qp-score-btn primary" onClick={onRetake}>
+                <button className="qp-score-btn primary" onClick={() => { forgetScore(); onRetake(); }}>
                   Retake Quiz
                 </button>
               )}
-              <button className="qp-score-btn secondary" onClick={onBack}>
+              <button className="qp-score-btn secondary" onClick={() => { forgetScore(); onBack(); }}>
                 {backLabel}
               </button>
-              <button className="qp-score-btn ghost" onClick={onDashboard}>
+              <button className="qp-score-btn ghost" onClick={() => { forgetScore(); onDashboard(); }}>
                 {dashboardLabel}
               </button>
             </div>
@@ -842,7 +863,7 @@ export default function QuizPlayer({
             const icon = isCorrect ? "✅" : isWrong ? "❌" : "⏭️";
 
             return (
-              <div className="qp-review-item" key={qItem.question_id || i}>
+              <div className={"qp-review-item " + (isCorrect ? "r-correct" : isWrong ? "r-wrong" : "r-skipped")} key={qItem.question_id || i}>
                 <div className="qp-review-header">
                   <div className="qp-review-icon">{icon}</div>
                   <div className="qp-review-q">Q{i + 1}. {qItem.question}</div>
@@ -945,6 +966,14 @@ export default function QuizPlayer({
           </div>
         )}
 
+
+        {/* Phones: arrows at the screen edges show that you can swipe (and can be tapped) */}
+        {!explainSheet && current > 0 && !isTimed && (
+          <button type="button" className="qp-edge prev" aria-label="Previous question" onClick={goPrev}><i className="ti ti-chevron-left" /></button>
+        )}
+        {!explainSheet && current < total - 1 && (
+          <button type="button" className={"qp-edge next" + (current === 0 ? " hint" : "")} aria-label="Next question" onClick={goNext}><i className="ti ti-chevron-right" /></button>
+        )}
 
         {/* Two-column layout */}
         <div
@@ -1169,30 +1198,23 @@ export default function QuizPlayer({
       <SharePopover open={shareOpen} onClose={() => setShareOpen(false)} title="Share Quiz" subtitle={quiz?.title || ""} text={quizShareText} url={quizShareUrl} contentType="quiz" contentId={quiz?.quiz_id} />
 
       {/* Finish confirmation overlay */}
-      {phase === "confirm_finish" && (
-        <div className="qp-overlay">
-          <div className="qp-confirm-card">
-            <div className="qp-confirm-icon"><i className="ti ti-flag-3" /></div>
-            <div className="qp-confirm-title">Finish quiz?</div>
-            <div className="qp-confirm-body">
-              {(() => {
-                const unanswered = questions.reduce((n, _, i) => n + (answers.has(i) ? 0 : 1), 0);
-                return unanswered > 0
-                  ? <>You have <strong>{unanswered}</strong> unanswered question{unanswered === 1 ? "" : "s"}. Unanswered questions will not count towards your score.</>
-                  : <>You have answered all {questions.length} questions.</>;
-              })()}
-            </div>
-            <div className="qp-confirm-btns">
-              <button className="qp-confirm-btn primary" onClick={finishQuiz}>
-                Show Scores
-              </button>
-              <button className="qp-confirm-btn cancel" onClick={() => setPhase("quiz")}>
-                Continue Quiz
-              </button>
+      {phase === "confirm_finish" && (() => {
+        const unanswered = questions.reduce((n, _, i) => n + (answers.has(i) ? 0 : 1), 0);
+        return (
+          <div className="qp-overlay" onClick={() => setPhase("quiz")}>
+            <div className="qp-confirm-card" role="dialog" aria-modal="true" aria-labelledby="qp-confirm-h" onClick={e => e.stopPropagation()}>
+              <button className="qp-confirm-x" aria-label="Close" onClick={() => setPhase("quiz")}><i className="ti ti-x" /></button>
+              <div className="qp-confirm-icon" aria-hidden="true"><i className="ti ti-flag-3" /></div>
+              <h2 id="qp-confirm-h" className="qp-confirm-title">Finish the quiz?</h2>
+              <p className="qp-confirm-body">
+                You have {unanswered} unanswered question{unanswered === 1 ? "" : "s"}. They won't count towards your score.
+              </p>
+              <button className="qp-confirm-btn secondary" onClick={() => setPhase("quiz")}>Go back and answer</button>
+              <button className="qp-confirm-btn primary" onClick={finishQuiz}>Show my score</button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

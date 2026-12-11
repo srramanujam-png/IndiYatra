@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
+import { allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -137,5 +137,14 @@ describe("journey stats", () => {
   it("a quiz tried before it opens (staff preview) is still tried", () => {
     const early = Date.parse("2026-12-11T03:00:00Z");
     expect(ds.map((d) => journeyTone(d, prog, early))).toEqual(["tried", "tried", "locked", "locked"]);
+  });
+});
+
+describe("journey tick", () => {
+  it("only when every question was tried", () => {
+    const prog = { quizzes: [{ quizId: "a", total: 10, answered: 10 }, { quizId: "b", total: 10, answered: 7 }] };
+    expect(allTried({ quizId: "a" }, prog)).toBe(true);
+    expect(allTried({ quizId: "b", quizDoneAt: "x" }, prog)).toBe(false);
+    expect(allTried({ quizId: "c", quizDoneAt: "x" }, null)).toBe(true);
   });
 });
