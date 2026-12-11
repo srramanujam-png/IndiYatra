@@ -1029,17 +1029,19 @@ export default function QuizPlayer({
                 <i className="ti ti-photo" style={{ fontSize: "2rem" }} />
               </div>
             )}
+          </div>
 
-            {/* Explanation — sits directly under the image, in the same row as the
-                question (desktop-only; mobile uses the slide-up sheet instead) */}
-            {isAnswered && ans?.chosen !== null && (
+          {/* Second row (desktop): the explanation under the question and picture, as wide as the
+              question column so lines stay readable. Mobile uses the slide-up sheet instead. */}
+          {isAnswered && ans?.chosen !== null && (
+            <div className="qp-explain-row">
               <div className="qp-explain-section" ref={explainRef}>
                 <div className="qp-explain-label">Question Reference and Explanation</div>
                 {renderExplainBlocks()}
                 {renderSocialStrip()}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Explanation sheet — mobile slide-up (matches snippet tap-to-read) */}
