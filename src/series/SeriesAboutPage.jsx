@@ -13,11 +13,18 @@ function Linkified({ text }) {
     i % 2 === 1 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\//, "")}</a> : part);
 }
 
-export default function SeriesAboutPage({ settings, aboutText = "" }) {
+export default function SeriesAboutPage({ settings, aboutText = "", onHowItWorks }) {
   const blocks = parseAbout(aboutText || t(settings, "aboutDraft"));
   return (
     <SeriesFrame>
       <h1 className="pl-title">{t(settings, "aboutTitle")}</h1>
+      {onHowItWorks && (
+        <button type="button" className="pl-tile" onClick={onHowItWorks}>
+          <i className="ti ti-help-circle" aria-hidden="true" />
+          <div><b>{t(settings, "howItWorks")}</b></div>
+          <i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" />
+        </button>
+      )}
       <article className="pl-about">
         {blocks.map((b, i) => b.type === "h" ? <h2 key={i}>{b.text}</h2>
           : b.type === "ul" ? <ul key={i}>{b.items.map((it, j) => <li key={j}><Linkified text={it} /></li>)}</ul>

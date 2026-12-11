@@ -40,7 +40,7 @@ import { useSeriesSchedule } from "./series/useSeriesSchedule";
 import { useSeriesSettings } from "./series/useSeriesSettings";
 import { seriesNavLinks, seriesActiveTab } from "./series/tabs";
 import { t as pt, formatDay } from "./series/strings";
-import { isReleased, canOpenDay, isQuizOnly, allQuizOnly } from "./series/schedule";
+import { isReleased, canOpenDay, allQuizOnly } from "./series/schedule";
 import SeriesWelcomePage from "./series/SeriesWelcomePage";
 import SeriesTodayPage from "./series/SeriesTodayPage";
 import SeriesJourneyPage from "./series/SeriesJourneyPage";
@@ -1079,7 +1079,7 @@ export default function App() {
             onSurprise={ids => handleSurpriseMe("explore", ids)} />
         );
       case "about":
-        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} />;
+        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} onHowItWorks={() => goForward("gateway")} />;
       case "me":
         return (
           <SeriesMePage settings={settings} user={user} courseId={SERIES_COURSE_ID} days={series.days} now={series.now}
@@ -1332,8 +1332,8 @@ export default function App() {
       case "gateway":
         if (IS_SERIES) return (
           <SeriesWelcomePage {...seriesPageProps} languages={shownLanguages} onSaveSettings={handleSaveSettings}
-            onStartDay={d => (isQuizOnly(d) ? openSeriesQuiz(d, "today") : openSeriesDay(d, { returnPage: "today" }))}
-            onSignIn={() => setShowAuthModal("signin")} />
+            onStart={() => goForward("today")}
+            onSignIn={() => setShowAuthModal("signup")} />
         );
         return (
           <GatewayPage

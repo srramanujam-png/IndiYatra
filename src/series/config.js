@@ -12,3 +12,6 @@ export const SERIES_REDIRECT = {
   "all-courses": "journey", navigator: "journey", modules: "journey", lessons: "journey", course: "journey",
   dashboard: "me",
 };
+
+// Picture on the first intro screen (public/welcome.jpg). It is shown whole, never cropped.
+export const WELCOME_PICTURE_URL = "/welcome.jpg";
