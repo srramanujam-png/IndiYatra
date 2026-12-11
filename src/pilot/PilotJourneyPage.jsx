@@ -81,9 +81,8 @@ export default function PilotJourneyPage({ settings, user, course, days, now, lo
                       aria-label={`${t(settings, "quizNo", { n: d.day })}: ${d.name}${sub ? ". " + sub : ""}`}>
                       <Thumb day={d} tone={tone} />
                       <span className="pl-jmain">
-                        <span className="pl-jno">{t(settings, "quizNo", { n: d.day })}{st === "today" ? ` · ${t(settings, "stateToday")}` : ""}</span>
-                        <span className="pl-jtitle">{d.name}</span>
-                        {sub && st !== "today" && <span className="pl-jsub">{sub}</span>}
+                        <span className="pl-jtitle"><span className="pl-jno">{d.day}.</span> {d.name}</span>
+                        {sub && <span className="pl-jsub">{sub}</span>}
                       </span>
                       <i className={`ti ${busy ? "ti-loader-2 pl-spin" : tone === "tried" ? "ti-circle-check" : "ti-chevron-right"} pl-jgo`} aria-hidden="true" />
                     </button>
