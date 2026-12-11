@@ -44,7 +44,7 @@
   /* ── Typography ── */
   --font-heading: 'Oswald', 'Arial Narrow', sans-serif;
   --font-body:    'Nunito Sans', system-ui, sans-serif;
-  --font-ui:      'Inter', system-ui, sans-serif;
+  --font-ui:      'Nunito Sans', system-ui, sans-serif;
   --font-mono:    ui-monospace, Consolas, monospace;
 
   /* ── Base ── */
