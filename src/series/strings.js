@@ -77,15 +77,24 @@ More quizzes and learning paths: https://indiyatra.in`,
   obLookAround: "Take a look around",
   obGoToday: "Go to today's quiz",
   howItWorks: "How it works",
-  demoQuestion: "Which god is blessing the devotee here?",
-  demoOptionA: "Indra",
-  demoOptionB: "Shiva",
-  demoOptionC: "Vishnu",
-  demoOptionD: "Brahma",
+  // the example is the series' own question 2.7 (question_key 1821)
+  demoQuestion: "What led to Amba's sense of betrayal by Bhishma?",
+  demoOptionA: "He cursed her",
+  demoOptionB: "He abandoned her",
+  demoOptionC: "He got only her sisters married",
+  demoOptionD: "He separated her from her sisters",
   demoRight: "Correct!",
-  demoWrong: "Not quite. It is Shiva.",
-  demoNote: "Shiva is known by his trident, the crescent moon in his hair and the snake around his neck.",
-  demoCredit: "Painting: MTV Acharya",
+  demoWrong: "Correct answer: {answer}",
+  demoNote: `Quick Read: Amba’s lover Shalva abandoned her because Bhishma had abducted her, and Bhishma also refused to marry her.
+
+Note:
+Amba was in love with a king named Shalva, and the two had an understanding. Amba fully intended to garland him in the swayamvara and choose him as her husband. Shalva pursued Bhishma when he abducted her but lost.
+
+When Amba told Bhishma about Shalva, he set her free to do as she pleased. However, Shalva was no longer ready to marry Amba, since she had been kidnapped by another man, Bhishma.
+
+Thus, Amba was left alone and helpless. She begged Bhishma to marry her himself, but he refused, citing his lifelong oath.
+
+Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha Publications`,
   opensOn: "Opens {date}",
   open: "Open",
   courseStartsOn: "The course starts on {date}",
@@ -161,6 +170,7 @@ More quizzes and learning paths: https://indiyatra.in`,
   statRank: "Leaderboard",
   leaderboard: "Leaderboard",
   leaderboardBody: "Ranked by questions answered correctly so far.",
+  leaderboardGuest: "Sign in to appear on the leaderboard.",
   leaderboardEmpty: "No one on the board yet. Answer a question to be the first!",
   correctN: "{n} right",
   you: "You",

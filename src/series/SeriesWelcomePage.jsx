@@ -7,6 +7,7 @@ import { t, formatDay } from "./strings";
 import { isReleased } from "./schedule";
 import { WELCOME_PICTURE_URL } from "./config";
 import IntroDemo from "./IntroDemo";
+import IntroTour from "./IntroTour";
 import "./welcome.css";
 
 const SCREENS = 4;
@@ -79,14 +80,11 @@ export default function SeriesWelcomePage({ settings, user, languages = [], onSa
         <section {...slide(2, "")}>
           <div className="ob-body">
             <h2>{t(settings, "obDailyTitle")}</h2>
-            <ul className="ob-places">
-              {[["ti-sun", "tabToday", "obToday"], ["ti-route", "tabJourney", "obJourney"], ["ti-map-2", "tabMe", "obMe"], ["ti-info-circle", "tabAbout", "obAbout"]].map(([icon, name, body]) => (
-                <li key={name}>
-                  <span className={`ti ${icon}`} aria-hidden="true" />
-                  <div><b>{t(settings, name)}</b><span>{t(settings, body)}</span></div>
-                </li>
-              ))}
-            </ul>
+            <IntroTour key={at === 2 ? "playing" : "waiting"} settings={settings} active={at === 2} load={at >= 1} />
+            <div className="ob-about">
+              <span className="ti ti-info-circle" aria-hidden="true" />
+              <div><b>{t(settings, "tabAbout")}</b>{t(settings, "obAbout")}</div>
+            </div>
           </div>
         </section>
 

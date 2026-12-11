@@ -35,29 +35,37 @@
 .ob-demo-opt.wrong { border-color: #DC2626; background: #FEF2F2; color: #7F1D1D; }
 .ob-demo-opt.wrong b { background: #DC2626; color: #fff; }
 .ob-demo-finger { position: absolute; right: 24px; top: 8px; z-index: 1; font-size: 1.9rem; color: var(--color-accent); filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); animation: obTap .6s ease; }
-/* at least as tall as the options panel, so nothing peeks out above the note */
-.ob-demo-note { min-height: 152px; padding: 12px; background: var(--color-sheet-tint); }
-.ob-demo-note strong { font-size: .84rem; }
+/* the note rises to just under the question, like the real one, and its text scrolls by itself */
+.ob-demo-note { top: 58px; display: flex; flex-direction: column; padding: 10px 12px 0; background: var(--color-sheet-tint); }
+.ob-demo-note strong { flex: none; padding-bottom: 6px; border-bottom: 1px solid var(--color-border); font-size: .84rem; }
 .ob-demo-note strong.right { color: #00924A; }
 .ob-demo-note strong.wrong { color: #DC2626; }
-.ob-demo-note p { margin: 6px 0; font-family: var(--font-body); font-size: .8rem; line-height: 1.4; color: var(--color-text-body); }
-.ob-demo-note small { font-size: .66rem; color: var(--color-text-muted); }
+.ob-demo-notebody { flex: 1; min-height: 0; overflow: hidden; }
+.ob-demo-note p { margin: 8px 0; white-space: pre-line; font-family: var(--font-body); font-size: .78rem; line-height: 1.45; color: var(--color-text-body); }
+.ob-demo-note.up p { transform: translateY(-190px); transition: transform 5s linear 1.8s; }
 .ob-demo-swipe { position: absolute; top: 40%; right: 14px; display: flex; align-items: center; gap: 2px; padding: 6px 12px; border-radius: var(--radius-pill); background: var(--color-accent); color: #fff; font-size: 1.4rem; animation: obSwipe .65s ease both; }
 @keyframes obFade { from { opacity: 0; } }
 @keyframes obTap { from { transform: translate(14px, 18px); opacity: 0; } 60% { transform: none; opacity: 1; } 80% { transform: scale(.85); } }
 @keyframes obSwipe { from { transform: none; } to { transform: translateX(-120px); } }
-@media (prefers-reduced-motion: reduce) { .ob-demo * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ob-demo *, .ob-tour * { transition: none !important; animation: none !important; } .ob-demo-note.up p { transform: none; } .ob-demo-notebody { overflow-y: auto; } }
 
 .ob-steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: var(--space-1); font-size: 1.05rem; line-height: 1.45; }
 
 @media (max-height: 620px) { .ob-steps { font-size: .92rem; gap: 4px; } }
 
-/* screen 3: the three places */
-.ob-places { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.ob-places li { display: flex; align-items: center; gap: var(--space-3); padding: 12px var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: #fff; }
-.ob-places .ti { font-size: 2.2rem; color: var(--color-primary); }
-.ob-places div { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-base); line-height: 1.4; }
-.ob-places b { font-family: var(--font-ui); color: var(--color-text-main); }
+/* screen 3: pictures of Today, Journey and Me taking turns (IntroTour.jsx), About underneath */
+.ob-tour { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.ob-tour-phone { position: relative; flex: none; height: clamp(200px, calc(100vh - 410px), 440px); height: clamp(200px, calc(100dvh - 410px), 440px); aspect-ratio: 540 / 990; overflow: hidden; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-sheet-tint); box-shadow: var(--shadow-btn); }
+.ob-tour-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
+.ob-tour-phone img.on { opacity: 1; }
+.ob-tour-tabs { display: flex; gap: 8px; }
+.ob-tour-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: #fff; font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 700; color: var(--color-text-main); cursor: pointer; }
+.ob-tour-tabs button.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.ob-tour-caption { margin: 0; min-height: 2.8em; text-align: center; font-size: var(--text-base); line-height: 1.4; }
+.ob-about { display: flex; align-items: center; gap: var(--space-2); padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius); font-size: var(--text-sm); line-height: 1.35; }
+.ob-about .ti { font-size: 1.6rem; color: var(--color-primary); }
+.ob-about b { display: block; font-family: var(--font-ui); color: var(--color-text-main); }
+.ob-tour-tabs button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 
 /* screen 4 */
 .ob-lang { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
@@ -83,13 +91,14 @@
 .ob-dots button.on::before { width: 20px; background: var(--color-accent); }
 .ob-skip:focus-visible, .ob-back:focus-visible, .ob-dots button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 
-/* short phones: tighten the lists so each screen fits without scrolling */
+/* short phones: tighten things so each screen fits without scrolling */
 @media (max-height: 640px) {
-  .ob h2 { font-size: 1.4rem; }
+  .ob h2 { font-size: 1.3rem; }
   .ob-body { padding-top: var(--space-2); padding-bottom: var(--space-2); gap: var(--space-2); }
-  .ob-places { gap: 6px; }
-  .ob-places li { padding: 8px 12px; gap: var(--space-2); }
-  .ob-places .ti { font-size: 1.7rem; }
-  .ob-places div { gap: 0; font-size: .85rem; line-height: 1.3; }
+  .ob-tour { gap: 6px; }
+  .ob-tour-phone { height: clamp(170px, calc(100dvh - 346px), 300px); }
+  .ob-tour-tabs button { min-height: 32px; }
+  .ob-tour-caption { font-size: .88rem; }
+  .ob-about { padding: 6px 10px; font-size: .8rem; }
   .ob-lead { font-size: .92rem; }
 }

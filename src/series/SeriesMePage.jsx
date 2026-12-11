@@ -59,7 +59,8 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
           <section className="pl-card pl-board" aria-labelledby="pl-board-h">
             <h2 id="pl-board-h" className="pl-label">{t(settings, "leaderboard")}</h2>
             <p className="pl-meta">{t(settings, "leaderboardBody")}</p>
-            {board.length === 0 ? <p className="pl-body">{t(settings, "leaderboardEmpty")}</p> : (
+            {!signedIn && <p className="pl-notice">{t(settings, "leaderboardGuest")}</p>}
+            {board.length === 0 ? (signedIn && <p className="pl-body">{t(settings, "leaderboardEmpty")}</p>) : (
               <ol className="pl-board-list">
                 {board.map((r, i) => (
                   <li key={`${r.rank}-${r.display_name}-${i}`} className={r.is_me ? "me" : ""}>

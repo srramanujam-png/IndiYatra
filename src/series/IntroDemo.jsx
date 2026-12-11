@@ -1,12 +1,13 @@
-// src/series/IntroDemo.jsx — the moving example on the second intro screen: a question and its picture, the
-// options sliding up, a tap, right / wrong colours, the note, then a swipe to start again. It only runs while
+// src/series/IntroDemo.jsx — the moving example on the second intro screen, using the real question 2.7: the
+// question and its picture, the options sliding up, a tap, right / wrong colours, the note scrolling, then a
+// swipe to start again. It only runs while
 // its screen is on show; the parent remounts it (key) each time, so it always starts from the beginning.
 import { useEffect, useState } from "react";
 import { t } from "./strings";
 import { DEMO_PICTURE_URL } from "./config";
 
 // how long each step stays: look, options up, finger down, colours, note, swipe away
-const STEPS_MS = [1500, 1500, 700, 1100, 3200, 700];
+const STEPS_MS = [1800, 2400, 700, 1300, 7000, 700];
 const NOTE = 4, SWIPE = 5;
 const OPTIONS = ["demoOptionA", "demoOptionB", "demoOptionC", "demoOptionD"];
 const RIGHT = 1;   // demoOptionB
@@ -43,9 +44,10 @@ export default function IntroDemo({ settings, active }) {
           })}
         </div>
         <div className={`ob-demo-note${step >= NOTE ? " up" : ""}`}>
-          <strong className={pick === RIGHT ? "right" : "wrong"}>{t(settings, pick === RIGHT ? "demoRight" : "demoWrong")}</strong>
-          <p>{t(settings, "demoNote")}</p>
-          <small>{t(settings, "demoCredit")}</small>
+          <strong className={pick === RIGHT ? "right" : "wrong"}>
+            {pick === RIGHT ? t(settings, "demoRight") : t(settings, "demoWrong", { answer: t(settings, OPTIONS[RIGHT]) })}
+          </strong>
+          <div className="ob-demo-notebody"><p>{t(settings, "demoNote")}</p></div>
         </div>
       </div>
       {step === SWIPE && <span className="ob-demo-swipe"><span className="ti ti-arrow-narrow-left" /><span className="ti ti-hand-finger" /></span>}
