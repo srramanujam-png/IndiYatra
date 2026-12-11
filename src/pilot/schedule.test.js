@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
+import { meStats, allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -146,5 +146,22 @@ describe("journey tick", () => {
     expect(allTried({ quizId: "a" }, prog)).toBe(true);
     expect(allTried({ quizId: "b", quizDoneAt: "x" }, prog)).toBe(false);
     expect(allTried({ quizId: "c", quizDoneAt: "x" }, null)).toBe(true);
+  });
+});
+
+describe("me stats", () => {
+  const NOW3 = Date.parse("2026-12-23T10:00:00Z");
+  const ds = [1, 2, 3, 4, 5].map((n) => ({ day: n, quizId: "q" + n, releaseAt: `2026-12-${19 + n}T00:30:00Z` }));
+  const prog = { quizzes: [
+    { quizId: "q1", total: 10, answered: 10, correct: 7 },
+    { quizId: "q2", total: 10, answered: 0, correct: 0 },
+    { quizId: "q3", total: 12, answered: 4, correct: 4 },
+    { quizId: "q4", total: 10, answered: 0, correct: 0 },
+    { quizId: "q5", total: 10, answered: 2, correct: 1 },   // not open yet, but previewed by staff
+  ] };
+  it("counts opened or tried quizzes, questions and % right", () => {
+    const s = meStats(ds, prog, NOW3);
+    expect(s).toMatchObject({ taken: 3, released: 5, tried: 16, total: 52, pct: 75 });
+    expect(s.untried.map((d) => d.day)).toEqual([2, 4]);
   });
 });

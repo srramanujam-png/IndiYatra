@@ -135,3 +135,24 @@ export function allTried(day, progress) {
   if (q && q.total > 0) return (q.answered || 0) >= q.total;
   return !progress && isDone(day);
 }
+
+/** Me page numbers. A quiz counts once it has opened, or once the learner has tried it (staff previews).
+ *  untried: opened quizzes with no answer yet, oldest first (the Me page shows the first three). */
+export function meStats(days, progress, nowMs) {
+  const byQuiz = new Map((progress?.quizzes || []).map((q) => [String(q.quizId), q]));
+  let taken = 0, released = 0, tried = 0, total = 0, answered = 0, correct = 0, hasCorrect = false;
+  const untried = [];
+  for (const d of days || []) {
+    if (d.quizId == null) continue;
+    const q = byQuiz.get(String(d.quizId));
+    const a = q?.answered || 0;
+    const isTried = a > 0 || isDone(d);
+    if (!isReleased(d, nowMs) && !isTried) continue;
+    released += 1;
+    if (isTried) taken += 1; else untried.push(d);
+    tried += a; total += q?.total || 0; answered += a;
+    if (q?.correct != null) { hasCorrect = true; correct += q.correct; }
+  }
+  untried.sort((x, y) => x.day - y.day);
+  return { taken, released, tried, total, pct: hasCorrect && answered > 0 ? Math.round((correct / answered) * 100) : null, untried };
+}

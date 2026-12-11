@@ -1030,7 +1030,7 @@ export default function App() {
     onHome: () => pilotGo("today"), onAllCourses: () => pilotGo("journey"), onForYou: () => pilotGo("explore"),
     onDiscover: () => pilotGo("explore"), onDashboard: () => pilotGo("me"), onResume: () => pilotGo("today"),
   };
-  const pilotBackLabel = (p) => pt(settings, p === "journey" ? "backToJourney" : p === "explore" ? "backToExplore" : "backToToday");
+  const pilotBackLabel = (p) => pt(settings, p === "journey" ? "backToJourney" : p === "explore" ? "backToExplore" : p === "me" ? "backToMe" : "backToToday");
   const pilotPageProps = {
     settings, user, course: pilot.course, days: pilot.days, now: pilot.now,
     loading: pilot.loading, error: pilot.error, onReload: pilot.reload,
@@ -1085,6 +1085,7 @@ export default function App() {
           <PilotMePage settings={settings} user={user} courseId={PILOT_COURSE_ID} days={pilot.days} now={pilot.now}
             refreshKey={pilotRefresh}
             onSignIn={() => setShowAuthModal("signup")}
+            onOpenQuiz={d => openPilotQuiz(d, "me")}
             onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")} />
         );
       case "player": {

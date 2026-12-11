@@ -1,48 +1,87 @@
-// src/pilot/PilotMePage.jsx — the learner's own view: the India map for this course only,
-// plus days done, streak, questions answered and dharma seeds.
+// src/pilot/PilotMePage.jsx — the learner's own view (pilot): headline, the India map, the next thing it will
+// unveil, four numbers (quizzes taken, questions tried, % right, leaderboard place), the leaderboard, and the
+// oldest quizzes still waiting to be tried. Plants and badges are left out: a quiz-only course has no triggers for them.
 import { useEffect, useState } from "react";
 import DashboardMap from "../components/map/DashboardMap";
 import { supabaseClient } from "../lib/api/client";
 import { t } from "./strings";
 import { PilotFrame } from "./PilotParts";
-import { doneCount, streak } from "./schedule";
+import { meStats } from "./schedule";
 
 function Stat({ label, value }) {
   return <div className="pl-stat"><span className="pl-stat-v">{value}</span><span className="pl-stat-l">{label}</span></div>;
 }
 
-export default function PilotMePage({ settings, user, courseId, days, now, refreshKey = 0, onSignIn, onLikes, onBookmarks, onSettings }) {
+export default function PilotMePage({ settings, user, courseId, days, now, refreshKey = 0, onSignIn, onOpenQuiz, onLikes, onBookmarks, onSettings }) {
   const signedIn = !!user && !user.is_anonymous;
+  const userId = user?.id || null;
   const [qp, setQp] = useState(null);
-  const [dharma, setDharma] = useState(null);
+  const [board, setBoard] = useState(null);
 
   useEffect(() => {
-    if (!signedIn || !courseId) return undefined;
+    if (!userId || !courseId) return undefined;
     let live = true;
     supabaseClient.rpc("course_quiz_progress", { p_course_id: courseId }).then(({ data }) => { if (live) setQp(data || null); });
-    supabaseClient.from("lesson_completions").select("points_earned").eq("profile_id", user.id).eq("course_id", courseId)
-      .then(({ data }) => { if (live) setDharma((data || []).reduce((a, r) => a + (r.points_earned || 0), 0)); });
+    supabaseClient.rpc("course_quiz_leaderboard", { p_course_id: courseId, p_limit: 10 })
+      .then(({ data, error }) => { if (live) setBoard(error ? [] : data || []); });
     return () => { live = false; };
-  }, [signedIn, courseId, user?.id, refreshKey]);
+  }, [userId, courseId, refreshKey]);
 
-  const total = days?.length || 0;
+  const s = meStats(days, userId ? qp : null, now);
+  const me = (board || []).find((r) => r.is_me);
+  const dash = "–";
+
   return (
     <PilotFrame wide>
-        <h1 className="pl-title">{t(settings, "meTitle")}</h1>
-        <div className="pl-stats">
-          <Stat label={t(settings, "statDays")} value={`${doneCount(days)}/${total}`} />
-          <Stat label={t(settings, "statStreak")} value={streak(days, now)} />
-          {signedIn && <Stat label={t(settings, "statQuestions")} value={qp ? `${qp.answered}/${qp.total}` : "–"} />}
-          {signedIn && <Stat label={t(settings, "statDharma")} value={dharma ?? "–"} />}
-        </div>
+        <h1 className="pl-title pl-me-title">{t(settings, "meHeadline")}</h1>
 
         {signedIn ? (
-          <div className="pl-map"><DashboardMap courseId={courseId} refreshKey={refreshKey} seenKey={user.id} /></div>
+          <div className="pl-map"><DashboardMap courseId={courseId} refreshKey={refreshKey} seenKey={user.id} compact pilot /></div>
         ) : (
           <section className="pl-card">
             <p className="pl-done-h"><i className="ti ti-map-2" aria-hidden="true" /> {t(settings, "signInForMap")}</p>
             <p className="pl-body">{t(settings, "signInForMapBody")}</p>
             <button type="button" className="pl-btn primary" onClick={onSignIn}>{t(settings, "signIn")}</button>
+          </section>
+        )}
+
+        {userId && (
+          <div className="pl-stats">
+            <Stat label={t(settings, "statQuizzesTaken")} value={`${s.taken}/${s.released}`} />
+            <Stat label={t(settings, "statQuestionsTried")} value={qp ? `${s.tried}/${s.total}` : dash} />
+            <Stat label={t(settings, "statRight")} value={s.pct != null ? `${s.pct}%` : dash} />
+            <Stat label={t(settings, "statRank")} value={me ? `#${me.rank}` : dash} />
+          </div>
+        )}
+
+        {userId && board && (
+          <section className="pl-card pl-board" aria-labelledby="pl-board-h">
+            <h2 id="pl-board-h" className="pl-label">{t(settings, "leaderboard")}</h2>
+            <p className="pl-meta">{t(settings, "leaderboardBody")}</p>
+            {board.length === 0 ? <p className="pl-body">{t(settings, "leaderboardEmpty")}</p> : (
+              <ol className="pl-board-list">
+                {board.map((r, i) => (
+                  <li key={`${r.rank}-${r.display_name}-${i}`} className={r.is_me ? "me" : ""}>
+                    <span className="pl-board-rank">{r.rank}</span>
+                    <span className="pl-board-name">{r.is_me ? `${r.display_name} (${t(settings, "you")})` : r.display_name}</span>
+                    <span className="pl-board-score">{t(settings, "correctN", { n: r.correct })}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
+
+        {s.untried.length > 0 && (
+          <section className="pl-section" aria-labelledby="pl-untried-h">
+            <h2 id="pl-untried-h" className="pl-label">{t(settings, "untriedTitle")}</h2>
+            {s.untried.slice(0, 3).map((d) => (
+              <button key={d.lessonId} type="button" className="pl-tile warn" onClick={() => onOpenQuiz?.(d)}>
+                <i className="ti ti-help-circle" aria-hidden="true" />
+                <div><b>{d.day}. {d.name}</b></div>
+                <i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" />
+              </button>
+            ))}
           </section>
         )}
 

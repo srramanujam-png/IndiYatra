@@ -9,6 +9,16 @@ export default function ProgressCard({ card, state, manifest, variant = "overlay
   const unlock = nextUnlockText(card, manifest);
   const done = state.milestoneIndex >= 20;
 
+  if (variant === "next") {
+    return (
+      <p className="ymap-nextline">
+        {done ? <>All rivers, ranges and temples unveiled.</>
+          : unlock ? <>{unlock.lead}{unlock.names ? <> <b>{unlock.names}</b></> : null}</>
+          : <>Keep answering to unveil more of the map.</>}
+      </p>
+    );
+  }
+
   const title = course?.name || (scoped ? "This course" : "Your journey");
   const lastLine = last ? `Last ${last.kind === "quiz" ? "quiz" : "viewed"}: ${last.title}` : "Start any lesson to grow your map";
 

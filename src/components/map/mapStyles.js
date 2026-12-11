@@ -74,6 +74,8 @@ export const MAP_CSS = `
     padding: 10px 14px 10px 10px; box-shadow: 0 6px 20px rgba(16,24,40,.16); font-family: var(--font-body); color: var(--color-text-main); }
   .ymap-card2.overlay { position: absolute; z-index: 2; left: 57.5%; top: 1.8%; width: 40%; font-size: 12px; font-size: clamp(9px, 1.5cqw, 14px); padding: .8em 1em; border-radius: 1.3em; }
   .ymap-card2.below { display: none; margin: 12px auto 0; max-width: 520px; }
+  .ymap-nextline { margin: 10px 4px 0; text-align: center; font-family: var(--font-body); font-size: 1rem; line-height: 1.45; color: var(--color-text-body); }
+  .ymap-nextline b { color: var(--color-primary); }
   .ymap-card2 .body { flex: 1; min-width: 0; }
   .ymap-card2 .ttl { font-weight: 700; font-size: 13.5px; line-height: 1.25; } .ymap-card2.overlay .ttl { font-size: 1.12em; }
   .ymap-card2.overlay .sub, .ymap-card2.overlay .next { font-size: 1em; }
