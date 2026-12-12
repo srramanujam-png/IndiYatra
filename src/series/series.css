@@ -126,7 +126,10 @@
 /* ── Restyle (11 Dec): match the IndiYatra website (srv2110715.hstgr.cloud) ──
    Soft teal page, white cards with large rounded corners, Oswald headings in blue (saffron for the
    Welcome hero), blue buttons with rounded corners, icons on light teal squares, Nunito Sans throughout. */
-.pl-page { background: #EEF6F5; }
+.pl-page { background: #FDFAF2; }
+/* 12 Dec: the series site is light gold throughout (html.series-site is set by App.jsx in the series build) */
+.series-site { --color-sheet-tint: #FFFDF8; --color-panel-tint: #FCF5E4; --color-browse: #E2B860; }
+.series-site body, .series-site .player-wrap, .series-site .ob { background: #FDFAF2; }
 .pl-title { color: var(--color-primary); font-weight: 500; letter-spacing: .005em; }
 .pl-label { color: var(--color-primary); font-family: var(--font-body); font-weight: 800; letter-spacing: .06em; }
 .pl-card, .pl-about { border: 0; border-radius: 18px; padding: 20px; box-shadow: 0 1px 3px rgba(16, 24, 40, .06); }

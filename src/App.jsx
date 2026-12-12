@@ -139,6 +139,12 @@ export default function App() {
   const seriesSite = useSeriesSettings(IS_SERIES);              // guests-may-play switch and the sign-in nudge text
   const guestsCanPlay = IS_SERIES && seriesSite.guestsCanPlay;
   const [seriesStaff, setSeriesStaff]   = useState(false);   // Admin / Creator: may preview days before they open
+  // series build: light gold page background on every screen (series.css, html.series-site)
+  useEffect(() => {
+    if (!IS_SERIES) return undefined;
+    document.documentElement.classList.add("series-site");
+    return () => document.documentElement.classList.remove("series-site");
+  }, []);
   const seriesQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
   const seriesRankBeforeRef = useRef(null);   // leaderboard place when the quiz opened (null = not on the board)
   const celebratingRef = useRef(false);       // the after-quiz moment is on screen: hold the map pop-up until it closes

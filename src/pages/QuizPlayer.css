@@ -140,7 +140,7 @@
   @keyframes qpExplainFlash {
     0%   { background: #FEF3C7; box-shadow: 0 0 0 3px #FF8E0050; }
     55%  { background: #FEF3C7; box-shadow: 0 0 0 3px #FF8E0020; }
-    100% { background: #EEF6F5; box-shadow: none; }
+    100% { background: #FCF6E8; box-shadow: none; }
   }
   .qp-explain-section {
     margin: 16px 20px 20px; background: #EEF6F5; border-radius: 16px; padding: 18px;
@@ -561,3 +561,10 @@
   @media (max-width: 899px) {
     .qp-sheet-up .qp-phone-pic { visibility: hidden; }
   }
+
+  /* 12 Dec: light golden background in place of the teal (scoped variables, so only the quiz player changes) */
+  .qp-wrap { background: #FDFAF2; --color-sheet-tint: #FFFDF8; --color-panel-tint: #FCF5E4; --color-browse: #E2B860; }
+  .qp-wrap .qp-explain-section { background: #FCF6E8; }
+  .qp-review-item { border-color: #F0E6CF; }
+  .qp-review-header { background: #FEFBF4; border-bottom-color: #F3EAD6; }
+  .qp-confirm-x:hover { background: #FCF6E8; }
