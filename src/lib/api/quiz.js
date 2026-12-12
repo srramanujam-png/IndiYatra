@@ -631,6 +631,21 @@ export async function attachOpenAnswers(quizId, questions) {
   } catch { return questions; }
 }
 
+// Before opening a quiz: has this learner finished it before (a retake), and which questions have they ever
+// answered in any attempt? Questions get `_tried: true`; returns { questions, finishedBefore }.
+export async function attachQuizHistory(quizId, questions) {
+  if (!quizId || !questions?.length) return { questions, finishedBefore: 0 };
+  try {
+    const { data, error } = await supabaseClient.rpc("my_quiz_history", { p_quiz_id: quizId });
+    if (error || !data) return { questions, finishedBefore: 0 };
+    const tried = new Set(data.tried || []);
+    return {
+      questions: questions.map(q => (tried.has(`${q.question_type}:${q.question_key}`) ? { ...q, _tried: true } : q)),
+      finishedBefore: Number(data.finished) || 0,
+    };
+  } catch { return { questions, finishedBefore: 0 }; }
+}
+
 // Finished attempts per quiz of a course, retakes included: { [quizId]: n } ("128 played").
 export async function getQuizPlayCounts(courseId) {
   if (!courseId) return {};

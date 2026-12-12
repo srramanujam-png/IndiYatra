@@ -44,6 +44,7 @@ export default function QuizPlayer({
   isAdmin = false,
   isCreator = false,
   intro = null,                      // { image, text }: the quiz's intro card before question 1 (null = no card)
+  isRetake = false,                  // finished before: open at the first question never answered in any attempt
 }) {
   const canEdit = isAdmin || isCreator;
   const isTimed = !!(quiz?.question_time_limit);
@@ -109,6 +110,8 @@ export default function QuizPlayer({
   });
   const resumeAt = openAnswers.size > 0
     ? (() => { const i = questions.findIndex((_, k) => !openAnswers.has(k)); return i >= 0 ? i : questions.length - 1; })()
+    : isRetake && !savedScore?.data
+    ? Math.max(0, questions.findIndex(qq => !qq._tried))   // all tried: start at question 1
     : null;
   const [current,     setCurrent]   = useState(() => {
     if (resumeAt != null) return resumeAt;

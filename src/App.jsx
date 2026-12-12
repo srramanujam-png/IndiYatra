@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
-import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, getQuizForLesson, signInAnonymously } from "./lib/auth";
+import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
@@ -124,6 +124,7 @@ export default function App() {
   const [suppressLessonRewards, setSuppressLessonRewards] = useState(false);
   const [quizKey,          setQuizKey]            = useState(0);       // increment to force QuizPlayer remount
   const [quizIntro,        setQuizIntro]          = useState(null);    // { image, text } for the quiz intro card
+  const [quizIsRetake,     setQuizIsRetake]       = useState(false);   // finished before: no intro, open at the first question never answered
   const [navigatorSelection, setNavigatorSelection] = useState(null); // pre-seeds Navigator when returning from Resume/player
   const [allCoursesSeed, setAllCoursesSeed] = useState(null); // { course_id, level_id, theme_id, module_id } — pre-opens All Courses on a specific module (Module click from ForYouPage)
   const [playlistLabel,      setPlaylistLabel]      = useState("");
@@ -587,7 +588,11 @@ export default function App() {
     }
     const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
     // a run left half-way: its answers come back so the player can open at the first unanswered question
-    const qs = await attachOpenAnswers(quiz.quiz_id, data || []);
+    // a retake (finished before) opens at the first question never answered, without the intro card
+    const [withOpen, history] = await Promise.all([attachOpenAnswers(quiz.quiz_id, data || []), attachQuizHistory(quiz.quiz_id, data || [])]);
+    const triedIds = new Set(history.questions.filter(q => q._tried).map(q => q.question_id));
+    const qs = withOpen.map(q => (triedIds.has(q.question_id) ? { ...q, _tried: true } : q));
+    setQuizIsRetake(history.finishedBefore > 0);
     // intro card: given by the caller, kept on a retake of the same quiz, else the quiz text and lesson picture
     const lesson = "lesson" in ctx ? ctx.lesson : selectedLesson;
     setQuizIntro(intro !== undefined ? intro
@@ -1226,7 +1231,8 @@ export default function App() {
             {...commonProps}
             quiz={selectedQuiz}
             questions={quizQuestions}
-            intro={quizIntro}
+            intro={quizIsRetake ? null : quizIntro}
+            isRetake={quizIsRetake}
             lesson={selectedLesson}
             onBack={() => goBack(quizReturnPage)}
             onDashboard={() => goForward(IS_SERIES ? "me" : "dashboard")}
