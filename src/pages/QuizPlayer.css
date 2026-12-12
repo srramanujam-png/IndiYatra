@@ -544,3 +544,15 @@
     .qp-intro-sheet.show { transform: translateY(0); }
   }
   @media (prefers-reduced-motion: reduce) { .qp-intro-sheet { transition: none; } }
+
+  /* 12 Dec: desktop — the bottom bar already has Prev / Finish / Next, so no Read note + Next under the options;
+     top bar, quiz timer and bottom bar line up with the quiz card (.qp-body: max 1120px less 1.5rem each side) */
+  @media (min-width: 900px) {
+    .qp-last-cta.qp-after { display: none; }
+    .qp-topbar, .qp-quiz-timer, .qp-wrap .player-nav {
+      box-sizing: border-box; width: calc(100% - 3rem); max-width: 1072px; margin-left: auto; margin-right: auto;
+    }
+    .qp-topbar { border: 1px solid var(--color-border); border-top: 0; border-radius: 0 0 16px 16px; }
+    .qp-quiz-timer { border-radius: 0 0 12px 12px; }
+    .qp-wrap .player-nav { left: 0; right: 0; border: 1px solid var(--color-border); border-bottom: 0; border-radius: 16px 16px 0 0; }
+  }
