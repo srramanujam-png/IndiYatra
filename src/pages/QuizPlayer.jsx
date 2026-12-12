@@ -210,7 +210,7 @@ export default function QuizPlayer({
         const top = questionBlockRef.current.getBoundingClientRect().top;
         if (top < barBottom + 4) window.scrollBy(0, top - barBottom - 8);   // scrolled past it: bring it back
         const bottom = qEl.getBoundingClientRect().bottom;
-        setSheetTopPx(Math.max(barBottom + 8, Math.min(bottom + 14, window.innerHeight * 0.40)));
+        setSheetTopPx(Math.max(barBottom + 8, Math.min(bottom + 4, window.innerHeight * 0.40)));
       } else {
         setSheetTopPx(null);
       }
@@ -1043,7 +1043,7 @@ export default function QuizPlayer({
   );
 
   return (
-    <div className="qp-wrap">
+    <div className={"qp-wrap" + (explainSheet ? " qp-sheet-up" : "")}>
       <style>{globalStyles}{styles}</style>
 
       {/* Top bar */}

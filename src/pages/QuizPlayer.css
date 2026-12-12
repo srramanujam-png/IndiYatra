@@ -556,3 +556,8 @@
     .qp-quiz-timer { border-radius: 0 0 12px 12px; }
     .qp-wrap .player-nav { left: 0; right: 0; border: 1px solid var(--color-border); border-bottom: 0; border-radius: 16px 16px 0 0; }
   }
+
+  /* 12 Dec: while the note is up on phones, the picture under it is hidden so no strip of it shows above the note */
+  @media (max-width: 899px) {
+    .qp-sheet-up .qp-phone-pic { visibility: hidden; }
+  }
