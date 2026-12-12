@@ -7,6 +7,7 @@ import usePhonePicture from "../hooks/usePhonePicture";
 import { globalStyles } from "../styles/global";
 import { APP_URL } from "../config/appStrings";
 import styles from "./QuizPlayer.css?raw";
+import Celebration from "../series/Celebration";
 
 const BLUE = HERITAGE;
 
@@ -45,6 +46,9 @@ export default function QuizPlayer({
   isCreator = false,
   intro = null,                      // { image, text }: the quiz's intro card before question 1 (null = no card)
   isRetake = false,                  // finished before: open at the first question never answered in any attempt
+  celebrate = null,                  // series: async () => decision for the after-quiz moment (see Celebration.jsx); null = straight to the score
+  onLeaderboard = null,              // series: open the leaderboard (from the after-quiz moment)
+  onCelebrationEnd,                  // series: the after-quiz moment has closed
 }) {
   const canEdit = isAdmin || isCreator;
   const isTimed = !!(quiz?.question_time_limit);
@@ -127,6 +131,7 @@ export default function QuizPlayer({
   const [phase,       setPhase]     = useState(() => (savedScore?.data ? "score" : intro && openAnswers.size === 0 && current === 0 ? "intro" : "quiz"));
   const [introText,   setIntroText] = useState(false);   // intro card: the text slides up a moment after the picture
   const [pending,     setPending]   = useState(null);    // option tapped, waiting for the server's check
+  const [celebration, setCelebration] = useState(null);  // the after-quiz moment's decision, once known
   const [scoreData,   setScoreData] = useState(() => savedScore?.data || null);
   const [shareOpen, setShareOpen] = useState(false);
   const [explainSheet, setExplainSheet] = useState(false); // mobile slide-up sheet
@@ -527,7 +532,15 @@ export default function QuizPlayer({
 
     const sd = { correct, wrong, skipped, total, totalPoints, earnedPoints, answersArr, passed };
     setScoreData(sd);
-    setPhase("score");
+    if (celebrate) {
+      // the after-quiz moment first; it waits up to 2.5 s for the leaderboard check, then shows the plain version
+      setPhase("celebrate");
+      const fallback = { kind: "finish", guest: !!user?.is_anonymous };
+      Promise.race([Promise.resolve().then(celebrate), new Promise(r => setTimeout(() => r(fallback), 2500))])
+        .then(d => setCelebration(d || fallback), () => setCelebration(fallback));
+    } else {
+      setPhase("score");
+    }
     try {
       sessionStorage.setItem(scoreStoreKey, JSON.stringify({ at: Date.now(), data: sd,
         order: questions.map(qq => String(qq.question_key)) }));
@@ -787,7 +800,7 @@ export default function QuizPlayer({
   }
 
   // ── Score Screen ──────────────────────────────────────────────────────────
-  if (phase === "score" && scoreData) {
+  if ((phase === "score" || phase === "celebrate") && scoreData) {
     const { correct, wrong, skipped, passed } = scoreData;
     const emoji = correct === total ? "🏆" : correct >= total / 2 ? "👍" : "📖";
 
@@ -804,6 +817,13 @@ export default function QuizPlayer({
           <div style={{ width: 60 }} />
         </div>
 
+        {phase === "celebrate" && (
+          <Celebration settings={settings} decision={celebration} quizTitle={quiz.title}
+            correct={scoreData.correct} total={total}
+            onContinue={() => { setPhase("score"); window.scrollTo(0, 0); onCelebrationEnd?.(); }}
+            onLeaderboard={onLeaderboard ? () => { forgetScore(); onCelebrationEnd?.(); onLeaderboard(); } : null}
+            onSignIn={onSignIn ? () => { setPhase("score"); onCelebrationEnd?.(); onSignIn(); } : null} />
+        )}
         <div className="qp-score-wrap">
         {signinToast && <div className="signin-toast">{signinToast}</div>}
           <div className="qp-score-card">

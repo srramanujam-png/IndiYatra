@@ -140,6 +140,9 @@ export default function App() {
   const guestsCanPlay = IS_SERIES && seriesSite.guestsCanPlay;
   const [seriesStaff, setSeriesStaff]   = useState(false);   // Admin / Creator: may preview days before they open
   const seriesQuizBeforeRef = useRef(null);   // map state when the quiz opened (to pop the map up after it)
+  const seriesRankBeforeRef = useRef(null);   // leaderboard place when the quiz opened (null = not on the board)
+  const celebratingRef = useRef(false);       // the after-quiz moment is on screen: hold the map pop-up until it closes
+  const heldMapPopupRef = useRef(null);
   const series = useSeriesSchedule({
     courseId: IS_SERIES ? SERIES_COURSE_ID : null,
     languageId: settings.languageId,
@@ -585,6 +588,8 @@ export default function App() {
     if (!quiz) return;
     if (IS_SERIES) {
       seriesQuizBeforeRef.current = user && !user.is_anonymous ? fetchMapState(SERIES_COURSE_ID).catch(() => null) : null;
+      seriesRankBeforeRef.current = user && !user.is_anonymous ? fetchMyRank() : Promise.resolve(null);
+      celebratingRef.current = false; heldMapPopupRef.current = null;
     }
     const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
     // a run left half-way: its answers come back so the player can open at the first unanswered question
@@ -669,6 +674,34 @@ export default function App() {
     openSeriesDay(day, { returnPage: "explore" });
   }
 
+  // ── Series: the after-quiz moment ─────────────────────────────────────────────
+  // My place on the course leaderboard (course_quiz_leaderboard ranks by questions answered correctly; staff and
+  // guests are not on it). Answers are recorded as they are given, so the place after a quiz can be read at once.
+  function fetchMyRank() {
+    return supabaseClient.rpc("course_quiz_leaderboard", { p_course_id: SERIES_COURSE_ID, p_limit: 1 })
+      .then(({ data }) => (data || []).find(r => r.is_me)?.rank ?? null, () => null);
+  }
+  // Moved up (or joined the board) -> the leaderboard version; otherwise the plain one.
+  // To preview while testing, add ?celebrate=top | up | joined | finish to the address.
+  async function seriesCelebration() {
+    celebratingRef.current = true;
+    const course = series.course?.name || "";
+    const preview = new URLSearchParams(window.location.search).get("celebrate");
+    if (preview === "top") return { kind: "rank", rank: 1, course };
+    if (preview === "up") return { kind: "rank", rank: 14, course };
+    if (preview === "joined") return { kind: "rank", rank: 23, first: true, course };
+    if (preview === "finish") return { kind: "finish" };
+    if (!user || user.is_anonymous) return { kind: "finish", guest: !!user?.is_anonymous };
+    const [before, after] = await Promise.all([seriesRankBeforeRef.current, fetchMyRank()]);
+    if (after != null && (before == null || after < before)) return { kind: "rank", rank: after, first: before == null, course };
+    return { kind: "finish" };
+  }
+
+  function handleCelebrationEnd() {
+    celebratingRef.current = false;
+    if (heldMapPopupRef.current) { setMapPopup(heldMapPopupRef.current); heldMapPopupRef.current = null; }
+  }
+
   function handleSeriesQuizSubmitted() {
     setSeriesRefresh(k => k + 1);
     const beforeP = seriesQuizBeforeRef.current;
@@ -677,7 +710,9 @@ export default function App() {
     (async () => {
       const before = await beforeP;
       const after = await fetchMapState(SERIES_COURSE_ID).catch(() => null);
-      if (shouldShowMapPopup(before, after)) setMapPopup({ before, after });
+      if (!shouldShowMapPopup(before, after)) return;
+      if (celebratingRef.current) heldMapPopupRef.current = { before, after };
+      else setMapPopup({ before, after });
     })().catch(e => console.warn("series map popup:", e));
   }
 
@@ -1239,6 +1274,9 @@ export default function App() {
             onRetake={() => openQuiz(selectedQuiz)}
             onSignIn={() => setShowAuthModal("signup")}
             onSubmitted={IS_SERIES ? handleSeriesQuizSubmitted : undefined}
+            celebrate={IS_SERIES ? seriesCelebration : null}
+            onLeaderboard={IS_SERIES ? () => goForward("me") : null}
+            onCelebrationEnd={IS_SERIES ? handleCelebrationEnd : undefined}
             allowGuest={guestsCanPlay}
             guestNudge={guestsCanPlay ? (seriesSite.guestNudge || pt(settings, "guestNudge")) : null}
             backLabel={IS_SERIES ? seriesBackLabel(quizReturnPage) : undefined}
