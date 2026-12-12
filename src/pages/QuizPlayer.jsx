@@ -43,6 +43,7 @@ export default function QuizPlayer({
   onToggleLike,
   isAdmin = false,
   isCreator = false,
+  intro = null,                      // { image, text }: the quiz's intro card before question 1 (null = no card)
 }) {
   const canEdit = isAdmin || isCreator;
   const isTimed = !!(quiz?.question_time_limit);
@@ -66,7 +67,9 @@ export default function QuizPlayer({
     if (order && order.every(k => byKey.has(k))) {
       qs = order.map(k => byKey.get(k));           // the saved score's questions, in the same order
     } else if (quiz?.question_pool_size && quiz.question_pool_size < qs.length) {
-      qs = shuffle(qs).slice(0, quiz.question_pool_size);
+      // a run left half-way keeps the questions already answered in it
+      qs = [...shuffle(qs.filter(qq => qq._open)), ...shuffle(qs.filter(qq => !qq._open))].slice(0, quiz.question_pool_size);
+      if (quiz?.shuffle_questions) qs = shuffle(qs);
     } else if (quiz?.shuffle_questions) {
       qs = shuffle(qs);
     }
@@ -77,6 +80,8 @@ export default function QuizPlayer({
     // stale caller.
     return qs.map(q => ({
       ...q,
+      // answered earlier in this run (the server already showed this person the answer)
+      ...(q._open && q._open.correct_option != null ? { correct_option: q._open.correct_option } : {}),
       _options: shuffle(
         (q.options && q.options.length
           ? q.options
@@ -89,7 +94,24 @@ export default function QuizPlayer({
   // Where the learner is, kept per quiz in sessionStorage so a page reload (e.g. the phone reloading the tab after
   // a trip to WhatsApp) comes back to the same question. Stored by question key, since order can be shuffled.
   const posStoreKey = `iy-quiz-pos:${quiz?.quiz_id ?? ""}`;
+  // A quiz left half-way (answers saved on the server for this run): show those answers and open at the
+  // first question not yet answered.
+  const [openAnswers] = useState(() => {
+    const m = new Map();
+    if (savedScore?.data) return m;
+    questions.forEach((qq, i) => {
+      const o = qq._open;
+      if (!o) return;
+      const chosen = o.chosen_option == null ? null : (o.is_correct ? (o.correct_option ?? o.chosen_option) : o.chosen_option);
+      m.set(i, { chosen, isCorrect: chosen === null ? null : o.is_correct === true, revealed: true });
+    });
+    return m;
+  });
+  const resumeAt = openAnswers.size > 0
+    ? (() => { const i = questions.findIndex((_, k) => !openAnswers.has(k)); return i >= 0 ? i : questions.length - 1; })()
+    : null;
   const [current,     setCurrent]   = useState(() => {
+    if (resumeAt != null) return resumeAt;
     try {
       const saved = sessionStorage.getItem(posStoreKey);
       const i = saved == null ? -1 : questions.findIndex(qq => String(qq.question_key) === saved);
@@ -97,8 +119,11 @@ export default function QuizPlayer({
     } catch { return 0; }
   });
   // answers: Map<index, { chosen: string|null, isCorrect: bool|null, revealed: bool }>
-  const [answers,     setAnswers]   = useState(() => new Map());
-  const [phase,       setPhase]     = useState(() => (savedScore?.data ? "score" : "quiz")); // 'quiz' | 'confirm_finish' | 'score'
+  const [answers,     setAnswers]   = useState(() => openAnswers);
+  // 'intro' (fresh start only) | 'quiz' | 'confirm_finish' | 'score'
+  const [phase,       setPhase]     = useState(() => (savedScore?.data ? "score" : intro && openAnswers.size === 0 && current === 0 ? "intro" : "quiz"));
+  const [introText,   setIntroText] = useState(false);   // intro card: the text slides up a moment after the picture
+  const [pending,     setPending]   = useState(null);    // option tapped, waiting for the server's check
   const [scoreData,   setScoreData] = useState(() => savedScore?.data || null);
   const [shareOpen, setShareOpen] = useState(false);
   const [explainSheet, setExplainSheet] = useState(false); // mobile slide-up sheet
@@ -201,7 +226,7 @@ export default function QuizPlayer({
     try {
       const k = questions[current]?.question_key;
       if (phase === "score") sessionStorage.removeItem(posStoreKey);
-      else if (k != null) sessionStorage.setItem(posStoreKey, String(k));
+      else if (phase !== "intro" && k != null) sessionStorage.setItem(posStoreKey, String(k));
     } catch { /* storage unavailable: nothing to remember */ }
   }, [current, phase, questions, posStoreKey]);
 
@@ -220,7 +245,7 @@ export default function QuizPlayer({
     current,
     hasPicture: !!q?.asset?.file_path,
     showAtOnce: isAnswered || isTimed,
-    onScreen: attemptCount !== null && phase !== "score",   // the pauses start once the question is visible
+    onScreen: attemptCount !== null && phase !== "score" && phase !== "intro",   // the pauses start once the question is visible
   });
 
   // ── Question timer ────────────────────────────────────────────────────────
@@ -256,6 +281,18 @@ export default function QuizPlayer({
     startQTimer();
     return clearQTimer;
   }, [current, phase]);
+
+  // ── Intro card ────────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (phase !== "intro") return undefined;
+    const id = setTimeout(() => setIntroText(true), 700);
+    return () => clearTimeout(id);
+  }, [phase]);
+  function startQuiz() {
+    if (navigator.vibrate) navigator.vibrate(8);
+    setPhase("quiz");
+    window.scrollTo(0, 0);
+  }
 
   // ── Quiz-level timer ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -307,8 +344,10 @@ export default function QuizPlayer({
       isCorrect = optionLabel === q.correct_option;
     } else {
       gradingRef.current = true;
+      setPending(optionLabel);   // light the tapped option at once; the server's check follows
       const { data, error } = await gradeQuizAnswer(quiz?.quiz_id, q.question_type, q.question_id, optionLabel);
       gradingRef.current = false;
+      setPending(null);
       if (error || !data) {
         showSigninToast(/max attempts/i.test(error?.message || "")
           ? "You have used all your attempts for this quiz"
@@ -604,7 +643,7 @@ export default function QuizPlayer({
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   function getOptionClass(opt) {
-    if (!isAnswered) return ans?.chosen === opt.label ? "selected" : "";
+    if (!isAnswered) return pending === opt.label ? "selected pending" : "";
     const a = answers.get(current);
     if (!a || a.chosen === null) return ""; // unanswered (timer)
     // 2.4: correctness is known only after the server reveal
@@ -915,6 +954,40 @@ export default function QuizPlayer({
     );
   }
 
+  // ── Intro card (before question 1 on a fresh start) ─────────────────────────
+  if (phase === "intro") {
+    const pic = intro?.image || questions[0]?.asset?.file_path || null;
+    const onIntroTouchEnd = (e) => {
+      const dx = e.changedTouches[0].clientX - (touchStartX.current ?? e.changedTouches[0].clientX);
+      const dy = e.changedTouches[0].clientY - (touchStartY.current ?? e.changedTouches[0].clientY);
+      touchStartX.current = null; touchStartY.current = null;
+      if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5) startQuiz();   // swipe forward = start
+    };
+    return (
+      <div className="qp-wrap">
+        <style>{globalStyles}{styles}</style>
+        <div className="qp-topbar">
+          <img className="qp-logo" src={logoUrl} alt="IndiYatra" />
+          <button className="qp-back" onClick={onBack}><i className="ti ti-arrow-left" /> Back</button>
+          <div className="qp-title-wrap"><div className="qp-title">{quiz.title}</div></div>
+          <div style={{ width: 60 }} />
+        </div>
+        <div className="qp-intro" onTouchStart={onTouchStart} onTouchEnd={onIntroTouchEnd}>
+          <h1 className="qp-intro-title">{quiz.title}</h1>
+          {pic && <div className="qp-intro-pic"><img src={pic} alt="" /></div>}
+          <div className={"qp-intro-sheet" + (introText ? " show" : "")}>
+            {intro?.text && <p className="qp-intro-text fs-body">{intro.text}</p>}
+            <p className="qp-intro-meta">{total} question{total === 1 ? "" : "s"}{isTimed ? ` · ${quiz.question_time_limit}s each` : ""}</p>
+            <button type="button" className="qp-sheet-next" onClick={startQuiz}>
+              Start quiz <i className="ti ti-arrow-right" aria-hidden="true" />
+            </button>
+            <p className="qp-intro-hint" aria-hidden="true">or swipe <i className="ti ti-arrow-left" /></p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // ── Quiz player ───────────────────────────────────────────────────────────
   const qTimePct    = isTimed && quiz.question_time_limit ? (qTimeLeft / quiz.question_time_limit) * 100 : 100;
   const quizTimePct = quizTimeLimit ? (quizTimeLeft / quizTimeLimit) * 100 : 100;
@@ -931,7 +1004,8 @@ export default function QuizPlayer({
               key={opt.label}
               className={`qp-option fs-body ${cls}`}
               onClick={() => selectOption(opt.label)}
-              disabled={isAnswered}
+              disabled={isAnswered || (pending != null && pending !== opt.label)}
+              aria-busy={pending === opt.label || undefined}
             >
               <span className="qp-option-marker">{OPTION_LABELS[oi]}</span>
               <span className="qp-option-text">{opt.label}</span>
@@ -942,8 +1016,20 @@ export default function QuizPlayer({
         })}
       </div>
 
-      {/* Phones: explicit Finish on the last question (desktop uses the bottom bar) */}
-      {current === total - 1 && (
+      {/* Phones (desktop uses the bottom bar): once answered, Next stays here after the note is closed,
+          with a way back to the note; on the last question, Finish. */}
+      {isAnswered ? (
+        <div className="qp-last-cta qp-after">
+          {ans?.chosen !== null && (
+            <button type="button" className="qp-read-note" onClick={() => { clearTimeout(sheetTimerRef.current); setExplainSheet(true); }}>
+              <i className="ti ti-notes" aria-hidden="true" /> Read note
+            </button>
+          )}
+          {current === total - 1
+            ? <button type="button" className="qp-inline-finish" onClick={requestFinish}><i className="ti ti-flag-3" aria-hidden="true" /> Finish quiz</button>
+            : <button type="button" className="qp-inline-next" onClick={() => { if (navigator.vibrate) navigator.vibrate(8); goNext(); }}>Next question <i className="ti ti-arrow-right" aria-hidden="true" /></button>}
+        </div>
+      ) : current === total - 1 && (
         <div className="qp-last-cta">
           <button className="qp-inline-finish" onClick={requestFinish}>
             <i className="ti ti-flag-3" /> Finish quiz

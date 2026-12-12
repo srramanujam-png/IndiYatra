@@ -3,6 +3,7 @@
 import { t, formatDay, countdownText } from "./strings";
 import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQuiz, isQuizOnly } from "./schedule";
 import { SeriesFrame, Cover, Countdown, SeriesStatus } from "./SeriesParts";
+import useQuizPlayCounts from "./useQuizPlayCounts";
 
 export default function SeriesTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
   canPlay = false, isGuest = false, guestNudge = "",
@@ -17,6 +18,8 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
   const total = days?.length || 0;
   const allDone = total > 0 && doneCount(days) === total;
   const snippetPos = today && Number.isInteger(today.snippetIndex) ? Math.min(today.snippetIndex + 1, today.snippetCount || 1) : 0;
+  const plays = useQuizPlayCounts(course?.courseId);
+  const todayPlays = today?.quizId ? plays[today.quizId] || 0 : 0;
   const readFrac = today?.snippetCount ? (step === "start" ? 0 : step === "continue" ? snippetPos / today.snippetCount : 1) : 0;
 
   return (
@@ -50,6 +53,7 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
                 <h1 id="pl-today-h" className="pl-title">{today.name}</h1>
                 <Cover url={today.coverImageUrl} label={today.name} />
                 {today.description && <p className="pl-body clamp">{today.description}</p>}
+                {hasQuiz(today) && todayPlays > 0 && <p className="pl-meta"><i className="ti ti-users" aria-hidden="true" /> {t(settings, "playedCount", { n: todayPlays.toLocaleString() })}</p>}
                 {step !== "done" && !quizOnly && (
                   <>
                     <div className="pl-bar" role="img" aria-label={t(settings, "snippetOf", { i: snippetPos, n: today.snippetCount })}><i style={{ width: `${Math.round(readFrac * 100)}%` }} /></div>

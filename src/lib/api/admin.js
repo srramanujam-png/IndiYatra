@@ -92,3 +92,22 @@ export async function adminAwardToken(profileId, tokenType, quantity) {
   if (error) console.error("[adminAwardToken]", error);
   return { data, error };
 }
+
+// Admin > Results: every quiz attempt, newest first (admin_quiz_results). Filters are optional.
+export async function adminQuizResults({ quizId = null, search = null, profileId = null, includeOpen = false, limit = 200, offset = 0 } = {}) {
+  const { data, error } = await supabaseClient.rpc("admin_quiz_results", {
+    p_quiz_id: quizId || null, p_search: search || null, p_profile_id: profileId || null,
+    p_include_open: !!includeOpen, p_limit: limit, p_offset: offset,
+  });
+  if (error) console.error("[adminQuizResults] RPC failed:", JSON.stringify(error));
+  return { data: data || [], error };
+}
+
+// The answers of one finished attempt, or of an unfinished run (profileId + quizId).
+export async function adminQuizAttemptDetail({ attemptId = null, profileId = null, quizId = null }) {
+  const { data, error } = await supabaseClient.rpc("admin_quiz_attempt_detail", {
+    p_attempt_id: attemptId, p_profile_id: profileId, p_quiz_id: quizId,
+  });
+  if (error) console.error("[adminQuizAttemptDetail] RPC failed:", JSON.stringify(error));
+  return { data: data || [], error };
+}

@@ -13,7 +13,7 @@ function Stat({ label, value }) {
   return <div className="pl-stat"><span className="pl-stat-v">{value}</span><span className="pl-stat-l">{label}</span></div>;
 }
 
-export default function SeriesMePage({ settings, user, courseId, days, now, refreshKey = 0, onSignIn, onOpenQuiz, onLikes, onBookmarks, onSettings }) {
+export default function SeriesMePage({ settings, user, courseId, days, now, refreshKey = 0, onSignIn, onOpenQuiz, onLikes, onBookmarks, onSettings, onAdmin = null }) {
   const signedIn = !!user && !user.is_anonymous;
   const userId = user?.id || null;
   const [qp, setQp] = useState(null);
@@ -91,6 +91,7 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
           <button type="button" className="pl-tile" onClick={onLikes}><i className="ti ti-heart" aria-hidden="true" /><div><b>{t(settings, "likes")}</b></div><i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" /></button>
           <button type="button" className="pl-tile" onClick={onBookmarks}><i className="ti ti-bookmark" aria-hidden="true" /><div><b>{t(settings, "bookmarks")}</b></div><i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" /></button>
           <button type="button" className="pl-tile" onClick={onSettings}><i className="ti ti-settings" aria-hidden="true" /><div><b>{t(settings, "settings")}</b></div><i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" /></button>
+          {onAdmin && <button type="button" className="pl-tile" onClick={onAdmin}><i className="ti ti-chart-bar" aria-hidden="true" /><div><b>Admin · quiz results</b></div><i className="ti ti-chevron-right pl-tile-go" aria-hidden="true" /></button>}
         </nav>
     </SeriesFrame>
   );

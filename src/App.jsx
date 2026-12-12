@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
-import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, getQuizForLesson, signInAnonymously } from "./lib/auth";
+import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, getQuizForLesson, signInAnonymously } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
@@ -123,6 +123,7 @@ export default function App() {
   // suppressed. Reset to false at every other lesson-entry point.
   const [suppressLessonRewards, setSuppressLessonRewards] = useState(false);
   const [quizKey,          setQuizKey]            = useState(0);       // increment to force QuizPlayer remount
+  const [quizIntro,        setQuizIntro]          = useState(null);    // { image, text } for the quiz intro card
   const [navigatorSelection, setNavigatorSelection] = useState(null); // pre-seeds Navigator when returning from Resume/player
   const [allCoursesSeed, setAllCoursesSeed] = useState(null); // { course_id, level_id, theme_id, module_id } — pre-opens All Courses on a specific module (Module click from ForYouPage)
   const [playlistLabel,      setPlaylistLabel]      = useState("");
@@ -579,16 +580,23 @@ export default function App() {
     goForward("player");
   }
 
-  async function openQuiz(quiz, { returnPage, ...ctx } = {}) {
+  async function openQuiz(quiz, { returnPage, intro, ...ctx } = {}) {
     if (!quiz) return;
     if (IS_SERIES) {
       seriesQuizBeforeRef.current = user && !user.is_anonymous ? fetchMapState(SERIES_COURSE_ID).catch(() => null) : null;
     }
     const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
+    // a run left half-way: its answers come back so the player can open at the first unanswered question
+    const qs = await attachOpenAnswers(quiz.quiz_id, data || []);
+    // intro card: given by the caller, kept on a retake of the same quiz, else the quiz text and lesson picture
+    const lesson = "lesson" in ctx ? ctx.lesson : selectedLesson;
+    setQuizIntro(intro !== undefined ? intro
+      : selectedQuiz?.quiz_id === quiz.quiz_id && quizIntro ? quizIntro
+      : { image: lesson?.cover_image_url || null, text: quiz.description || null });
     if ("course" in ctx) setSelectedCourse(ctx.course);
     if ("lesson" in ctx) setSelectedLesson(ctx.lesson);
     setSelectedQuiz(quiz);
-    setQuizQuestions(data || []);
+    setQuizQuestions(qs);
     if (returnPage) setQuizReturnPage(returnPage);
     setQuizKey(k => k + 1);
     goForward("quiz");
@@ -643,7 +651,8 @@ export default function App() {
     if (!(await ensureQuizSession())) return;
     const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), seriesRows(day)]);
     if (!quizzes?.length) return;
-    await openQuiz(quizzes[0], { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage });
+    await openQuiz(quizzes[0], { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage,
+      intro: { image: day.coverImageUrl || rows?.lesson?.cover_image_url || null, text: quizzes[0].description || day.description || null } });
   }
 
   async function openSeriesSnippet(snip) {
@@ -1086,7 +1095,8 @@ export default function App() {
             refreshKey={seriesRefresh}
             onSignIn={() => setShowAuthModal("signup")}
             onOpenQuiz={d => openSeriesQuiz(d, "me")}
-            onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")} />
+            onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")}
+            onAdmin={isAdmin ? () => goForward("admin") : null} />
         );
       case "player": {
         const backToLessonsLabel = IS_SERIES ? seriesBackLabel(playerReturnPage)
@@ -1216,6 +1226,7 @@ export default function App() {
             {...commonProps}
             quiz={selectedQuiz}
             questions={quizQuestions}
+            intro={quizIntro}
             lesson={selectedLesson}
             onBack={() => goBack(quizReturnPage)}
             onDashboard={() => goForward(IS_SERIES ? "me" : "dashboard")}
@@ -1316,6 +1327,7 @@ export default function App() {
           <Suspense fallback={<div style={{padding:"2rem",textAlign:"center",color:"var(--color-text-muted)"}}>Loading…</div>}>
             <AdminPage
               {...commonProps}
+              defaultTab={IS_SERIES ? "Results" : "Overview"}
               onBack={() => goBack("home")}
             />
           </Suspense>

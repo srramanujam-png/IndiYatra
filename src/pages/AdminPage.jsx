@@ -15,10 +15,11 @@ import CommentsTab from "../components/admin/CommentsTab";
 import OrderTab from "../components/admin/OrderTab";
 import FeaturedTab from "../components/admin/FeaturedTab";
 import BadgesTab from "../components/admin/BadgesTab";
+import ResultsTab from "../components/admin/ResultsTab";
 import TaxonomyTab from "../components/admin/TaxonomyTab";
 import styles from "./AdminPage.css?raw";
 
-const TABS = ["Overview", "Users", "Team", "Comments", "Tokens", "Content", "Taxonomy", "Badges", "Map", "Featured", "Order", "Import"];
+const TABS = ["Overview", "Results", "Users", "Team", "Comments", "Tokens", "Content", "Taxonomy", "Badges", "Map", "Featured", "Order", "Import"];
 
 // 2.9 (ED-A): global editorial roles grantable from the Team tab
 const EDITORIAL_ROLE_OPTIONS = [
@@ -32,9 +33,9 @@ const CONTENT_SUBS = ["Levels", "Courses", "Themes", "Modules", "Lessons", "Snip
 
 
 export default function AdminPage({
-  isAdmin, 
+  isAdmin, defaultTab = "Overview",
 }) {
-  const [activeTab,    setActiveTab]    = useState("Overview");
+  const [activeTab,    setActiveTab]    = useState(defaultTab);
   const [contentSub,   setContentSub]   = useState("Levels");
 
   // ── Overview ────────────────────────────────────────────────────────────────
@@ -838,6 +839,7 @@ export default function AdminPage({
 
             {/* ── BADGES ───────────────────────────────────────────────── */}
             <BadgesTab active={activeTab === "Badges"} isAdmin={isAdmin} />
+            <ResultsTab active={activeTab === "Results"} />
 
 
             {/* ── FEATURED ────────────────────────────────────────────────── */}

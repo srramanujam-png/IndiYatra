@@ -5,6 +5,7 @@ import { supabaseClient } from "../lib/api/client";
 import { t, formatDay, formatTime } from "./strings";
 import { todayDay, dayState, hasQuiz, isQuizOnly, allQuizOnly, journeyStats, journeyTone, allTried } from "./schedule";
 import { SeriesFrame, SeriesStatus } from "./SeriesParts";
+import useQuizPlayCounts from "./useQuizPlayCounts";
 
 function Thumb({ day, tone }) {
   const [bad, setBad] = useState(false);
@@ -35,6 +36,7 @@ export default function SeriesJourneyPage({ settings, user, course, days, now, l
     return () => { live = false; };
   }, [userId, course?.courseId, refreshKey]);
 
+  const plays = useQuizPlayCounts(course?.courseId, refreshKey);
   const stats = journeyStats(days, user ? progress : null, now);
   const quizOnly = allQuizOnly(days);
   const statusParts = [
@@ -69,9 +71,11 @@ export default function SeriesJourneyPage({ settings, user, course, days, now, l
               {days.map((d) => {
                 const st = dayState(d, today, now);
                 const tone = journeyTone(d, user ? progress : null, now);
-                const sub = d.quizMaxScore != null ? t(settings, "quizScore", { score: d.quizBestScore ?? 0, max: d.quizMaxScore })
+                const played = d.quizId && st !== "locked" && plays[d.quizId] > 0 ? t(settings, "playedCount", { n: plays[d.quizId].toLocaleString() }) : null;
+                const sub0 = d.quizMaxScore != null ? t(settings, "quizScore", { score: d.quizBestScore ?? 0, max: d.quizMaxScore })
                   : st === "locked" ? t(settings, "opensAt", { date: formatDay(d.releaseAt, settings), time: formatTime(d.releaseAt, settings) })
                   : st === "today" ? t(settings, "stateToday") : st === "missed" ? t(settings, "stateMissed") : null;
+                const sub = [sub0, played].filter(Boolean).join(" · ") || null;
                 const busy = pendingId === d.lessonId;
                 return (
                   <li key={d.lessonId}>

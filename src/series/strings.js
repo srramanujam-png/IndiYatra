@@ -147,6 +147,7 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   stateLocked: "Opens {date}",
   statePreview: "Preview",
   quizScore: "Quiz {score}/{max}",
+  playedCount: "{n} played",
   quiz: "Quiz",
   notOpenYet: "This day opens {date}",
 

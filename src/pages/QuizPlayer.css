@@ -495,3 +495,52 @@
   }
   @keyframes qpShowIn { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .qp-opts-panel, .qp-opts-panel.open { transition: none; } }
+
+  /* 12 Dec: the tapped option lights up at once while the server checks it */
+  .qp-option.pending { animation: qpPending 0.9s ease-in-out infinite; }
+  @keyframes qpPending { 0%, 100% { background: #FFF8EE; } 50% { background: #FFE9C7; } }
+  @media (prefers-reduced-motion: reduce) { .qp-option.pending { animation: none; } }
+
+  /* 12 Dec: after answering on phones, Next (and Read note) stay under the options */
+  .qp-after { display: flex; gap: 8px; padding-top: 4px; }
+  .qp-after > button { flex: 1; min-height: 48px; }
+  .qp-inline-next {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 999px; background: var(--color-primary); color: #fff;
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer;
+  }
+  .qp-read-note {
+    flex: 0 0 auto !important; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px;
+    border: 1.5px solid var(--color-border); border-radius: 999px; background: #fff; color: var(--color-primary);
+    font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 0.9375rem; font-weight: 700; cursor: pointer;
+  }
+  .qp-inline-next:active, .qp-read-note:active { transform: scale(.97); }
+
+  /* 12 Dec: quiz intro card — name, picture, then the intro text slides up with a Start button */
+  .qp-intro { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 20px 1.25rem 40px; display: flex; flex-direction: column; gap: 16px; }
+  .qp-intro-title { margin: 0; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 1.75rem; line-height: 1.2; color: var(--color-text-main); text-align: center; }
+  .qp-intro-pic { border-radius: 16px; overflow: hidden; background: #F3F6F6; }
+  .qp-intro-pic img { display: block; width: 100%; max-height: 52vh; max-height: 52dvh; object-fit: contain; margin: 0 auto; }
+  .qp-intro-sheet {
+    background: var(--color-sheet-tint, #fff); border-radius: 20px; border-top: 2px solid var(--color-browse, #00509E);
+    box-shadow: 0 -8px 24px rgba(16,24,40,0.14); padding: 18px 18px 14px;
+    opacity: 0; transform: translateY(40px); pointer-events: none;
+    transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.35s ease;
+  }
+  .qp-intro-sheet.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .qp-intro-text { margin: 0 0 10px; line-height: 1.6; color: var(--color-text-body); white-space: pre-line; }
+  .qp-intro-meta { margin: 0 0 12px; font-size: 0.875rem; color: var(--color-text-muted); }
+  .qp-intro-hint { margin: 8px 0 0; text-align: center; font-size: 0.8125rem; color: var(--color-text-muted); }
+  @media (min-width: 900px) { .qp-intro-hint { display: none; } }
+  @media (max-width: 899px) {
+    .qp-intro { padding: 12px 12px calc(220px + env(safe-area-inset-bottom, 0px)); }
+    .qp-intro-title { font-size: 1.5rem; }
+    .qp-intro-sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 140; border-radius: 20px 20px 0 0;
+      max-height: 60vh; max-height: 60dvh; overflow-y: auto;
+      padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(100%); opacity: 1;
+    }
+    .qp-intro-sheet.show { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .qp-intro-sheet { transition: none; } }

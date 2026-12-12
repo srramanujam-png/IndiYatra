@@ -616,3 +616,25 @@ export async function saveStandaloneQuestion(questionId, questionData) {
   if (error) console.error("[saveStandaloneQuestion]", error);
   return { data, error };
 }
+
+// A quiz left half-way: the answers already given in the open run (my_open_quiz_answers), attached to the
+// questions as `_open` = { chosen_option, is_correct, correct_option }. Leaves the questions unchanged when
+// there is no session, nothing answered yet, or the function is not installed.
+export async function attachOpenAnswers(quizId, questions) {
+  const ids = (questions || []).map(q => q.question_id).filter(Boolean);
+  if (!quizId || ids.length === 0) return questions;
+  try {
+    const { data, error } = await supabaseClient.rpc("my_open_quiz_answers", { p_quiz_id: quizId, p_question_ids: ids });
+    if (error || !data?.length) return questions;
+    const byId = new Map(data.map(r => [String(r.question_id), r]));
+    return questions.map(q => (byId.has(String(q.question_id)) ? { ...q, _open: byId.get(String(q.question_id)) } : q));
+  } catch { return questions; }
+}
+
+// Finished attempts per quiz of a course, retakes included: { [quizId]: n } ("128 played").
+export async function getQuizPlayCounts(courseId) {
+  if (!courseId) return {};
+  const { data, error } = await supabaseClient.rpc("quiz_play_counts", { p_course_id: courseId });
+  if (error) { console.warn("[getQuizPlayCounts]", error.message); return {}; }
+  return data || {};
+}
