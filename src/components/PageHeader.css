@@ -132,6 +132,9 @@
   .mob-icon-btn.saffron { color: var(--color-accent); }
   .mob-icon-btn.blue    { color: var(--color-primary); }
   .mob-icon-btn.purple  { color: var(--color-primary); }
+  a.mob-icon-btn.hdr-wa { color: #0B7A3E; text-decoration: none; }
+  .mob-icon-btn.hdr-wa .ti { font-size: 22px; line-height: 1; }
+  .mob-icon-btn.hdr-wa:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
   .mob-header-icons { display: flex; align-items: center; gap: 2px; }
 
   /* ── Named mobile header sections ──────────────────────────── */

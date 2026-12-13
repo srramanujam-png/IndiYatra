@@ -40,6 +40,7 @@ import { useSeriesSchedule } from "./series/useSeriesSchedule";
 import { useSeriesSettings } from "./series/useSeriesSettings";
 import { seriesNavLinks, seriesActiveTab } from "./series/tabs";
 import { t as pt, formatDay } from "./series/strings";
+import { LUCKY_DRAW_NUMBER, whatsappMessageUrl, luckyDrawText } from "./series/whatsapp";
 import { isReleased, canOpenDay, allQuizOnly } from "./series/schedule";
 import SeriesWelcomePage from "./series/SeriesWelcomePage";
 import SeriesTodayPage from "./series/SeriesTodayPage";
@@ -1084,6 +1085,21 @@ export default function App() {
     activeTabKey: seriesActiveTab(shownPage, shownPage === "quiz" ? quizReturnPage : playerReturnPage),
     onHome: () => seriesGo("today"), onAllCourses: () => seriesGo("journey"), onForYou: () => seriesGo("explore"),
     onDiscover: () => seriesGo("explore"), onDashboard: () => seriesGo("me"), onResume: () => seriesGo("today"),
+    whatsappUrl: seriesSite.whatsappUrl, whatsappLabel: pt(settings, "waJoinGroup"),
+  };
+  // Score screen's WhatsApp box: lucky book draw (message to IndiYatra with the quiz number) and the group link.
+  const seriesWhatsapp = (quiz) => {
+    const day = (series.days || []).find(d => d.quizId && String(d.quizId) === String(quiz?.quiz_id))?.day;
+    const groupUrl = seriesSite.whatsappUrl;
+    return {
+      drawUrl: whatsappMessageUrl(LUCKY_DRAW_NUMBER, luckyDrawText(pt(settings, "luckyDrawMsg"), day)),
+      groupUrl,
+      text: {
+        drawTitle: pt(settings, "luckyDrawTitle"), drawBody: pt(settings, "luckyDrawBody"), drawBtn: pt(settings, "luckyDrawBtn"),
+        groupBody: pt(settings, "waScoreGroup"),
+        groupBtn: pt(settings, groupUrl.includes("/channel/") ? "obWhatsappChannel" : "obWhatsappGroup"),
+      },
+    };
   };
   const seriesBackLabel = (p) => pt(settings, p === "journey" ? "backToJourney" : p === "explore" ? "backToExplore" : p === "me" ? "backToMe" : "backToToday");
   const seriesPageProps = {
@@ -1283,6 +1299,7 @@ export default function App() {
             celebrate={IS_SERIES ? seriesCelebration : null}
             onLeaderboard={IS_SERIES ? () => goForward("me") : null}
             onCelebrationEnd={IS_SERIES ? handleCelebrationEnd : undefined}
+            whatsapp={IS_SERIES ? seriesWhatsapp(selectedQuiz) : null}
             allowGuest={guestsCanPlay}
             guestNudge={guestsCanPlay ? (seriesSite.guestNudge || pt(settings, "guestNudge")) : null}
             backLabel={IS_SERIES ? seriesBackLabel(quizReturnPage) : undefined}
@@ -1425,7 +1442,7 @@ export default function App() {
         <style>{transitionStyles}</style>
         <div key={shownPage} className={`page-enter-${navDirection}`} style={{ display: "block", width: "100%" }}>
           {renderPage()}
-          {!["player", "quiz", "gateway"].includes(shownPage) && <AppFooter />}
+          {!["player", "quiz", "gateway"].includes(shownPage) && <AppFooter whatsappUrl={IS_SERIES ? seriesSite.whatsappUrl : ""} whatsappLabel={pt(settings, "waJoinGroup")} />}
         </div>
 
         {mapPopup && (

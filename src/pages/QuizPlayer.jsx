@@ -49,6 +49,7 @@ export default function QuizPlayer({
   celebrate = null,                  // series: async () => decision for the after-quiz moment (see Celebration.jsx); null = straight to the score
   onLeaderboard = null,              // series: open the leaderboard (from the after-quiz moment)
   onCelebrationEnd,                  // series: the after-quiz moment has closed
+  whatsapp = null,                   // series: { drawUrl, groupUrl, text: {...} } for the score screen's WhatsApp box; null = none
 }) {
   const canEdit = isAdmin || isCreator;
   const isTimed = !!(quiz?.question_time_limit);
@@ -867,6 +868,29 @@ export default function QuizPlayer({
                 <div className="qp-score-stat-lbl">Total</div>
               </div>
             </div>
+
+            {whatsapp && (whatsapp.drawUrl || whatsapp.groupUrl) && (
+              <div className="qp-wa-box">
+                {whatsapp.drawUrl && (
+                  <>
+                    <p className="qp-wa-title">🎁 {whatsapp.text.drawTitle}</p>
+                    <p>{whatsapp.text.drawBody}</p>
+                    <a className="qp-score-btn qp-wa-btn solid" href={whatsapp.drawUrl} target="_blank" rel="noopener noreferrer">
+                      <span className="ti ti-brand-whatsapp" aria-hidden="true" />{whatsapp.text.drawBtn}
+                    </a>
+                  </>
+                )}
+                {whatsapp.drawUrl && whatsapp.groupUrl && <hr className="qp-wa-sep" />}
+                {whatsapp.groupUrl && (
+                  <>
+                    <p>{whatsapp.text.groupBody}</p>
+                    <a className="qp-score-btn qp-wa-btn outline" href={whatsapp.groupUrl} target="_blank" rel="noopener noreferrer">
+                      <span className="ti ti-brand-whatsapp" aria-hidden="true" />{whatsapp.text.groupBtn}
+                    </a>
+                  </>
+                )}
+              </div>
+            )}
 
             {/* Social strip on score screen */}
             <div className="qp-social" style={{justifyContent:"center", gap:24, borderTop:"1px solid var(--color-border)", paddingTop:16}}>

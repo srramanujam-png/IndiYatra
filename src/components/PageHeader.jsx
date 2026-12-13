@@ -189,6 +189,7 @@ export default function PageHeader(props) {
     isAdmin, onAdmin, userEditorialRole, onEditor,
     activePage = "",
     settings, onSaveSettings, languages = [],
+    whatsappUrl = "", whatsappLabel = "WhatsApp",
   } = merged;
   const navLinks = merged.navLinks || [
     { label: "Home",      onClick: onHome },
@@ -372,6 +373,12 @@ export default function PageHeader(props) {
 
         {/* ── Desktop: language + font + avatar ───────────────── */}
         <div className="header-right hdr-desktop" style={{display:"flex",alignItems:"center",gap:"4px"}}>
+          {whatsappUrl && (
+            <a className="mob-icon-btn hdr-wa" href={whatsappUrl} target="_blank" rel="noopener noreferrer"
+              title={whatsappLabel} aria-label={whatsappLabel}>
+              <i className="ti ti-brand-whatsapp" aria-hidden="true" />
+            </a>
+          )}
           {showLang && <div className="hdr-mini-wrap" ref={dLangRef}>
             <button className="mob-icon-btn" type="button" title="Language" aria-label={`Language: ${settings?.languageName || "English"}`}
               onClick={() => { setDLangOpen(o => !o); setDFontOpen(false); }}>
@@ -432,6 +439,14 @@ export default function PageHeader(props) {
 
         {/* ── Mobile right: Language / Font / Avatar ───────────────── */}
         <div className="hdr-mobile hdr-mob-right">
+
+          {/* WhatsApp group */}
+          {whatsappUrl && (
+            <a className="mob-icon-btn hdr-wa" href={whatsappUrl} target="_blank" rel="noopener noreferrer"
+              title={whatsappLabel} aria-label={whatsappLabel}>
+              <i className="ti ti-brand-whatsapp" aria-hidden="true" />
+            </a>
+          )}
 
           {/* Language button */}
           {showLang && <div className="hdr-mini-wrap" ref={mLangRef}>

@@ -37,7 +37,7 @@ const footerStyles = `
   }
 `;
 
-export default function AppFooter() {
+export default function AppFooter({ whatsappUrl = "", whatsappLabel = "WhatsApp" } = {}) {
   return (
     <>
       <style>{footerStyles}</style>
@@ -58,6 +58,11 @@ export default function AppFooter() {
 
           {/* Social links */}
           <div className="app-footer-social">
+            {whatsappUrl && (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" title={whatsappLabel} aria-label={whatsappLabel}>
+                <i className="ti ti-brand-whatsapp" />
+              </a>
+            )}
             <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" title="Facebook">
               <i className="ti ti-brand-facebook" />
             </a>

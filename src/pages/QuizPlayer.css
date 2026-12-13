@@ -283,6 +283,16 @@
   .qp-score-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
   .qp-guest-nudge { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: #FFF8EE; text-align: left; }
   .qp-guest-nudge p { margin: 0 0 10px; font-size: 0.9375rem; line-height: 1.5; color: var(--color-text-body); overflow-wrap: anywhere; }
+  /* WhatsApp box (series): lucky book draw + join the group for the daily link */
+  .qp-wa-box { margin: 4px 0 16px; padding: 14px; border: 1px solid #BFE5CD; border-radius: 12px; background: #F1FAF4; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+  .qp-wa-title { margin: 0; font-weight: 700; font-size: 1rem; color: var(--color-text-main); }
+  .qp-wa-box p { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--color-text-body); overflow-wrap: anywhere; }
+  .qp-wa-sep { border: 0; border-top: 1px solid #BFE5CD; margin: 4px 0; width: 100%; }
+  a.qp-wa-btn { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; width: 100%; text-decoration: none; text-align: center; }
+  a.qp-wa-btn .ti { font-size: 1.3rem; }
+  a.qp-wa-btn.solid { background: #0B7A3E; border-color: #0B7A3E; color: #fff; }
+  a.qp-wa-btn.outline { background: #fff; border-color: #0B7A3E; color: #0B7A3E; }
+  a.qp-wa-btn:focus-visible { outline: 3px solid #FF8E00; outline-offset: 2px; }
   .qp-score-btn {
     border-radius: 999px; padding: 13px; font-size: 1rem; font-weight: 600;
     cursor: pointer; border: 2px solid transparent;
