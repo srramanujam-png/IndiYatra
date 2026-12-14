@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   normaliseProgress, progressFromDharma, milestoneIndex, crossedMilestones, newlyCrossed, plateFile,
   unlockedIds, growthCount, growthStates, plantPosition, buildPlantList, hitTest, badgeLayout, toMapUnits,
-  summaryText, hash01,
+  summaryText, hash01, coverage,
 } from "./mapMath";
 
 describe("thresholds and plate index", () => {
@@ -281,4 +281,13 @@ describe("lesson-time map popup", () => {
     expect(seenRecordFrom(S(7, { tulsi: 2 }))).toEqual({ m: 7, plants: { tulsi: 2 } });
     expect(seenRecordFrom(null)).toBe(null);
   });
+});
+
+describe("coverage: progress → official area and border lengths", () => {
+  it("uses Indian digit grouping and the official totals", () => {
+    expect(coverage(100)).toEqual({ area: "32,87,263", border: "26,206" });
+    expect(coverage(6.7)).toEqual({ area: "2,20,247", border: "1,756" });
+    expect(coverage(0)).toEqual({ area: "0", border: "0" });
+  });
+  it("is null when progress is unknown", () => { expect(coverage(null)).toBeNull(); expect(coverage(NaN)).toBeNull(); });
 });

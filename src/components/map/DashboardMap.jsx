@@ -6,7 +6,7 @@
 // the learner opens the detailed map. Seeds / dhruva grass / plants are painted in one Canvas layer.
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchMapCard, fetchMapState, loadPlate, loadQuickMap } from "../../lib/map/mapData";
-import { buildPlantList, celebrationFor, formatPercent, hitTest, introSeconds, introStage, summaryText, toMapUnits, unlockedIds } from "../../lib/map/mapMath";
+import { buildPlantList, celebrationFor, coverage, formatPercent, hitTest, introSeconds, introStage, summaryText, toMapUnits, unlockedIds } from "../../lib/map/mapMath";
 import { buildLawn, createLawnReveal, easeOutCubic, paintScene, sizeCanvas } from "../../lib/map/drawMap";
 import ProgressCard from "./ProgressCard";
 import { MAP_CSS } from "./mapStyles";
@@ -292,6 +292,9 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   const ready = !!(assets && state);
   const pct = state?.status === "ok" ? Number(state.progressPercent) : null;
   const pctText = pct === null ? "—" : `${pct >= 99.995 ? 100 : pct.toFixed(pct % 1 === 0 ? 0 : 1)}%`;
+  // progress as real distances (official GoI area and border lengths, see mapMath.coverage)
+  const cov = pct === null ? null : coverage(pct);
+  const coverText = cov && (<>Forests now cover <b>{cov.area} sq kms</b> land and Rudraksha protects <b>{cov.border} km</b> of border</>);
   const px = (v, axis) => `${(v / (axis === "x" ? frame.W : frame.H)) * 100}%`;
 
   const legendEl = ready && (
@@ -381,7 +384,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
       <style>{MAP_CSS}</style>
       {!compact && <div className="ymap-head">
         <div className="ymap-meta">
-          {ready ? (<>You have covered <strong>{pctText}</strong> of Bharat with forest and have protected <strong>{pctText}</strong> of its border with Rudraksha</>) : "Loading your map…"}
+          {ready ? (cov ? <><strong>{pctText}</strong> of your journey completed, {coverText}</> : <><strong>{pctText}</strong> of your journey</>) : "Loading your map…"}
         </div>
         {manifest?.provisionalGeography && (
           <span className="ymap-prov" title={manifest.geographyNote}><i className="ti ti-alert-triangle" aria-hidden="true" /> Provisional geography — official outline pending</span>
@@ -390,6 +393,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
 
       {bodyEl}
 
+      {ready && series && cov && <p className="ymap-nextline ymap-cover"><b>{pctText}</b> of questions tried, {coverText}</p>}
       {ready && <ProgressCard card={card} state={state} manifest={manifest} variant={series ? "next" : "below"} scoped={!!courseId} />}
       {ready && !compact && (
         <>

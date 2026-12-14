@@ -6,6 +6,21 @@ export const MILESTONES = 20;
 export const STEP = 5; // percent per milestone
 
 /** Clamp to [0,100]; non-finite → null (caller shows "no data", never a false 0%). */
+// ─── progress → real distances, from official Government of India figures ───────────────────────────
+// Area 3,287,263 sq km (Know India portal; MEA fact sheet). Land border 15,106.7 km (MHA, Department of Border Management).
+// Coastline 11,098.81 km including islands (re-assessed by the National Hydrographic Office with Survey of India; MoPSW
+// circular of 29 Apr 2025; MHA; Rajya Sabha reply, Dec 2025). The mala's "border" = land border + coastline.
+export const BHARAT_AREA_SQKM = 3287263;
+export const BHARAT_LAND_BORDER_KM = 15106.7;
+export const BHARAT_COASTLINE_KM = 11098.81;
+export const BHARAT_BORDER_KM = BHARAT_LAND_BORDER_KM + BHARAT_COASTLINE_KM;   // 26,205.51 km
+const groupIN = (n) => Math.round(n).toLocaleString("en-IN");                // 2,20,247 (Indian digit grouping)
+/** { area: "2,20,247", border: "1,756" } for a progress % (0..100), or null when progress is unknown. */
+export function coverage(progress) {
+  const p = normaliseProgress(progress); if (p === null) return null;
+  return { area: groupIN((BHARAT_AREA_SQKM * p) / 100), border: groupIN((BHARAT_BORDER_KM * p) / 100) };
+}
+
 export function normaliseProgress(p) {
   if (p === null || p === undefined || Number.isNaN(Number(p)) || !Number.isFinite(Number(p))) return null;
   return Math.min(100, Math.max(0, Number(p)));

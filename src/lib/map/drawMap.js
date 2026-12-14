@@ -245,8 +245,8 @@ const malaCache = new WeakMap();
 function malaLayout(mala, unit, n) {
   let byN = malaCache.get(mala); if (!byN) { byN = new Map(); malaCache.set(mala, byN); }
   if (byN.has(n)) return byN.get(n);
-  // mala.frame: a path just outside the border, so the mala frames the land (falls back to the border string)
-  const sp = mala.frame || mala.string, raw = []; for (let i = 0; i < sp.length; i += 2) raw.push([sp[i] * unit, sp[i + 1] * unit]);
+  // mala.frame: a path just outside the official border, so the mala frames the land
+  const sp = mala.frame, raw = []; for (let i = 0; i < sp.length; i += 2) raw.push([sp[i] * unit, sp[i + 1] * unit]);
   if (raw.length > 2 && raw[0][0] === raw[raw.length - 1][0] && raw[0][1] === raw[raw.length - 1][1]) raw.pop();
   const R = raw.length, w = 3, pts = raw.map((_, i) => { let x = 0, y = 0; for (let j = -w; j <= w; j++) { const q = raw[(i + j + R) % R]; x += q[0]; y += q[1]; } return [x / (2 * w + 1), y / (2 * w + 1)]; });
   pts.push(pts[0]);
@@ -260,7 +260,7 @@ function malaLayout(mala, unit, n) {
   const L = { step: best.step, beads: out, centre: [cx, cy] }; byN.set(n, L); return L;
 }
 export function drawMala(ctx, { mala, unit = 0.1, progress, k = 1, count = MALA_BEADS, bead = null }) {
-  if (!mala?.string?.length) return 0;
+  if (!mala?.frame?.length) return 0;                                // only the outer path (outside the official border); no fallback
   const n = count, earned = malaEarned(progress, n), s = 1 / Math.sqrt(k);
   if (earned <= 0) return 0;
   const { step, beads, centre } = malaLayout(mala, unit, n);

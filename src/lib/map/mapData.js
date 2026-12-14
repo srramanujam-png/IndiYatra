@@ -10,6 +10,8 @@ import { plateFile, unlockedIds } from "./mapMath";
 const BASE = `${import.meta.env?.BASE_URL ?? "/"}map/v1/`;
 export const mapAssetUrl = (name) => `${BASE}${name}`;
 
+// Bump when candidates.json / terrain / rudraksha change, so browsers and the CDN fetch the new copies after a deploy.
+const DATA_V = "2026-12-14b";
 const memo = new Map();
 const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn().catch((e) => { memo.delete(key); throw e; })); return memo.get(key); };
 
@@ -41,7 +43,7 @@ function getImage(url) {
  *  plate regeneration is picked up without a hard refresh. */
 export const loadManifest = () => once("manifest", () => getJson("plates/manifest.json", { cache: "no-cache" }));
 export const loadIndia = () => once("india", () => getJson("india.json"));
-export const loadCandidates = () => once("candidates", () => getJson("candidates.json"));
+export const loadCandidates = () => once("candidates", () => getJson(`candidates.json?v=${DATA_V}`));
 export const loadSprites = () => once("sprites", async () => {
   const [meta, atlas] = await Promise.all([getJson("sprites.json"), getImage(mapAssetUrl("sprites.webp"))]);
   return { ...meta, atlas };
@@ -54,10 +56,10 @@ export const loadGeo = () => once("geo", () => getJson("geo.json"));
 /** The real landscape of India that fills the grown area (terrain.json says where it sits, in map units). Optional: on any
  *  failure the map falls back to the flat turf green, so null is returned instead of an error. */
 export const loadTerrain = () => once("terrain", async () => {
-  try { const meta = await getJson("terrain.json"); return { ...meta, img: await getImage(mapAssetUrl(meta.file)) }; } catch { return null; }
+  try { const meta = await getJson(`terrain.json?v=${DATA_V}`); return { ...meta, img: await getImage(mapAssetUrl(`${meta.file}?v=${DATA_V}`)) }; } catch { return null; }
 });
 /** Rudraksha bead photo atlas (4 variants in a row) for the mala. Optional: null falls back to the drawn bead. */
-export const loadBead = () => once("bead", () => getImage(mapAssetUrl("rudraksha.webp")).catch(() => null));
+export const loadBead = () => once("bead", () => getImage(mapAssetUrl(`rudraksha.webp?v=${DATA_V}`)).catch(() => null));
 /** Official relief tile of one mountain range (painted onto the landscape once the range is unlocked). Optional. */
 export const loadRelief = (file, version = "") => once(`relief:${file}:${version}`, () => getImage(`${BASE}${file}${version ? `?v=${encodeURIComponent(version)}` : ""}`).catch(() => null));
 /** Relief tiles for every range unlocked at this milestone: { id: Image }. */
