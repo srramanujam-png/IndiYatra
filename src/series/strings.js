@@ -106,6 +106,15 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   open: "Open",
   courseStartsOn: "The course starts on {date}",
 
+  // today: promo video for new learners, and the Day 1 entry for first-timers who arrive after day 1
+  promoSub: "One quiz a day for {n} days",
+  promoBook: "Based on the book The Essential Mahabharata for the Young by Arjun Bharadwaj and Hari Ravikumar, with paintings by MTV Acharya.",
+  promoBody: "Short questions, crisp explanations, and a map of Bharat that grows greener with every question you try. Lucky participants win a copy of the book.",
+  promoVideoLabel: "Promo video for the Mahabharata Quiz Series",
+  newHere: "New here? Start from the beginning",
+  newHereBody: "Day 1 · {name}",
+  startDay1: "Start with Day 1",
+
   // today
   dayOf: "Day {n} of {total}",
   dayShort: "Day {n}",

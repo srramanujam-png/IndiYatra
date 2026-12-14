@@ -2,6 +2,7 @@
 // days to catch up, and when the next day opens.
 import { t, formatDay, countdownText } from "./strings";
 import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQuiz, isQuizOnly } from "./schedule";
+import PromoCard from "./PromoCard";
 import { SeriesFrame, Cover, Countdown, SeriesStatus } from "./SeriesParts";
 import useQuizPlayCounts from "./useQuizPlayCounts";
 
@@ -10,7 +11,11 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
   onOpenDay, onOpenQuiz, onSignIn, onGoMe, onGoJourney }) {
   const today = todayDay(days, now);
   const next = nextLockedDay(days, now);
-  const missed = missedDays(days, now).slice().reverse();   // most recent missed day first, under today's
+  const isNew = doneCount(days) === 0;     // nothing done yet: show the promo video, and offer Day 1
+  // A first-timer who arrives after Day 1 opened gets a "Start with Day 1" card above today's quiz,
+  // so they can begin at the start of the story instead of only seeing the latest day.
+  const day1 = isNew && today && today.day > 1 ? days[0] : null;
+  const missed = missedDays(days, now).filter((d) => d !== day1).slice().reverse();   // most recent missed day first, under today's
   const s = streak(days, now);
   const step = todayStep(today);
   const quizOnly = !!today && isQuizOnly(today);
@@ -25,6 +30,8 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
   return (
     <SeriesFrame>
         <SeriesStatus loading={loading && !course} error={error && !course ? error : null} empty={!loading && !error && !course} settings={settings} onRetry={onReload} />
+
+        {course && isNew && !today && <PromoCard settings={settings} total={total} />}
 
         {course && !today && days[0] && (
           <section className="pl-card">
@@ -75,6 +82,19 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
                 )}
               </section>
             )}
+
+            {day1 && (
+              <section className="pl-card pl-day1" aria-labelledby="pl-day1-h">
+                <h2 id="pl-day1-h" className="pl-day1-h"><i className="ti ti-flag" aria-hidden="true" /> {t(settings, "newHere")}</h2>
+                <p className="pl-meta">{t(settings, "newHereBody", { name: day1.name })}</p>
+                <button type="button" className="pl-btn ghost block"
+                  onClick={() => (isQuizOnly(day1) ? (canPlay ? onOpenQuiz(day1) : onSignIn()) : onOpenDay(day1))}>
+                  {t(settings, "startDay1")}
+                </button>
+              </section>
+            )}
+
+            {isNew && <PromoCard settings={settings} total={total} />}
 
             {hasQuiz(today) && (step === "start" || step === "continue") && (
               <div className="pl-tile muted">

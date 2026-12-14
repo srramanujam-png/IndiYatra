@@ -56,7 +56,7 @@
 .pl-tile.muted > .ti:first-child { color: var(--color-text-muted); }
 .pl-tile.warn { background: #FFF8EC; border-color: #F5D9A8; }
 .pl-tile.warn > .ti:first-child { color: #B26200; }
-.pl-tile.surprise > .ti:first-child { color: var(--color-accent); }
+.pl-tile.surprise > .ti:first-child { color: #A85600; }
 
 /* day dots */
 .pl-dot { flex-shrink: 0; border-radius: 50%; display: inline-grid; place-items: center; font-family: var(--font-ui); font-weight: 700; font-size: .9rem; }
@@ -209,3 +209,15 @@
 .pl-board-list li:nth-child(1) .pl-board-rank { background: #FFE7B8; color: #8A4B00; }
 .pl-board-name { flex: 1; min-width: 0; color: var(--color-text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-board-score { color: var(--color-secondary); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; }
+
+/* Today: promo video (new learners) and the Day 1 entry for first-timers */
+.pl-promo { flex-direction: row; align-items: flex-start; gap: var(--space-3); }
+.pl-promo-video { flex: 0 0 38%; max-width: 220px; aspect-ratio: 9 / 16; border-radius: var(--radius-img); background: #000; object-fit: cover; }
+.pl-promo-text { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.pl-promo-sub { margin: 0; font-family: var(--font-heading); font-weight: 600; font-size: 1.15rem; line-height: 1.25; color: #A85600; }
+@media (max-width: 420px) { .pl-promo { gap: var(--space-2); } .pl-promo-text .pl-body { font-size: var(--text-sm); } }
+.pl-day1 { border-color: var(--color-primary); background: #F4F8FE; }
+.pl-day1-h { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--font-ui); font-size: var(--text-base); font-weight: 700; color: var(--color-primary); }
+.pl-day1-h .ti { font-size: 1.3rem; }
+.pl-day1 { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+.pl-day1 .pl-btn { min-height: 44px; }
