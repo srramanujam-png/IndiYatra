@@ -54,7 +54,7 @@ export default function MapDetail({ state, assets, unlocked, plants, onClose }) 
 
   const progress = state.status === "ok" ? Number(state.progressPercent) : 0;
   // the lawn is built once (fixed 2000 px wide) and scaled by the view transform: it is soft-edged, so zoom stays clean
-  const lawn = useMemo(() => (geo ? buildLawn({ growth: assets.candidates.growth, unit: assets.candidates.unit, progress, indiaD: geo.outline.d, hotspots: manifest.hotspots, unlocked, relief: manifest.relief, W: frame.W, H: frame.H, widthPx: 2000 }) : null),
+  const lawn = useMemo(() => (geo ? buildLawn({ growth: assets.candidates.growth, unit: assets.candidates.unit, progress, indiaD: geo.outline.d, hotspots: manifest.hotspots, unlocked, relief: manifest.relief, W: frame.W, H: frame.H, widthPx: 2000, terrain: assets.terrain, reliefImgs: assets.reliefImgs }) : null),
     [geo, assets, progress, manifest, unlocked, frame]);
 
   // ── draw ──
@@ -67,7 +67,7 @@ export default function MapDetail({ state, assets, unlocked, plants, onClose }) 
     const offX = (size.w - frame.W * fit) / 2, offY = (size.h - frame.H * fit) / 2, s = fit * view.k * dpr;
     ctx.setTransform(s, 0, 0, s, (offX + view.tx) * dpr, (offY + view.ty) * dpr);
     drawGeography(ctx, { geo, unlocked, k: view.k });
-    paintScene(ctx, { lawn, frame, hotspots: manifest.hotspots, unlocked, sprites: assets.sprites, plants, mala: assets.candidates.mala, unit: assets.candidates.unit,
+    paintScene(ctx, { lawn, frame, hotspots: manifest.hotspots, unlocked, sprites: assets.sprites, plants, mala: assets.candidates.mala, unit: assets.candidates.unit, malaBead: assets.bead,
       progress, t: 0, k: view.k, still: true });
     drawLabels(ctx, { hotspots: manifest.hotspots, unlocked, k: view.k, hover });
   }, [geo, size, view, fit, frame, unlocked, plants, assets, progress, manifest, hover, lawn]);

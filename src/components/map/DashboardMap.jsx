@@ -186,7 +186,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
     }
     const started = performance.now();
     const n = paintScene(ctx, { lawn: lawnRef.current.canvas, lawnReveal: lawnRef.current.reveal, intro, frame: sc.frame, hotspots: sc.hotspots, unlocked: sc.unlocked, sprites: sc.sprites, plants: sc.plants,
-      mala: sc.mala, unit: sc.unit, progress: sc.progress, t, reveal, born: animRef.current.born, still });
+      mala: sc.mala, malaBead: sc.bead, unit: sc.unit, progress: sc.progress, t, reveal, born: animRef.current.born, still });
     canvas.dataset.instances = String(n); canvas.dataset.paintMs = (performance.now() - started).toFixed(1);
     return n;
   }, []);
@@ -196,12 +196,12 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const worldW = (width * frame.W) / view.w;                       // the canvas covers the whole frame; the stage shows the `view` window of it
     sizeCanvas(canvas, worldW, (worldW * frame.H) / frame.W, dpr);
-    const lawnKey = `${canvas.width}|${progress.toFixed(3)}|${unlocked.join(",")}`;
+    const lawnKey = `${canvas.width}|${progress.toFixed(3)}|${unlocked.join(",")}|${assets.terrain ? 1 : 0}|${Object.keys(assets.reliefImgs || {}).length}`;
     if (lawnRef.current.key !== lawnKey) {
-      const lawn = buildLawn({ growth: assets.candidates.growth, unit: assets.candidates.unit, progress, indiaD: assets.india?.outline?.d, hotspots: manifest.hotspots, unlocked, relief: manifest.relief, W: frame.W, H: frame.H, widthPx: canvas.width });
+      const lawn = buildLawn({ growth: assets.candidates.growth, unit: assets.candidates.unit, progress, indiaD: assets.india?.outline?.d, hotspots: manifest.hotspots, unlocked, relief: manifest.relief, W: frame.W, H: frame.H, widthPx: canvas.width, terrain: assets.terrain, reliefImgs: assets.reliefImgs });
       lawnRef.current = { key: lawnKey, canvas: lawn, reveal: animRef.current.intro && !animRef.current.intro.done ? createLawnReveal({ lawn, growth: assets.candidates.growth, unit: assets.candidates.unit, progress, W: frame.W }) : null };
     }
-    sceneRef.current = { lawnReady: true, growth: assets.candidates.growth, frame, hotspots: manifest.hotspots, unlocked, sprites: assets.sprites, plants, mala: assets.candidates.mala, unit: assets.candidates.unit, progress };
+    sceneRef.current = { lawnReady: true, growth: assets.candidates.growth, frame, hotspots: manifest.hotspots, unlocked, sprites: assets.sprites, plants, mala: assets.candidates.mala, bead: assets.bead, unit: assets.candidates.unit, progress };
     paint(performance.now() / 1000, reduced);
   }, [assets, state, plants, width, frame, view, unlocked, manifest, progress, paint, reduced]);
 
@@ -381,7 +381,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
       <style>{MAP_CSS}</style>
       {!compact && <div className="ymap-head">
         <div className="ymap-meta">
-          {ready ? (<><strong>{pctText}</strong> of your journey · milestone <strong>{state.milestoneIndex}</strong> of 20</>) : "Loading your map…"}
+          {ready ? (<>You have covered <strong>{pctText}</strong> of Bharat with forest and have protected <strong>{pctText}</strong> of its border with Rudraksha</>) : "Loading your map…"}
         </div>
         {manifest?.provisionalGeography && (
           <span className="ymap-prov" title={manifest.geographyNote}><i className="ti ti-alert-triangle" aria-hidden="true" /> Provisional geography — official outline pending</span>

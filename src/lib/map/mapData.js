@@ -5,7 +5,7 @@
 // The quick dashboard loads: the state RPC + manifest + ONE plate + sprite atlas + placement slots.
 // It never loads geo.json (vectors) or the other 20 plates.
 import { supabaseClient } from "../auth";
-import { plateFile } from "./mapMath";
+import { plateFile, unlockedIds } from "./mapMath";
 
 const BASE = `${import.meta.env?.BASE_URL ?? "/"}map/v1/`;
 export const mapAssetUrl = (name) => `${BASE}${name}`;
@@ -51,9 +51,26 @@ export const loadPlate = (index, version = "") => once(`plate:${index}:${version
 /** Detail view only. */
 export const loadGeo = () => once("geo", () => getJson("geo.json"));
 
+/** The real landscape of India that fills the grown area (terrain.json says where it sits, in map units). Optional: on any
+ *  failure the map falls back to the flat turf green, so null is returned instead of an error. */
+export const loadTerrain = () => once("terrain", async () => {
+  try { const meta = await getJson("terrain.json"); return { ...meta, img: await getImage(mapAssetUrl(meta.file)) }; } catch { return null; }
+});
+/** Rudraksha bead photo atlas (4 variants in a row) for the mala. Optional: null falls back to the drawn bead. */
+export const loadBead = () => once("bead", () => getImage(mapAssetUrl("rudraksha.webp")).catch(() => null));
+/** Official relief tile of one mountain range (painted onto the landscape once the range is unlocked). Optional. */
+export const loadRelief = (file, version = "") => once(`relief:${file}:${version}`, () => getImage(`${BASE}${file}${version ? `?v=${encodeURIComponent(version)}` : ""}`).catch(() => null));
+/** Relief tiles for every range unlocked at this milestone: { id: Image }. */
+export async function loadReliefFor(manifest, milestoneIndex) {
+  const v = `${manifest.configVersion}.${manifest.plateScale || 1}`, out = {};
+  await Promise.all(unlockedIds(manifest, milestoneIndex).filter((id) => manifest.relief?.[id]).map(async (id) => { const im = await loadRelief(manifest.relief[id].file, v); if (im) out[id] = im; }));
+  return out;
+}
+
 /** Everything the QUICK view needs, fetched in parallel. */
 export async function loadQuickMap(state) {
   const manifest = await loadManifest();
-  const [plate, sprites, candidates, india] = await Promise.all([loadPlate(state.milestoneIndex, `${manifest.configVersion}.${manifest.plateScale || 1}`), loadSprites(), loadCandidates(), loadIndia()]);
-  return { manifest, plate, sprites, candidates, india };
+  const [plate, sprites, candidates, india, terrain, bead, reliefImgs] = await Promise.all([loadPlate(state.milestoneIndex, `${manifest.configVersion}.${manifest.plateScale || 1}`), loadSprites(), loadCandidates(), loadIndia(),
+    loadTerrain(), loadBead(), loadReliefFor(manifest, state.milestoneIndex)]);
+  return { manifest, plate, sprites, candidates, india, terrain, bead, reliefImgs };
 }

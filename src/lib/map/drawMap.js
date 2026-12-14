@@ -4,7 +4,8 @@
 // dynamic layer, hit regions and labels, so nothing drifts on resize.
 //
 // quick view : plate <img> (terrain + 3-D mountains) + THIS canvas draws the live layers, bottom → top:
-//                 turf lawn (cached, spreads south → north) · rivers (animated) · temples · plants (animated) · mala
+//                 land (cached, spreads south → north: the real landscape image when loaded, else turf green) ·
+//                 cloud shadows (animated) · rivers (animated) · temples · plants (animated) · rudraksha mala (108 beads, framing the border)
 // detail    : same live layers on top of the vector geography (lazy-loaded geo.json) with pan/zoom
 import { growthCount, hash01, malaEarned } from "./mapMath";
 
@@ -55,7 +56,9 @@ function smoothEdge(c, s) {
   const x = c.getContext("2d"); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "copy"; x.drawImage(t, 0, 0); x.restore();
 }
 
-export function buildLawn({ growth, unit = 0.1, progress, indiaD, hotspots, unlocked, relief, W, H, widthPx }) {
+/** `terrain` (optional) = { img, x, y, w, h }: a real landscape image of India already aligned to map units (see
+ *  tools/map/terrain/README). When given, the growing area shows that image instead of the flat turf green. */
+export function buildLawn({ growth, unit = 0.1, progress, indiaD, hotspots, unlocked, relief, W, H, widthPx, terrain = null, reliefImgs = null }) {
   const total = growth.length / 2, n = growthCount(progress, total);
   const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(widthPx, Math.round((widthPx * H) / W)) : Object.assign(document.createElement("canvas"), { width: widthPx, height: Math.round((widthPx * H) / W) });
   const x = c.getContext("2d"); x.setTransform(widthPx / W, 0, 0, widthPx / W, 0, 0);
@@ -68,8 +71,22 @@ export function buildLawn({ growth, unit = 0.1, progress, indiaD, hotspots, unlo
     x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.fill();
   }
   smoothEdge(c, widthPx / W);
-  x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.55; const bt = blades(widthPx / W), pat = x.createPattern(bt.tile, "repeat"); pat.setTransform(new DOMMatrix().scale(1 / bt.s)); x.fillStyle = pat; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+  if (terrain?.img) {                                       // real landscape: keep the footprint's alpha, take the colour from the image
+    x.globalCompositeOperation = "source-in"; x.imageSmoothingQuality = "high"; x.drawImage(terrain.img, terrain.x, terrain.y, terrain.w, terrain.h);
+    x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(255,236,200,.06)"; x.fillRect(0, 0, W, H);   // a touch of warmth to sit on the cream map
+  } else { x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.55; const bt = blades(widthPx / W), pat = x.createPattern(bt.tile, "repeat"); pat.setTransform(new DOMMatrix().scale(1 / bt.s)); x.fillStyle = pat; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
   if (indiaD) { x.globalCompositeOperation = "destination-in"; x.fillStyle = "#000"; x.fill(new Path2D(indiaD), "evenodd"); }
+  if (terrain?.img) {
+    // Real landscape: no clearings (no halos). Unlocked ranges are painted ON the landscape from their official relief tiles,
+    // which are cut exactly to the official range outlines; rivers are drawn on top by drawRivers.
+    x.globalCompositeOperation = "source-atop";
+    for (const id of unlocked || []) {
+      const r = relief?.[id], im = reliefImgs?.[id]; if (!r || !im) continue;
+      x.drawImage(im, r.x, r.y, r.w, r.h);
+    }
+    x.globalCompositeOperation = "source-over"; c.terrain = true;
+    return c;
+  }
   x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; x.strokeStyle = "#000"; x.lineCap = x.lineJoin = "round";
   for (const id of unlocked || []) {
     const h = hotspots?.[id]; if (!h?.parts) continue;
@@ -82,6 +99,36 @@ export function buildLawn({ growth, unit = 0.1, progress, indiaD, hotspots, unlo
   }
   x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
   return c;
+}
+
+// ─── cloud shadows drifting over the land (live layer, only where the landscape has grown) ─────────────
+// A soft, tileable cloud-shadow texture is drawn once; each frame it slides slowly east-north-east and is cut to the
+// grown area, like shadows of passing clouds seen from a plane. Two full-canvas blits per frame, nothing else.
+let cloudTile = null, cloudScratch = null;
+function clouds() {
+  if (cloudTile) return cloudTile;
+  const S = 512, c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(S, S) : Object.assign(document.createElement("canvas"), { width: S, height: S });
+  const x = c.getContext("2d");
+  for (let i = 0; i < 46; i++) {                              // overlapping soft puffs, wrapped so the tile repeats seamlessly
+    const cx = hash01(i, 31) * S, cy = hash01(i, 32) * S, r = 26 + hash01(i, 33) * 70, a = 0.05 + hash01(i, 34) * 0.08;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const g = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, r);
+      g.addColorStop(0, `rgba(18,28,22,${a})`); g.addColorStop(1, "rgba(18,28,22,0)");
+      x.fillStyle = g; x.fillRect(cx + ox - r, cy + oy - r, 2 * r, 2 * r);
+    }
+  }
+  return (cloudTile = c);
+}
+export function drawCloudShadows(ctx, lawn, frame, { t = 0, alpha = 1 } = {}) {
+  if (!lawn || alpha <= 0) return;
+  const w = lawn.width, h = lawn.height;
+  if (!cloudScratch || cloudScratch.width !== w || cloudScratch.height !== h) cloudScratch = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const sx = cloudScratch.getContext("2d"), tile = clouds(), size = w * 0.42;   // one tile ≈ 420 map units: big, slow clouds
+  sx.globalCompositeOperation = "source-over"; sx.clearRect(0, 0, w, h);
+  const ox = ((t * w * 0.011) % size) - size, oy = ((t * w * 0.004) % size) - size;
+  for (let px = ox; px < w; px += size) for (let py = oy; py < h; py += size) sx.drawImage(tile, px, py, size, size);
+  sx.globalCompositeOperation = "destination-in"; sx.drawImage(lawn, 0, 0);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(cloudScratch, 0, 0, frame.W, frame.H); ctx.restore();
 }
 
 /** Intro animation: reveal the finished lawn with a growing mask so the green sweeps in from the south. The mask is the same growth
@@ -113,7 +160,7 @@ export function createLawnReveal({ lawn, growth, unit = 0.1, progress, W }) {
 // ─── rivers (bank + water + moving shimmer; optional draw-in from source to mouth) ───────────────────
 const lenCache = new WeakMap();
 function partLen(f) { let L = lenCache.get(f); if (L == null) { L = 0; for (let i = 2; i < f.length; i += 2) L += Math.hypot(f[i] - f[i - 2], f[i + 1] - f[i - 1]); lenCache.set(f, L); } return L; }
-export function drawRivers(ctx, { hotspots, unlocked, t = 0, reveal = {}, k = 1, still = false }) {
+export function drawRivers(ctx, { hotspots, unlocked, t = 0, reveal = {}, k = 1, still = false, onTerrain = false }) {
   ctx.lineCap = ctx.lineJoin = "round";
   const s = 1 / Math.sqrt(k);
   for (const id of unlocked || []) {
@@ -127,8 +174,13 @@ export function drawRivers(ctx, { hotspots, unlocked, t = 0, reveal = {}, k = 1,
         ringPath(ctx, f, false); ctx.stroke();
       }
     };
-    stroke(6.5, "rgba(255,255,255,.75)"); stroke(2.6, "#2F7DBE");
-    if (p >= 1 && !still) stroke(1.4, "rgba(214,238,252,.95)", [5 * s, 24 * s], -t * 22 * s);   // shimmer travels downstream
+    if (onTerrain) {                                         // on the landscape: a thin dark bank instead of a white halo
+      stroke(4.6, "rgba(8,30,45,.55)"); stroke(2.8, "#4FA3E3");
+      if (p >= 1 && !still) stroke(1.3, "rgba(225,244,255,.95)", [5 * s, 24 * s], -t * 22 * s);
+    } else {
+      stroke(6.5, "rgba(255,255,255,.75)"); stroke(2.6, "#2F7DBE");
+      if (p >= 1 && !still) stroke(1.4, "rgba(214,238,252,.95)", [5 * s, 24 * s], -t * 22 * s);
+    }   // shimmer travels downstream
     ctx.setLineDash([]);
   }
 }
@@ -183,37 +235,75 @@ function beadSprite(earned) {
   x.restore(); beadCache.set(key, c); return c;
 }
 
-/** progress is 0..100. Bead b is earned when b+1 <= progress·n/100; the next bead fills partially. Order = Kashmir → clockwise → Kashmir. */
-export function drawMala(ctx, { mala, unit = 0.1, progress, k = 1 }) {
-  if (!mala?.pos?.length) return 0;
-  const n = mala.beads, earned = malaEarned(progress, n), s = 1 / Math.sqrt(k);
+export const MALA_BEADS = 108;               // a japa mala: 108 beads + the meru (guru) bead with its tassel
+/** Rudraksha mala along the border, Kashmir → clockwise → Kashmir. Beads are spaced evenly along mala.string, so the count
+ *  is free (108 by default). progress 0..100: bead b is earned when b+1 <= progress·n/100; the next bead fills partially.
+ *  `bead` = photo sprite atlas (4 cells in a row, thread axis horizontal); falls back to the drawn bead when absent. */
+// Bead centres: the border path is smoothed a little, then beads are placed by STRAIGHT-LINE spacing (not distance along the
+// path), so they sit evenly instead of bunching where the border zig-zags (Gujarat, Bengal, the North-East). Cached per count.
+const malaCache = new WeakMap();
+function malaLayout(mala, unit, n) {
+  let byN = malaCache.get(mala); if (!byN) { byN = new Map(); malaCache.set(mala, byN); }
+  if (byN.has(n)) return byN.get(n);
+  // mala.frame: a path just outside the border, so the mala frames the land (falls back to the border string)
+  const sp = mala.frame || mala.string, raw = []; for (let i = 0; i < sp.length; i += 2) raw.push([sp[i] * unit, sp[i + 1] * unit]);
+  if (raw.length > 2 && raw[0][0] === raw[raw.length - 1][0] && raw[0][1] === raw[raw.length - 1][1]) raw.pop();
+  const R = raw.length, w = 3, pts = raw.map((_, i) => { let x = 0, y = 0; for (let j = -w; j <= w; j++) { const q = raw[(i + j + R) % R]; x += q[0]; y += q[1]; } return [x / (2 * w + 1), y / (2 * w + 1)]; });
+  pts.push(pts[0]);
+  const dense = []; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5)); for (let j = 0; j < m; j++) dense.push([x0 + (x1 - x0) * (j / m), y0 + (y1 - y0) * (j / m)]); }
+  const place = (step) => { const out = [dense[0]]; let last = dense[0]; for (const q of dense) if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= step) { out.push(q); last = q; } return out; };
+  let lo = 1, hi = 200;                                            // largest spacing that fits n beads + the meru, with a gap before the meru
+  for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (place(mid).length >= n + 2) lo = mid; else hi = mid; }
+  const best = { step: lo, pos: place(lo).slice(0, n + 1) };
+  const P = best.pos, out = P.map((q, i) => { const a = P[(i - 1 + P.length) % P.length], c = P[(i + 1) % P.length]; return [q[0], q[1], Math.atan2(c[1] - a[1], c[0] - a[0])]; });
+  let cx = 0, cy = 0; for (const q of pts) { cx += q[0]; cy += q[1]; } cx /= pts.length; cy /= pts.length;
+  const L = { step: best.step, beads: out, centre: [cx, cy] }; byN.set(n, L); return L;
+}
+export function drawMala(ctx, { mala, unit = 0.1, progress, k = 1, count = MALA_BEADS, bead = null }) {
+  if (!mala?.string?.length) return 0;
+  const n = count, earned = malaEarned(progress, n), s = 1 / Math.sqrt(k);
   if (earned <= 0) return 0;
-  const sp = mala.string, pts = []; for (let i = 0; i < sp.length; i += 2) pts.push([sp[i] * unit, sp[i + 1] * unit]);
-  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const upto = (earned / n) * (cum[cum.length - 1] || 1);
-  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 0.7 * s;
-  if (upto > 0) { ctx.strokeStyle = "rgba(139,98,62,.75)"; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length && cum[i] <= upto; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
-  const on = beadSprite(true), D = MALA_BEAD_UNITS * s * 1.35;   // sprite cell is larger than the bead body
-  for (let b = 0; b < n; b++) {
-    const x = mala.pos[b * 4], y = mala.pos[b * 4 + 1], a = Math.atan2(mala.pos[b * 4 + 3], mala.pos[b * 4 + 2]);
-    const f = Math.max(0, Math.min(1, earned - b));
-    if (f <= 0) break;                                              // beads are earned in order: nothing beyond this one is drawn
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    if (f < 1) { ctx.beginPath(); ctx.rect(-D / 2, -D / 2, D * f, D); ctx.clip(); }   // the bead being earned fills along the thread
-    ctx.drawImage(on, -D / 2, -D / 2, D, D);
+  const { step, beads, centre } = malaLayout(mala, unit, n);
+  const D = Math.min(step * 0.62, 30) * Math.min(1, 0.55 + 0.45 * s), M = D * 1.35;   // beads ~⅔ of the spacing: the thread shows between them
+  // thread (red cotton) under the beads: meru → … → the bead being earned
+  const lastB = Math.min(n, Math.ceil(earned));
+  ctx.save(); ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#B5574A"; ctx.lineWidth = Math.max(0.6, D * 0.07);
+  ctx.beginPath(); ctx.moveTo(beads[0][0], beads[0][1]); for (let i = 1; i <= lastB; i++) ctx.lineTo(beads[i][0], beads[i][1]); ctx.stroke(); ctx.restore();
+  const cell = bead ? bead.height : 0, fallback = beadSprite(true);
+  const put = (cx, cy, ang, d, v, frac = 1) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    if (frac < 1) { ctx.beginPath(); ctx.rect(-d / 2, -d / 2, d * frac, d); ctx.clip(); }
+    ctx.shadowColor = "rgba(60,40,20,.18)"; ctx.shadowBlur = d * 0.1; ctx.shadowOffsetY = d * 0.04;
+    if (bead) ctx.drawImage(bead, (v % 4) * cell, 0, cell, cell, -d / 2, -d / 2, d, d); else ctx.drawImage(fallback, -d * 0.67, -d * 0.67, d * 1.35, d * 1.35);
     ctx.restore();
+  };
+  for (let b = 0; b < n; b++) {
+    const f = Math.max(0, Math.min(1, earned - b)); if (f <= 0) break;
+    const [x, y, a] = beads[b + 1]; put(x, y, a, D, (b * 7 + (b >> 2)) % 4, f);
   }
+  // meru (guru) bead + tassel, pointing away from India
+  const [mx, my, ma] = beads[0];
+  let nx = -Math.sin(ma), ny = Math.cos(ma); if ((mx - centre[0]) * nx + (my - centre[1]) * ny < 0) { nx = -nx; ny = -ny; }
+  ctx.save(); ctx.strokeStyle = "#B5574A"; ctx.lineCap = "round";
+  const tx = mx + nx * M * 0.45, ty = my + ny * M * 0.45, tl = M * 1.0;
+  ctx.lineWidth = Math.max(1, M * 0.18); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + nx * M * 0.3, ty + ny * M * 0.3); ctx.stroke();
+  ctx.lineWidth = Math.max(0.45, M * 0.04);
+  for (let i = -7; i <= 7; i++) { const r = i * 0.05, ex = nx * Math.cos(r) - ny * Math.sin(r), ey = nx * Math.sin(r) + ny * Math.cos(r);
+    ctx.beginPath(); ctx.moveTo(tx + nx * M * 0.28, ty + ny * M * 0.28); ctx.lineTo(tx + ex * tl, ty + ey * tl); ctx.stroke(); }
+  ctx.restore();
+  put(mx, my, ma + Math.PI / 2, M, 0);
   return n;
 }
 
 /** Whole live layer in the right order. `lawn` is the cached offscreen canvas from buildLawn (or null). */
-export function paintScene(ctx, { lawn, lawnReveal, frame, hotspots, unlocked, sprites, plants, mala, unit, progress, t = 0, reveal = {}, born = {}, k = 1, still = false, intro = null }) {
+export function paintScene(ctx, { malaCount = MALA_BEADS, malaBead = null, lawn, lawnReveal, frame, hotspots, unlocked, sprites, plants, mala, unit, progress, t = 0, reveal = {}, born = {}, k = 1, still = false, intro = null }) {
   // `intro` (first sight / new milestone): { lawn: 0..1, temples: 0..1, mala: 0..1 } — each layer's own progress through its stage
   if (lawn) { if (intro && lawnReveal) lawnReveal.draw(ctx, intro.lawn, frame); else ctx.drawImage(lawn, 0, 0, frame.W, frame.H); }
-  drawRivers(ctx, { hotspots, unlocked, t, reveal, k, still });
+  if (lawn?.terrain && !still) drawCloudShadows(ctx, lawn, frame, { t, alpha: intro ? Math.max(0, (intro.lawn - 0.8) / 0.2) : 1 });
+  drawRivers(ctx, { hotspots, unlocked, t, reveal, k, still, onTerrain: !!lawn?.terrain });
   drawTemples(ctx, { hotspots, unlocked, t, k, still, grow: intro ? intro.temples : 1 });
   const p = drawPlants(ctx, { atlas: sprites.atlas, sprites, plants, t, born, still });
-  const b = drawMala(ctx, { mala, unit, progress: intro ? progress * intro.mala : progress, k });
+  const b = drawMala(ctx, { mala, unit, progress: intro ? progress * intro.mala : progress, k, count: malaCount, bead: malaBead });
   return p + b;
 }
 export { easeOutCubic };
