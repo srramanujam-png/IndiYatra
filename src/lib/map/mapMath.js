@@ -223,6 +223,16 @@ export function unlockNames(manifest, index) {
   return [...(m.riverIds || []), ...(m.mountainIds || []), ...(m.templeIds || [])].map((id) => manifest.hotspots?.[id]?.name).filter(Boolean);
 }
 
+/** Rivers and mountain ranges unveiled most recently: the latest milestone (at or below `index`) that added any. [] at the start. */
+export function lastAddedNames(manifest, index) {
+  for (let i = Math.min(index, manifest?.milestones?.length || 0); i >= 1; i--) {
+    const m = manifest.milestones[i - 1];
+    const names = [...(m.riverIds || []), ...(m.mountainIds || [])].map((id) => manifest.hotspots?.[id]?.name).filter(Boolean);
+    if (names.length) return names;
+  }
+  return [];
+}
+
 /** "Read 4 stories more to unveil Krishna and Eastern Ghats" — null when there is nothing left to unlock. */
 export function nextUnlockText(card, manifest) {
   const nu = card?.nextUnlock; if (!nu) return null;

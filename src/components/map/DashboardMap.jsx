@@ -292,9 +292,6 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
   const ready = !!(assets && state);
   const pct = state?.status === "ok" ? Number(state.progressPercent) : null;
   const pctText = pct === null ? "—" : `${pct >= 99.995 ? 100 : pct.toFixed(pct % 1 === 0 ? 0 : 1)}%`;
-  // progress as real distances (official GoI area and border lengths, see mapMath.coverage)
-  const cov = pct === null ? null : coverage(pct);
-  const coverText = cov && (<>Forests now cover <b>{cov.area} sq kms</b> land and Rudraksha protects <b>{cov.border} km</b> of border</>);
   const px = (v, axis) => `${(v / (axis === "x" ? frame.W : frame.H)) * 100}%`;
 
   const legendEl = ready && (
@@ -344,7 +341,16 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
               ))}
             </div>
           )}
-          {ready && pct !== null && <div className="ymap-pct" aria-hidden="true">{formatPercent(stage === 4 ? Math.round(pct * pctFrac) : pct)}% Completed<small>{courseId ? (card?.course?.name || "this course") : "across all courses"}</small></div>}
+          {ready && pct !== null && (() => {
+            const shown = stage === 4 ? Math.round(pct * pctFrac) : pct, c = coverage(shown) || { area: "0", border: "0" };
+            return (
+              <div className="ymap-pct" aria-hidden="true">
+                {formatPercent(shown)}% {series ? "of questions tried" : "of your journey completed"}
+                <small>Forests now cover {c.area} sq kms land</small>
+                <small>and Rudraksha protects {c.border} km of border</small>
+              </div>
+            );
+          })()}
           {tip && <div className="ymap-tip" role="tooltip" style={{ left: px(tip.x, "x"), top: px(tip.y, "y") }}>{tip.text}</div>}
           </div>{/* end .ymap-world */}
           {ready && !slots && !series && <ProgressCard card={card} state={state} manifest={manifest} variant="overlay" scoped={!!courseId} />}
@@ -384,7 +390,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
       <style>{MAP_CSS}</style>
       {!compact && <div className="ymap-head">
         <div className="ymap-meta">
-          {ready ? (cov ? <><strong>{pctText}</strong> of your journey completed, {coverText}</> : <><strong>{pctText}</strong> of your journey</>) : "Loading your map…"}
+          {ready ? (<><strong>{pctText}</strong> of your journey · milestone <strong>{state.milestoneIndex}</strong> of 20</>) : "Loading your map…"}
         </div>
         {manifest?.provisionalGeography && (
           <span className="ymap-prov" title={manifest.geographyNote}><i className="ti ti-alert-triangle" aria-hidden="true" /> Provisional geography — official outline pending</span>
@@ -393,7 +399,6 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
 
       {bodyEl}
 
-      {ready && series && cov && <p className="ymap-nextline ymap-cover"><b>{pctText}</b> of questions tried, {coverText}</p>}
       {ready && <ProgressCard card={card} state={state} manifest={manifest} variant={series ? "next" : "below"} scoped={!!courseId} />}
       {ready && !compact && (
         <>

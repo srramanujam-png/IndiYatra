@@ -67,8 +67,8 @@ export const MAP_CSS = `
   /* big "x% Completed" printed on the Tibetan plateau (empty space north of the Himalaya) */
   .ymap-pct { position: absolute; left: 72%; top: 23.4%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; text-align: center;
     font-family: var(--font-heading); font-weight: 600; letter-spacing: .05em; color: #2F6B3A; opacity: .88;
-    font-size: 3.6vw; font-size: clamp(12px, 4.3cqw, 44px); text-shadow: 0 1px 0 rgba(255,255,255,.9), 0 0 10px rgba(255,255,255,.7); }
-  .ymap-pct small { display: block; font-size: .34em; letter-spacing: .16em; text-transform: uppercase; opacity: .8; margin-top: .1em; font-family: var(--font-ui); font-weight: 700; }
+    font-size: 2.6vw; font-size: clamp(11px, 3cqw, 30px); text-shadow: 0 1px 0 rgba(255,255,255,.9), 0 0 10px rgba(255,255,255,.7); }
+  .ymap-pct small { display: block; font-size: .52em; letter-spacing: .02em; opacity: .9; margin-top: .15em; font-family: var(--font-ui); font-weight: 700; }
 
   /* progress card: top-right, on the empty Tibetan plateau (above the "% Completed" label) on wide screens, below the map on phones */
   .ymap-card2 { display: block; background: rgba(255,255,255,.94); border: 1px solid var(--color-border); border-radius: 16px;
@@ -104,7 +104,7 @@ export const MAP_CSS = `
     .ymap-card2.below { display: flex; }
     .ymap-body { grid-template-columns: 1fr; }
     .ymap-arc .ymap-badge { --ymap-badge: clamp(28px, 8.4cqw, 42px); }
-    .ymap-pct { font-size: clamp(13px, 5.6cqw, 30px); }
+    .ymap-pct { font-size: clamp(11px, 4cqw, 22px); }
     .ymap-card { bottom: 8px; }
   }
 

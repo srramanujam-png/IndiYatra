@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   normaliseProgress, progressFromDharma, milestoneIndex, crossedMilestones, newlyCrossed, plateFile,
   unlockedIds, growthCount, growthStates, plantPosition, buildPlantList, hitTest, badgeLayout, toMapUnits,
-  summaryText, hash01, coverage,
+  summaryText, hash01, coverage, lastAddedNames,
 } from "./mapMath";
 
 describe("thresholds and plate index", () => {
@@ -290,4 +290,14 @@ describe("coverage: progress → official area and border lengths", () => {
     expect(coverage(0)).toEqual({ area: "0", border: "0" });
   });
   it("is null when progress is unknown", () => { expect(coverage(null)).toBeNull(); expect(coverage(NaN)).toBeNull(); });
+});
+
+describe("lastAddedNames: rivers and ranges unveiled most recently", () => {
+  const manifest = { hotspots: { r1: { name: "Kaveri" }, m1: { name: "Nilgiri" }, t1: { name: "A temple" } },
+    milestones: [{ riverIds: ["r1"], mountainIds: ["m1"], templeIds: [] }, { riverIds: [], mountainIds: [], templeIds: ["t1"] }] };
+  it("skips milestones that only added temples, and is empty at the start", () => {
+    expect(lastAddedNames(manifest, 2)).toEqual(["Kaveri", "Nilgiri"]);
+    expect(lastAddedNames(manifest, 1)).toEqual(["Kaveri", "Nilgiri"]);
+    expect(lastAddedNames(manifest, 0)).toEqual([]);
+  });
 });
