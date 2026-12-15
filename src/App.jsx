@@ -14,6 +14,8 @@ import { DEFAULT_SNIPPET_SHARE_MSG, PLAYLIST } from "./config/appStrings";
 import { track } from "./lib/track";
 import { fetchMapState } from "./lib/map/mapData";
 import { shouldShowMapPopup } from "./lib/map/mapMath";
+import { newSeriesBadges } from "./series/badgeAward";
+import BadgeAward from "./series/BadgeAward";
 const MilestoneModal = lazy(() => import("./components/map/MilestoneModal"));
 // Yatra map: pop the map up when a just-finished lesson reaches a new 5% milestone or completes a module / theme / level / course.
 // Progress is credited by the DB trigger when the completion is saved, so this can only happen at lesson completion. Set false to disable.
@@ -79,6 +81,7 @@ export default function App() {
   const [moduleLessons, setModuleLessons]       = useState([]);
   const [earnedBadges, setEarnedBadges]         = useState([]);
   const [mapPopup, setMapPopup]                 = useState(null);   // { before, after } map states around the lesson just completed
+  const [badgeAward, setBadgeAward]             = useState(null);   // series: { list: badges just earned, then: map pop-up to show after them }
   const [navDirection, setNavDirection]         = useState("none");
   const snippetAdvanceTimer = useRef(null);
   const toastTimer = useRef(null);
@@ -706,7 +709,30 @@ export default function App() {
 
   function handleCelebrationEnd() {
     celebratingRef.current = false;
-    if (heldMapPopupRef.current) { setMapPopup(heldMapPopupRef.current); heldMapPopupRef.current = null; }
+    if (heldMapPopupRef.current) { showAfterQuiz(heldMapPopupRef.current); heldMapPopupRef.current = null; }
+  }
+
+  // To preview the "Badge earned" moment, add ?badge=gargi | nachiketa | dhruva | all to the address.
+  useEffect(() => {
+    if (!IS_SERIES) return;
+    const want = new URLSearchParams(window.location.search).get("badge");
+    const all = [["gargi", "BADGE_P02", "Gargi · Curiosity"], ["nachiketa", "BADGE_S02", "Nachiketa · Persistence"], ["dhruva", "BADGE_P05", "Dhruva · Endurance"]];
+    const list = all.filter(([k]) => want === "all" || want === k).map(([k, badgeId, name]) => ({ badgeId, name, icon: `/badges/${k}.webp`, earned: true }));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (list.length) setBadgeAward({ list, then: null });
+  }, []);
+
+  // After a series quiz: badges just earned first (one after another), then the map pop-up.
+  function showAfterQuiz({ badges, map }) {
+    if (badges.length) setBadgeAward({ list: badges, then: map });
+    else if (map) setMapPopup(map);
+  }
+  function nextBadge() {
+    const cur = badgeAward;
+    if (!cur) return;
+    if (cur.list.length > 1) { setBadgeAward({ ...cur, list: cur.list.slice(1) }); return; }
+    setBadgeAward(null);
+    if (cur.then) setMapPopup(cur.then);
   }
 
   function handleSeriesQuizSubmitted() {
@@ -717,9 +743,10 @@ export default function App() {
     (async () => {
       const before = await beforeP;
       const after = await fetchMapState(SERIES_COURSE_ID).catch(() => null);
-      if (!shouldShowMapPopup(before, after)) return;
-      if (celebratingRef.current) heldMapPopupRef.current = { before, after };
-      else setMapPopup({ before, after });
+      const next = { badges: newSeriesBadges(before, after), map: shouldShowMapPopup(before, after) ? { before, after } : null };
+      if (!next.badges.length && !next.map) return;
+      if (celebratingRef.current) heldMapPopupRef.current = next;   // shown when the after-quiz moment closes
+      else showAfterQuiz(next);
     })().catch(e => console.warn("series map popup:", e));
   }
 
@@ -1451,6 +1478,11 @@ export default function App() {
               courseId={IS_SERIES ? SERIES_COURSE_ID : null}
               onClose={() => setMapPopup(null)} onOpenDashboard={() => { setMapPopup(null); goForward(IS_SERIES ? "me" : "dashboard"); }} />
           </Suspense>
+        )}
+
+        {badgeAward && (
+          <BadgeAward badge={badgeAward.list[0]} settings={settings} onNext={nextBadge}
+            onSeeMine={shownPage === "me" ? null : () => { setBadgeAward(null); goForward("me"); }} />
         )}
 
         {showAuthModal && (

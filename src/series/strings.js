@@ -176,6 +176,13 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   celebrateSeeBoard: "See the leaderboard",
   celebrateGuestJoin: "Sign in to join the leaderboard",
   celebrateSkip: "Skip",
+  // a series badge just earned (BadgeAward.jsx); the same line shows when an earned badge is tapped on the Me map
+  badgeEarned: "Badge earned",
+  badgeKeepGoing: "Keep going",
+  badgeSeeMine: "See my badges",
+  badgeText_BADGE_P02: "Your first quiz is done. Like Gargi, who never stopped asking, keep your questions coming.",
+  badgeText_BADGE_S02: "Three in a row! Nachiketa waited three days at Yama's door for his answers. You've shown the same patience.",
+  badgeText_BADGE_P05: "Every quiz so far, done. Like Dhruva, the Pole Star, you've held steady.",
   verseFinishDeva: "कर्मण्येवाधिकारस्ते\nमा फलेषु कदाचन ।",
   verseFinishIast: "karmaṇy evādhikāras te mā phaleṣu kadācana",
   verseFinishMeaning: "Your right is to the action alone, never to its fruits.",

@@ -1,0 +1,19 @@
+/* src/series/badgeAward.css — the "Badge earned" moment (BadgeAward.jsx). Light gold, like the after-quiz moment. */
+.bdg-wrap { position: fixed; inset: 0; z-index: 1350; display: grid; place-items: center; padding: 16px; background: rgba(40,28,8,.55); animation: bdg-fade .25s ease; }
+.bdg-card { box-sizing: border-box; width: min(100%, 380px); background: #FFFDF8; border: 1px solid #E2B860; border-radius: 20px; box-shadow: 0 24px 60px rgba(40,28,8,.35);
+  padding: 26px 22px 20px; text-align: center; animation: bdg-pop .45s cubic-bezier(.2,1.3,.4,1); }
+.bdg-pic { width: 150px; height: 150px; margin: 0 auto 14px; border-radius: 50%; border: 4px solid #FF8E00; box-shadow: 0 0 0 8px rgba(255,142,0,.16), 0 8px 22px rgba(40,28,8,.25);
+  overflow: hidden; background: #fff; display: grid; place-items: center; }
+.bdg-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bdg-pic span { font: 700 64px var(--font-heading, serif); color: #6b4a14; }
+.bdg-eyebrow { margin: 0; font: 700 12px var(--font-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: #B26A00; }
+.bdg-name { margin: 4px 0 8px; font-family: var(--font-heading, serif); font-size: 1.4rem; font-weight: 700; color: var(--color-text-main, #2b2116); }
+.bdg-text { margin: 0 0 18px; font-size: 1rem; line-height: 1.5; color: var(--color-text-body, #3d3226); }
+.bdg-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.bdg-btn { min-height: 44px; padding: 10px 22px; border-radius: 999px; font: 700 15px var(--font-ui, sans-serif); cursor: pointer; border: 1px solid #B85C00; }
+.bdg-btn.primary { background: #B85C00; color: #fff; }   /* dark saffron: white text stays readable */
+.bdg-btn.ghost { background: #fff; color: #8A4500; }
+.bdg-btn:focus-visible { outline: 3px solid #6b4a14; outline-offset: 2px; }
+@keyframes bdg-fade { from { opacity: 0; } }
+@keyframes bdg-pop { from { opacity: 0; transform: scale(.85); } }
+@media (prefers-reduced-motion: reduce) { .bdg-wrap, .bdg-card { animation: none; } }

@@ -4,6 +4,8 @@
 // Loads ONLY: the compact state RPC, the tiny manifest, the ONE plate for the learner's current
 // milestone, the sprite atlas and the placement slots. Vector geography (geo.json) is fetched only if
 // the learner opens the detailed map. Seeds / dhruva grass / plants are painted in one Canvas layer.
+import { SERIES_BADGE_IDS, isBadgePicture } from "../../series/badgeAward";
+import { t } from "../../series/strings";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchMapCard, fetchMapState, loadPlate, loadQuickMap } from "../../lib/map/mapData";
 import { buildPlantList, celebrationFor, coverage, formatPercent, hitTest, introSeconds, introStage, summaryText, toMapUnits, unlockedIds } from "../../lib/map/mapMath";
@@ -46,10 +48,9 @@ function SpriteIcon({ sprites, name }) {
  *  prevOverride   – { m, plants } to compare against instead of the remembered record (the popup passes the state from BEFORE the lesson;
  *                   null = "no history"). The remembered record is still updated so the dashboard does not replay it.
  */
-// A badge icon is either a letter / emoji, or a picture: a site path ("/badges/gargi.webp") or a full web address.
-const isBadgePicture = (icon) => typeof icon === "string" && /^(\/|https?:\/\/)/.test(icon);
-const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Gargi (Curiosity), Nachiketa (Persistence), Dhruva (Endurance)
-// What a series badge says when it is not (or no longer) lit. The earned text comes from badges.description.
+// What a series badge says when it is not (or no longer) lit. When lit it says its "badge earned" line (series/strings.js badgeText_<id>).
+// The series wording lives in series/strings.js; fall back to the catalogue text when a key is missing.
+const seriesText = (key, fallback) => { const v = t(null, key); return v === key ? fallback : v; };
 const SERIES_BADGE_PENDING = {
   BADGE_P02: "Gargi · Curiosity — finish your first quiz to earn this badge.",
   BADGE_S02: "Nachiketa · Persistence — finish three quizzes in a row to earn this badge.",
@@ -267,7 +268,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
     ? (state?.badges || []).filter((b) => SERIES_BADGE_IDS.includes(b.badgeId) && !(b.badgeId === "BADGE_P05" && !b.earned))
         .map((b) => {
           const lit = b.badgeId === "BADGE_P05" ? b.earned && enduranceUpToDate : b.earned;
-          return lit ? b : { ...b, earned: false, description: SERIES_BADGE_PENDING[b.badgeId] };
+          return lit ? { ...b, description: seriesText(`badgeText_${b.badgeId}`, b.description) } : { ...b, earned: false, description: SERIES_BADGE_PENDING[b.badgeId] };
         })
     : state?.badges || [];
   const badgeBtn = (b) => (
