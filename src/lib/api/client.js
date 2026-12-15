@@ -1,6 +1,21 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_KEY } from "../supabase";
 
+// A sign-in that comes back with an error (e.g. "this Google account already belongs to another IndiYatra account"
+// when a guest tried to keep their progress) carries error / error_code in the address. Read it before the
+// Supabase client starts, so App.jsx can react to it.
+function readAuthCallbackError() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const h = new URLSearchParams((window.location.hash || "").replace(/^#\/?/, "").split("?").pop());
+    const code = q.get("error_code") || h.get("error_code");
+    const error = q.get("error") || h.get("error");
+    if (!code && !error) return null;
+    return { code: code || error, description: q.get("error_description") || h.get("error_description") || "" };
+  } catch { return null; }
+}
+export const AUTH_CALLBACK_ERROR = typeof window !== "undefined" ? readAuthCallbackError() : null;
+
 export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
     persistSession:   true,  // store session in localStorage — survives page refresh

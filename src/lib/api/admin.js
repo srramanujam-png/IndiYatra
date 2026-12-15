@@ -111,3 +111,17 @@ export async function adminQuizAttemptDetail({ attemptId = null, profileId = nul
   if (error) console.error("[adminQuizAttemptDetail] RPC failed:", JSON.stringify(error));
   return { data: data || [], error };
 }
+
+// Admin › Users for the quiz series (16 Dec 2026): guests marked, email, sign-in method, quizzes finished, correct answers.
+export async function adminUsersOverview(courseId) {
+  const { data, error } = await supabaseClient.rpc("admin_users_overview", { p_course_id: courseId || null });
+  if (error) console.error("[adminUsersOverview]", error);
+  return { data: data || [], error };
+}
+
+// Admin › Errors: the app's own error reports (client_errors), the same message grouped.
+export async function adminClientErrors(hours = 24) {
+  const { data, error } = await supabaseClient.rpc("admin_client_errors", { p_hours: hours });
+  if (error) console.error("[adminClientErrors]", error);
+  return { data: data || [], error };
+}

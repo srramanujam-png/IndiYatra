@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
-import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously } from "./lib/auth";
+import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously, signInWithProviderPlain, AUTH_CALLBACK_ERROR } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
@@ -139,6 +139,8 @@ export default function App() {
 
   // ── Series: one course, one shared day list for every tab ──
   const [seriesRefresh, setSeriesRefresh] = useState(0);
+  const [openingDayId, setOpeningDayId] = useState(null);   // series: the day whose quiz is being opened (spinner; extra taps ignored)
+  const openingQuizRef = useRef(false);
   const [seriesMap, setSeriesMap]         = useState({ userId: null, pct: null });
   const seriesSite = useSeriesSettings(IS_SERIES);              // guests-may-play switch and the sign-in nudge text
   const guestsCanPlay = IS_SERIES && seriesSite.guestsCanPlay;
@@ -265,7 +267,7 @@ export default function App() {
         getEditorialRole().then(({ data: role }) => { if (role) setUserEditorialRole(role); });
       }
     });
-  }, [user?.id]);
+  }, [user?.id, user?.is_anonymous]);   // also when a guest's account becomes a Google account (same id)
 
   // Redirect returning users (those with a saved route) to Dashboard on login.
   // Guard with a ref so token-refresh events (which briefly null+restore profile)
@@ -665,14 +667,26 @@ export default function App() {
     return true;
   }
 
+  // One at a time: at 6 AM a slow network tempts people to tap again, and each extra tap by a first-time
+  // visitor would create another guest account.
   async function openSeriesQuiz(day, returnPage = "today") {
-    if (!day?.quizId) return;
+    if (!day?.quizId || openingQuizRef.current) return;
     if (!canOpenDay(day, series.now, seriesStaff)) { showToast(pt(settings, "notOpenYet", { date: formatDay(day.releaseAt, settings) })); return; }
-    if (!(await ensureQuizSession())) return;
-    const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), seriesRows(day)]);
-    if (!quizzes?.length) return;
-    await openQuiz(quizzes[0], { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage,
-      intro: { image: day.coverImageUrl || rows?.lesson?.cover_image_url || null, text: quizzes[0].description || day.description || null } });
+    openingQuizRef.current = true;
+    setOpeningDayId(day.lessonId);
+    try {
+      if (!(await ensureQuizSession())) return;
+      const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), seriesRows(day)]);
+      if (!quizzes?.length) { showToast(pt(settings, "quizLoadFailed"), 4000); return; }
+      await openQuiz(quizzes[0], { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage,
+        intro: { image: day.coverImageUrl || rows?.lesson?.cover_image_url || null, text: quizzes[0].description || day.description || null } });
+    } catch (e) {
+      console.warn("openSeriesQuiz:", e);
+      showToast(pt(settings, "quizLoadFailed"), 4000);
+    } finally {
+      openingQuizRef.current = false;
+      setOpeningDayId(null);
+    }
   }
 
   async function openSeriesSnippet(snip) {
@@ -711,6 +725,27 @@ export default function App() {
     celebratingRef.current = false;
     if (heldMapPopupRef.current) { showAfterQuiz(heldMapPopupRef.current); heldMapPopupRef.current = null; }
   }
+
+  // Back from Google with an error. "identity_already_exists": a guest tried to keep their answers by turning the guest
+  // account into their Google account, but that Google account already has an IndiYatra account. Sign them in to it.
+  useEffect(() => {
+    const err = AUTH_CALLBACK_ERROR;
+    if (!err) return;
+    try {
+      const clean = window.location.origin + window.location.pathname + (window.location.hash.includes("error") ? "" : window.location.hash);
+      window.history.replaceState(null, "", clean);
+    } catch { /* keep going */ }
+    if (/identity_already_exists|already linked/i.test(`${err.code} ${err.description}`)
+        && !sessionStorage.getItem("indiyatra_google_fallback")) {
+      sessionStorage.setItem("indiyatra_google_fallback", "1");
+      signInWithProviderPlain("google");
+      return;
+    }
+    sessionStorage.removeItem("indiyatra_google_fallback");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    showToast(pt(settings, "signInFailed"), 5000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // To preview the "Badge earned" moment, add ?badge=gargi | nachiketa | dhruva | all to the address.
   useEffect(() => {
@@ -1135,6 +1170,7 @@ export default function App() {
     canPlay: !!user || guestsCanPlay,                       // can start a quiz from here (signed in, guest, or a guest session is created on tap)
     isGuest: !!user?.is_anonymous, guestsCanPlay,
     guestNudge: seriesSite.guestNudge || pt(settings, "guestNudge"),
+    openingDayId,
   };
 
   // Label for the Lesson-complete screen's primary "Back to ___" button when

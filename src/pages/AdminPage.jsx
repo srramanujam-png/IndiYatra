@@ -16,10 +16,13 @@ import OrderTab from "../components/admin/OrderTab";
 import FeaturedTab from "../components/admin/FeaturedTab";
 import BadgesTab from "../components/admin/BadgesTab";
 import ResultsTab from "../components/admin/ResultsTab";
+import SeriesUsersTab from "../components/admin/SeriesUsersTab";
+import ErrorsTab from "../components/admin/ErrorsTab";
+import { IS_SERIES, SERIES_COURSE_ID } from "../series/config";
 import TaxonomyTab from "../components/admin/TaxonomyTab";
 import styles from "./AdminPage.css?raw";
 
-const TABS = ["Overview", "Results", "Users", "Team", "Comments", "Tokens", "Content", "Taxonomy", "Badges", "Map", "Featured", "Order", "Import"];
+const TABS = ["Overview", "Results", "Users", "Errors", "Team", "Comments", "Tokens", "Content", "Taxonomy", "Badges", "Map", "Featured", "Order", "Import"];
 
 // 2.9 (ED-A): global editorial roles grantable from the Team tab
 const EDITORIAL_ROLE_OPTIONS = [
@@ -116,7 +119,7 @@ export default function AdminPage({
   // ── Tab switch loader ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isAdmin) return;
-    if (activeTab === "Users"    && users === null)   loadUsers();
+    if (activeTab === "Users"    && users === null && !IS_SERIES) loadUsers();
     if (activeTab === "Team"     && team === null)    loadTeam();
     if (activeTab === "Team"     && users === null)   loadUsers();  // for the add-member picker
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -603,7 +606,9 @@ export default function AdminPage({
             )}
 
             {/* ── USERS ────────────────────────────────────────────────── */}
-            {activeTab === "Users" && (
+            {activeTab === "Users" && IS_SERIES && <SeriesUsersTab active courseId={SERIES_COURSE_ID} />}
+            {activeTab === "Errors" && <ErrorsTab active />}
+            {activeTab === "Users" && !IS_SERIES && (
               <div className="page-section">
                 <div className="page-section-head">
                   <div className="page-section-title">Registered Users</div>

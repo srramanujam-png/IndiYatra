@@ -7,7 +7,7 @@ import { SeriesFrame, Cover, Countdown, SeriesStatus } from "./SeriesParts";
 import useQuizPlayCounts from "./useQuizPlayCounts";
 
 export default function SeriesTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
-  canPlay = false, isGuest = false, guestNudge = "",
+  canPlay = false, isGuest = false, guestNudge = "", openingDayId = null,
   onOpenDay, onOpenQuiz, onSignIn, onGoMe, onGoJourney }) {
   const today = todayDay(days, now);
   const next = nextLockedDay(days, now);
@@ -70,7 +70,12 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
                 {step === "start" && <button type="button" className="pl-btn primary block" onClick={() => onOpenDay(today)}>{t(settings, "startReading")}</button>}
                 {step === "continue" && <button type="button" className="pl-btn primary block" onClick={() => onOpenDay(today)}>{t(settings, "continueReading")}</button>}
                 {step === "quiz" && (canPlay
-                  ? <button type="button" className="pl-btn primary block" onClick={() => onOpenQuiz(today)}>{t(settings, "takeQuiz")}</button>
+                  ? <button type="button" className="pl-btn primary block" onClick={() => onOpenQuiz(today)}
+                      disabled={!!openingDayId} aria-busy={openingDayId === today.lessonId || undefined}>
+                      {openingDayId === today.lessonId
+                        ? <><i className="ti ti-loader-2 pl-spin" aria-hidden="true" /> {t(settings, "opening")}</>
+                        : t(settings, "takeQuiz")}
+                    </button>
                   : <button type="button" className="pl-btn primary block" onClick={onSignIn}>{t(settings, "signInToKeep")}</button>)}
                 {step === "done" && (
                   <div className="pl-done">
@@ -87,9 +92,11 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
               <section className="pl-card pl-day1" aria-labelledby="pl-day1-h">
                 <h2 id="pl-day1-h" className="pl-day1-h"><i className="ti ti-flag" aria-hidden="true" /> {t(settings, "newHere")}</h2>
                 <p className="pl-meta">{t(settings, "newHereBody", { name: day1.name })}</p>
-                <button type="button" className="pl-btn ghost block"
+                <button type="button" className="pl-btn ghost block" disabled={!!openingDayId} aria-busy={openingDayId === day1.lessonId || undefined}
                   onClick={() => (isQuizOnly(day1) ? (canPlay ? onOpenQuiz(day1) : onSignIn()) : onOpenDay(day1))}>
-                  {t(settings, "startDay1")}
+                  {openingDayId === day1.lessonId
+                    ? <><i className="ti ti-loader-2 pl-spin" aria-hidden="true" /> {t(settings, "opening")}</>
+                    : t(settings, "startDay1")}
                 </button>
               </section>
             )}
