@@ -17,6 +17,9 @@ export const MAP_CSS = `
   .ymap-arc-slot { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; }
   .ymap-arc .ymap-badge { --ymap-badge: 3.9cqw; border-width: 1.5px; background: rgba(255,255,255,.96); box-shadow: 0 2px 6px rgba(16,24,40,.18); }
   .ymap-badge .ico { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 600; }   /* letter icons until the character pictures arrive */
+  .ymap-badge .ico-pic { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }   /* character pictures (public/badges) */
+  .ymap-card .pic { float: left; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin: 2px 12px 4px 0; border: 2px solid var(--color-accent); }
+  .ymap-card .pic.locked { filter: grayscale(1) opacity(.6); border-color: var(--color-border); }
   .ymap-arc .ymap-badge.earned { box-shadow: 0 0 0 2px rgba(255,142,0,.25), 0 2px 6px rgba(16,24,40,.18); }
   .ymap-arc-slot:nth-child(-n+2) .ymap-badge::after { left: 0; transform: none; }
   .ymap-arc-slot:nth-last-child(-n+2) .ymap-badge::after { left: auto; right: 0; transform: none; }

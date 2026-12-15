@@ -46,6 +46,8 @@ function SpriteIcon({ sprites, name }) {
  *  prevOverride   – { m, plants } to compare against instead of the remembered record (the popup passes the state from BEFORE the lesson;
  *                   null = "no history"). The remembered record is still updated so the dashboard does not replay it.
  */
+// A badge icon is either a letter / emoji, or a picture: a site path ("/badges/gargi.webp") or a full web address.
+const isBadgePicture = (icon) => typeof icon === "string" && /^(\/|https?:\/\/)/.test(icon);
 const SERIES_BADGE_IDS = ["BADGE_P02", "BADGE_S02", "BADGE_P05"];   // Gargi (Curiosity), Nachiketa (Persistence), Dhruva (Endurance)
 // What a series badge says when it is not (or no longer) lit. The earned text comes from badges.description.
 const SERIES_BADGE_PENDING = {
@@ -272,8 +274,11 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
     <button key={b.badgeId} type="button" className={`ymap-badge${b.earned ? " earned" : ""}`} style={{ "--d": `${badges.indexOf(b) * 0.07}s` }}
       data-tip={`${b.name} · ${b.earned ? "Earned" : "Locked"}`}
       aria-label={`${b.name} badge — ${b.earned ? "earned" : "locked"}`}
-      onClick={() => setCard((c) => (c?.id === b.badgeId ? null : { id: b.badgeId, kind: b.earned ? "Badge · earned" : "Badge · locked", title: b.name, text: b.description || (b.earned ? "You have earned this badge." : "Keep learning to earn this badge.") }))}>
-      <span className="ico" aria-hidden="true">{b.icon}</span>
+      onClick={() => setCard((c) => (c?.id === b.badgeId ? null : { id: b.badgeId, kind: b.earned ? "Badge · earned" : "Badge · locked", title: b.name, text: b.description || (b.earned ? "You have earned this badge." : "Keep learning to earn this badge."),
+        pic: isBadgePicture(b.icon) ? b.icon : null, locked: !b.earned }))}>
+      {isBadgePicture(b.icon)
+        ? <img className="ico ico-pic" src={b.icon} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        : <span className="ico" aria-hidden="true">{b.icon}</span>}
     </button>
   );
   const arc = narrow ? ARC_NARROW : ARC_WIDE;
@@ -357,6 +362,7 @@ export default function DashboardMap({ slots = null, stateOverride = null, cardO
           {popup && (
             <div className={`ymap-card${popup.celebrate ? " celebrate" : ""}`} role="dialog" aria-label={popup.title}>
               <button className="x" type="button" aria-label="Close" onClick={() => setCard(null)}>×</button>
+              {popup.pic && <img className={`pic${popup.locked ? " locked" : ""}`} src={popup.pic} alt="" aria-hidden="true" />}
               <div className="kind">{popup.kind}</div><h4>{popup.title}</h4><p>{popup.text}</p>
             </div>
           )}
