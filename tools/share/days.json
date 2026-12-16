@@ -1,0 +1,135 @@
+{
+  "_readme": "One entry per quiz day. 'picture' is a file in tools/share/pictures (from E:/IndiYatra/Quizzes/Essential Mahabharata/Pictures/Quiz N.jpg). 'hook' is the line under the title in the WhatsApp preview. 'crop_y' (0 = top, 0.5 = middle, 1 = bottom) chooses which part of a tall picture is kept. After editing, run: python3 tools/share/make_share_pages.py",
+  "site": "https://path.indiyatra.in",
+  "first_day": "2026-12-20",
+  "days": [
+    {
+      "n": 1,
+      "title": "The Grandeur of the Mahabharata",
+      "picture": "quiz-01.jpg",
+      "hook": "How grand is The Mahabharata?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 2,
+      "title": "Before Pandu",
+      "picture": "quiz-02.jpg",
+      "hook": "What if Bhishma had not taken his vow?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 3,
+      "title": "Princes are born",
+      "picture": "quiz-03.jpg",
+      "hook": "What if Gandhari had not been jealous?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 4,
+      "title": "Princes Learn",
+      "picture": "quiz-04.jpg",
+      "hook": "How did a broken childhood friendship start a cycle of vengeance?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 5,
+      "title": "Princes on the Run",
+      "picture": "quiz-05.jpg",
+      "hook": "Who helps Pandavas escape the plot?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 6,
+      "title": "Princes meet the Princess",
+      "picture": "quiz-06.jpg",
+      "hook": "How does Draupadi come into the Pandavas' life?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 7,
+      "title": "The die is cast",
+      "picture": "rajasuya-kangra.jpg",
+      "hook": "Who survived the inferno to come back at the Pandavas decades later?",
+      "crop_y": 0.3,
+      "picture_source": "King Yudhisthira Performs the Rajasuya Sacrifice, Kangra, 1825-50, Norton Simon Museum (public domain, Wikimedia Commons)"
+    },
+    {
+      "n": 8,
+      "title": "The Dice Rolls",
+      "picture": "quiz-08.jpg",
+      "hook": "Who protests, who cheers and who stays silent?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 9,
+      "title": "Pandavas Wander",
+      "picture": "quiz-09.jpg",
+      "hook": "How did the brothers transform exile into strength?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 10,
+      "title": "Pandavas hide",
+      "picture": "quiz-10.jpg",
+      "hook": "The Pandavas survived time, but can they hide their identity?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 11,
+      "title": "War rumblings",
+      "picture": "quiz-11.jpg",
+      "hook": "What makes a warrior choose a friend and another an army?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 12,
+      "title": "The roar of war",
+      "picture": "quiz-12.jpg",
+      "hook": "What lengths did Krishna go to in his final bid to prevent bloodshed?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 13,
+      "title": "The Song of the Lord",
+      "picture": "quiz-13.jpg",
+      "hook": "The war roars but Arjuna hesitates. Krishna reveals the Gita.",
+      "crop_y": 0.3
+    },
+    {
+      "n": 14,
+      "title": "The Battle for Dharma",
+      "picture": "quiz-14.jpg",
+      "hook": "Why would someone reveal their own death secret?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 15,
+      "title": "The Teacher's War",
+      "picture": "quiz-15.jpg",
+      "hook": "How did a son save a father from certain death?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 16,
+      "title": "Why is Karna misunderstood?",
+      "picture": "quiz-16.jpg",
+      "hook": "Critics overlook his positives, admirers overlook his adharma. Who was Karna?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 17,
+      "title": "Where there is Dharma, there is victory",
+      "picture": "quiz-17.jpg",
+      "hook": "Who ran away when everything was lost?",
+      "crop_y": 0.3
+    },
+    {
+      "n": 18,
+      "title": "Time takes everything back",
+      "picture": "quiz-18.jpg",
+      "hook": "Time takes everyone and everything back",
+      "crop_y": 0.3
+    }
+  ],
+  "series_path": "mahabharata"
+}
