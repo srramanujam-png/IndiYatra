@@ -5,7 +5,7 @@ import { track } from "../lib/track";
 import SharePopover from "../components/SharePopover";
 import usePhonePicture from "../hooks/usePhonePicture";
 import { globalStyles } from "../styles/global";
-import { APP_URL } from "../config/appStrings";
+import { quizShareLink } from "../lib/shareLink";
 import styles from "./QuizPlayer.css?raw";
 import Celebration from "../series/Celebration";
 
@@ -675,7 +675,7 @@ export default function QuizPlayer({
   }
 
   // Share the quiz — deep link so the recipient lands on this quiz, not the home page
-  const quizShareUrl  = quiz?.quiz_id != null ? `${APP_URL}/#/quiz/${encodeURIComponent(quiz.quiz_id)}` : APP_URL;
+  const quizShareUrl  = quizShareLink(quiz?.quiz_id);
   const quizShareText = `${quiz?.title || "IndiYatra Quiz"}\n\nTry this quiz on IndiYatra!`;
   function handleShareQuiz() { setShareOpen(true); }
 
