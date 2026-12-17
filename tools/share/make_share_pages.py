@@ -5,8 +5,8 @@ Why: the app's links use #/quiz/..., and WhatsApp never sees the part after '#',
 previews the same index.html. /mahabharata/01/ is a real address with its own og: tags; a script on
 the page sends people on to /#/quiz/MB-01. WhatsApp does not run scripts, so it reads this page's tags.
 
-Card layout follows Gopal's Canva template (17 Dec 2026): picture on the left, logo, series name,
-"Day x of 18", quiz name and site address on the right. Brand file: Alumni Sans Bold for headlines,
+Card layout (18 Dec 2026): picture on the left, logo and a big "DAY / n / of 18" on the right;
+the quiz name and teaser are in the page's og: title and description, which WhatsApp prints under the card. Brand file: Alumni Sans Bold for headlines,
 Source Sans 3 Medium for body, Source Sans 3 Black for taglines; Saffron, Heritage Blue, Cultural Green.
 
 Run from the repo root:  python3 tools/share/make_share_pages.py      (needs Pillow)
@@ -16,10 +16,10 @@ If you change a card after its link was posted, bump CARD_VERSION so WhatsApp fe
 import html, json, os
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-CARD_VERSION = 1
+CARD_VERSION = 2
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-W, H, PIC_W = 1200, 630, 628
+W, H, PIC_W = 1200, 630, 700
 X0, TEXT_W = 690, 470
 
 SAFFRON, BLUE, GREEN = "#FF8E00", "#00509E", "#00924A"
@@ -59,34 +59,26 @@ def text_top(d, xy, text, f, fill):
 
 
 def card(day, total, title, pic_name, crop_y, logo):
+    """Picture on the left; logo and a big "DAY / n / of 18" on the right (Gopal, 18 Dec 2026).
+    The quiz name and the site address are left to WhatsApp's own text under the card,
+    because on a phone the card is shown about a third of its size."""
     img = Image.new("RGB", (W, H), "white")
     img.paste(picture(pic_name, crop_y), (0, 0))
     d = ImageDraw.Draw(img)
-    d.rectangle([PIC_W, 0, PIC_W + 5, H], fill=SAFFRON)
+    d.rectangle([PIC_W, 0, PIC_W + 7, H], fill=SAFFRON)
+    cx = PIC_W + 7 + (W - PIC_W - 7) // 2
 
-    lw = 240; lh = round(logo.height * lw / logo.width)
+    lw = 330; lh = round(logo.height * lw / logo.width)
     lg = logo.resize((lw, lh), Image.LANCZOS)
-    img.paste(lg, (X0, 62), lg)
+    img.paste(lg, (cx - lw // 2, 48), lg)
 
-    text_top(d, (X0, 192), "Mahabharata Quiz Series", font("SourceSans3", 38, "Black"), GREEN)
-    text_top(d, (X0, 298), f"Day {day} of {total}", font("SourceSans3", 36, "Medium"), BLUE)
+    def centre(text, f, y, fill):
+        bb = d.textbbox((0, 0), text, font=f)
+        d.text((cx - (bb[2] - bb[0]) // 2 - bb[0], y - bb[1]), text, font=f, fill=fill)
 
-    # Quiz name: biggest Alumni Sans Bold size that fits in two lines between 380 and 510.
-    for size in (96, 88, 80, 72, 64, 58):
-        f_t = font("AlumniSans", size, "Bold")
-        lines = wrap(d, title, f_t, TEXT_W)
-        lh_t = round(size * 0.92)
-        if len(lines) <= 2 and len(lines) * lh_t <= 130:
-            break
-    cap = d.textbbox((0, 0), "H", font=f_t)
-    cap_h = cap[3] - cap[1]
-    block = (len(lines) - 1) * lh_t + cap_h
-    y = 445 - block // 2
-    for ln in lines:
-        text_top(d, (X0, y), ln, f_t, BLUE)
-        y += lh_t
-
-    text_top(d, (X0, 548), "path.indiyatra.in", font("SourceSans3", 34, "Medium"), BLUE)
+    centre("DAY", font("AlumniSans", 90, "Bold"), 175, GREEN)
+    centre(str(day), font("AlumniSans", 250, "Bold"), 265, BLUE)
+    centre(f"of {total}", font("SourceSans3", 52, "Medium"), 505, GREEN)
     return img
 
 
@@ -139,11 +131,11 @@ def main():
         card(n, total, day["title"], day["picture"], day.get("crop_y", 0.3), logo).save(
             path, quality=84, optimize=True, progressive=True)
         e = html.escape
-        og_title = f"Day {n} of {total}: {day['title']}"
+        og_title = f"Mahabharata Quiz · Day {n} of {total}: {day['title']}"
         url = f"{site}/{sp}/{nn}/"
         with open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(PAGE.format(
-                title_full=e(og_title + " · Mahabharata Quiz Series · IndiYatra"), og_title=e(og_title),
+                title_full=e(og_title + " · IndiYatra"), og_title=e(og_title),
                 hook=e(day["hook"]), url=url, img=url + name,
                 quiz_id=f"MB-{nn}", n=n, title=e(day["title"])))
         print(f"Day {n:2d}  {os.path.getsize(path)//1024:3d} KB  {url}")
