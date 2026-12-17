@@ -1,16 +1,15 @@
 // src/series/SeriesAboutPage.jsx — background on the series: what it is, sources, disclaimers, further reading.
 // The text lives in site_settings 'pilot_about' so it can be edited in Supabase without a new build; until that
 // row has text, the draft in strings.js shows. Simple format: "## " starts a heading, "- " a bullet, a blank line
-// starts a new paragraph, and web addresses become links. Nothing is read as HTML.
+// starts a new paragraph, web addresses become links, and [label](https://…) shows a link as its label.
+// Nothing is read as HTML.
 import { t } from "./strings";
 import { SeriesFrame } from "./SeriesParts";
-import { parseAbout } from "./about";
-
-const URL_RE = /(https?:\/\/[^\s)]+)/g;
+import { parseAbout, splitLinks } from "./about";
 
 function Linkified({ text }) {
-  return text.split(URL_RE).map((part, i) =>
-    i % 2 === 1 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part.replace(/^https?:\/\//, "")}</a> : part);
+  return splitLinks(text).map((p, i) =>
+    p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text);
 }
 
 export default function SeriesAboutPage({ settings, aboutText = "", onHowItWorks }) {
