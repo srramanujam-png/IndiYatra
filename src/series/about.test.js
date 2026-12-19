@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseAbout, splitLinks } from "./about";
+import { parseAbout, splitLinks, parseImageLine } from "./about";
 
 describe("About page text", () => {
   it("reads headings, paragraphs and bullets", () => {
@@ -21,5 +21,15 @@ describe("About page text", () => {
     expect(splitLinks("[x](javascript:alert(1))")).toEqual([{ text: "[x](javascript:alert(1))" }]);
     expect(splitLinks("plain")).toEqual([{ text: "plain" }]);
     expect(splitLinks("")).toEqual([]);
+  });
+  it("shows a line that is only ![description](https://…) as a picture, optionally as a link", () => {
+    const cover = "https://pics.indiyatra.in/book.jpg", wa = "https://wa.me/917483128082";
+    expect(parseAbout(`Intro\n![The book](${cover})\nAfter`)).toEqual([
+      { type: "p", text: "Intro" }, { type: "img", alt: "The book", src: cover, href: "" }, { type: "p", text: "After" },
+    ]);
+    expect(parseImageLine(`[![Cover](${cover})](${wa})`)).toEqual({ alt: "Cover", src: cover, href: wa });
+    expect(parseImageLine("![x](http://insecure.example/a.jpg)")).toBeNull();
+    expect(parseImageLine("![x](javascript:alert(1))")).toBeNull();
+    expect(parseImageLine(`See ![x](${cover})`)).toBeNull();
   });
 });

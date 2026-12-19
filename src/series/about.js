@@ -1,6 +1,17 @@
 // src/series/about.js — turns the About page text into blocks (pure, unit-tested).
 
-/** Text → blocks: [{ type: "h"|"p"|"ul", text|items }]. */
+// A line that is only a picture: ![description](https://…) — or, to make the picture a link,
+// [![description](https://…)](https://…). Only https pictures and http(s) links are accepted.
+const IMG_RE = /^!\[([^\]\n]*)\]\((https:\/\/[^\s)]+)\)$/;
+const LINKED_IMG_RE = /^\[!\[([^\]\n]*)\]\((https:\/\/[^\s)]+)\)\]\((https?:\/\/[^\s)]+)\)$/;
+export function parseImageLine(line) {
+  let m = LINKED_IMG_RE.exec(line);
+  if (m) return { alt: m[1].trim(), src: m[2], href: m[3] };
+  m = IMG_RE.exec(line);
+  return m ? { alt: m[1].trim(), src: m[2], href: "" } : null;
+}
+
+/** Text → blocks: [{ type: "h"|"p"|"ul"|"img", text|items|alt,src,href }]. */
 export function parseAbout(src) {
   const blocks = [];
   let para = [];
@@ -11,6 +22,8 @@ export function parseAbout(src) {
     const line = raw.trim();
     if (!line) { flushPara(); flushList(); continue; }
     if (line.startsWith("## ")) { flushPara(); flushList(); blocks.push({ type: "h", text: line.slice(3).trim() }); continue; }
+    const img = parseImageLine(line);
+    if (img) { flushPara(); flushList(); blocks.push({ type: "img", ...img }); continue; }
     if (/^[-•]\s+/.test(line)) { flushPara(); (list ||= []).push(line.replace(/^[-•]\s+/, "")); continue; }
     flushList(); para.push(line);
   }
