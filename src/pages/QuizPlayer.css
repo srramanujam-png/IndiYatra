@@ -538,7 +538,8 @@
     transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.35s ease;
   }
   .qp-intro-sheet.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
-  .qp-intro-text { margin: 0 0 10px; line-height: 1.6; color: var(--color-text-body); white-space: pre-line; }
+  .qp-intro-text { margin: 0 0 10px; line-height: 1.6; color: var(--color-text-body); white-space: pre-line;
+    font-size: calc(1.125rem + 1pt); font-family: 'Nunito Sans', system-ui, sans-serif; }   /* 20 Dec: same size as the explanation (.snip-explanation) */
   .qp-intro-meta { margin: 0 0 12px; font-size: 0.875rem; color: var(--color-text-muted); }
   .qp-intro-hint { margin: 8px 0 0; text-align: center; font-size: 0.8125rem; color: var(--color-text-muted); }
   @media (min-width: 900px) { .qp-intro-hint { display: none; } }
