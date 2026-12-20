@@ -113,10 +113,22 @@ export async function adminQuizAttemptDetail({ attemptId = null, profileId = nul
 }
 
 // Admin › Users for the quiz series (16 Dec 2026): guests marked, email, sign-in method, quizzes finished, correct answers.
+// The API returns at most 1,000 rows per call (Supabase "Max rows"), so read it in pages of 1,000 until a
+// short page comes back. Before 20 Dec only the newest 1,000 accounts (guests included) were shown.
 export async function adminUsersOverview(courseId) {
-  const { data, error } = await supabaseClient.rpc("admin_users_overview", { p_course_id: courseId || null });
-  if (error) console.error("[adminUsersOverview]", error);
-  return { data: data || [], error };
+  const PAGE = 1000;
+  const all = [];
+  for (let from = 0; from < 200000; from += PAGE) {
+    const { data, error } = await supabaseClient
+      .rpc("admin_users_overview", { p_course_id: courseId || null })
+      .range(from, from + PAGE - 1);
+    if (error) { console.error("[adminUsersOverview]", error); return { data: all, error }; }
+    all.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  // Pages can overlap if two accounts share a join time at a page edge; keep each person once.
+  const seen = new Set();
+  return { data: all.filter(r => !seen.has(r.profile_id) && seen.add(r.profile_id)), error: null };
 }
 
 // Admin › Errors: the app's own error reports (client_errors), the same message grouped.
