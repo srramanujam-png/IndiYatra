@@ -3,13 +3,18 @@ import { adminQuizResults, adminQuizAttemptDetail, supabaseClient } from "../../
 
 // Admin > Results (12 Dec 2026): every quiz attempt, newest first, filterable by quiz and by person.
 // Tap a row to see that attempt's answers. "Include unfinished" adds runs started but not finished.
-const PAGE = 200;
+const PAGE = 500;          // rows per "Load more"
+const CSV_PAGE = 1000;     // the RPC returns at most 1,000 rows per call
 
 function fmtWhen(iso) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 function rowKey(r) { return r.attempt_id != null ? `a${r.attempt_id}` : `o${r.profile_id}|${r.quiz_id}`; }
+function fmtIst(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
+}
 function csvCell(v) { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
 
 export default function ResultsTab({ active }) {
@@ -26,6 +31,7 @@ export default function ResultsTab({ active }) {
   const [openKey, setOpenKey] = useState(null);
   const [detail, setDetail] = useState({});          // rowKey -> answers[] | "loading"
   const [reload, setReload] = useState(0);
+  const [csvProgress, setCsvProgress] = useState(null); // null, or rows fetched so far while the CSV is prepared
 
   useEffect(() => {
     if (!active || quizzes.length) return;
@@ -62,13 +68,31 @@ export default function ResultsTab({ active }) {
     setDetail(d => ({ ...d, [k]: data }));
   }
 
-  function downloadCsv() {
-    const head = ["When", "Status", "Quiz", "Name", "Email", "Guest", "Attempt", "Score", "Out of", "Percent", "Answered"];
-    const lines = rows.map(r => [
-      r.completed_at || r.started_at, r.status, r.quiz_title || r.quiz_id, r.display_name, r.email, r.is_guest ? "yes" : "",
+  // The CSV holds every row for the current filters, not only the rows loaded on screen: it reads all pages first.
+  async function downloadCsv() {
+    if (csvProgress != null) return;
+    setCsvProgress(0); setMsg("");
+    const all = [];
+    const seen = new Set();
+    let grandTotal = total;
+    for (let offset = 0; offset < 500000; offset += CSV_PAGE) {
+      const { data, error } = await adminQuizResults({ quizId: quizId || null, search: query || null, profileId: person?.id || null, includeOpen, limit: CSV_PAGE, offset });
+      if (error) { setCsvProgress(null); setMsg("Couldn't prepare the CSV (" + (error.message || "") + "). Try again."); return; }
+      if (data[0]?.total_count) grandTotal = Number(data[0].total_count);
+      // New attempts arriving during the download push older rows down a page; skip the repeats.
+      for (const r of data) { const k = rowKey(r); if (!seen.has(k)) { seen.add(k); all.push(r); } }
+      setCsvProgress(all.length);
+      if (data.length < CSV_PAGE) break;
+    }
+    setCsvProgress(null);
+    if (all.length < grandTotal) setMsg(`CSV has ${all.length} of ${grandTotal} rows; new attempts arrived while it was prepared.`);
+    const head = ["When (IST)", "When (UTC)", "Status", "Quiz", "Name", "Email", "Guest", "Attempt", "Score", "Out of", "Percent", "Answered"];
+    const lines = all.map(r => [
+      fmtIst(r.completed_at || r.started_at), r.completed_at || r.started_at, r.status, r.quiz_title || r.quiz_id, r.display_name, r.email, r.is_guest ? "yes" : "",
       r.attempt_no, r.score, r.max_score, r.max_score ? Math.round((r.score / r.max_score) * 100) : "", r.answered,
     ].map(csvCell).join(","));
-    const blob = new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+    // The BOM lets Excel read names in Indian scripts correctly.
+    const blob = new Blob(["\uFEFF" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `quiz-results-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -85,7 +109,8 @@ export default function ResultsTab({ active }) {
       <div className="page-section-head">
         <div className="page-section-title">Quiz Results</div>
         <div className="page-section-meta">
-          {total} {total === 1 ? "row" : "rows"}{avgPct != null ? ` · average ${avgPct}% (shown rows)` : ""}
+          {rows.length < total ? `Showing ${rows.length.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} rows` : `${total.toLocaleString("en-IN")} ${total === 1 ? "row" : "rows"}`}
+          {avgPct != null ? ` · average ${avgPct}% (shown rows)` : ""}
         </div>
       </div>
 
@@ -107,7 +132,9 @@ export default function ResultsTab({ active }) {
           <input type="checkbox" checked={includeOpen} onChange={e => setIncludeOpen(e.target.checked)} /> Include unfinished
         </label>
         <button type="button" className="btn-outline" onClick={() => setReload(x => x + 1)} disabled={loading}>Refresh</button>
-        <button type="button" className="btn-outline" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>
+        <button type="button" className="btn-outline" onClick={downloadCsv} disabled={!rows.length || csvProgress != null}>
+          {csvProgress != null ? `Preparing CSV… ${csvProgress.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")}` : `Download CSV (all ${total.toLocaleString("en-IN")})`}
+        </button>
       </div>
 
       {msg && <p style={{ color: "#DC2626" }}>{msg}</p>}
@@ -169,7 +196,7 @@ export default function ResultsTab({ active }) {
       </div>
       {!loading && rows.length < total && (
         <div style={{ textAlign: "center", marginTop: 14 }}>
-          <button type="button" className="btn-outline" onClick={() => load(rows.length)}>Load more ({total - rows.length} left)</button>
+          <button type="button" className="btn-outline" onClick={() => load(rows.length)}>Load {Math.min(PAGE, total - rows.length)} more ({(total - rows.length).toLocaleString("en-IN")} left)</button>
         </div>
       )}
     </div>
