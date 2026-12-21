@@ -15,7 +15,7 @@ export function memoryStorage() {
 
 export function ensureStorage(win) {
   for (const name of ["localStorage", "sessionStorage"]) {
-    let ok = false;
+    let ok;
     try { ok = !!win[name]; if (ok) win[name].getItem("indiyatra"); } catch { ok = false; }
     if (ok) continue;
     try { Object.defineProperty(win, name, { value: memoryStorage(), configurable: true }); } catch { /* nothing more to do */ }
