@@ -128,6 +128,8 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   quizDone: "Quiz done · {score}/{max}",
   doneForToday: "Done for today",
   doneForTodayBody: "Well done. Come back tomorrow for the next lesson.",
+  doneForTodayQuiz: "Well done. Come back tomorrow for the next quiz.",
+  retakeQuiz: "Retake quiz",
   readAgain: "Read again",
   catchUp: "Catch up",
   catchUpBody: "Still open. Catching up keeps your streak going.",
@@ -232,6 +234,12 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   settings: "Settings",
   signInForMap: "Sign in to grow your India map",
   signInForMapBody: "Your map fills in as you answer the daily quiz questions.",
+  // pop-up for guests who have finished two or more quizzes (MapInvite.jsx)
+  inviteEyebrow: "{n} quizzes done",
+  inviteTitle: "Your map of Bharat is ready!",
+  inviteBody: "Every question you try turns a little more of it green. Sign in to see your own map and join the leaderboard. The quizzes you have played come with you.",
+  inviteSignIn: "Sign in to see my map",
+  inviteLater: "Not now",
 
   // countdowns
   lessThanMinute: "less than a minute",

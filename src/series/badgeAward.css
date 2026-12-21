@@ -17,3 +17,9 @@
 @keyframes bdg-fade { from { opacity: 0; } }
 @keyframes bdg-pop { from { opacity: 0; transform: scale(.85); } }
 @media (prefers-reduced-motion: reduce) { .bdg-wrap, .bdg-card { animation: none; } }
+
+/* "Your map of Bharat is ready" (MapInvite.jsx) */
+.inv-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.inv-map { display: block; width: auto; height: min(230px, 32dvh); margin: 0 auto 14px; border-radius: 14px; border: 1px solid #F0E6CF; }
+.inv-actions { flex-direction: column; }
+.inv-actions .bdg-btn { width: 100%; }

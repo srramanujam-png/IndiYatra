@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
 import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously, signInWithProviderPlain, claimGuestQuizzes, AUTH_CALLBACK_ERROR } from "./lib/auth";
@@ -16,6 +16,8 @@ import { fetchMapState } from "./lib/map/mapData";
 import { shouldShowMapPopup } from "./lib/map/mapMath";
 import { newSeriesBadges } from "./series/badgeAward";
 import BadgeAward from "./series/BadgeAward";
+import MapInvite from "./series/MapInvite.jsx";
+import { inviteCount, inviteDay, inviteSeen, markInviteSeen, rememberGoToMap, takeGoToMap } from "./series/mapInvite";
 const MilestoneModal = lazy(() => import("./components/map/MilestoneModal"));
 // Yatra map: pop the map up when a just-finished lesson reaches a new 5% milestone or completes a module / theme / level / course.
 // Progress is credited by the DB trigger when the completion is saved, so this can only happen at lesson completion. Set false to disable.
@@ -155,6 +157,8 @@ export default function App() {
   const seriesRankBeforeRef = useRef(null);   // leaderboard place when the quiz opened (null = not on the board)
   const celebratingRef = useRef(false);       // the after-quiz moment is on screen: hold the map pop-up until it closes
   const heldMapPopupRef = useRef(null);
+  const [quizScoreUp, setQuizScoreUp] = useState(false);   // the score screen of the quiz just finished is on screen
+  const [mapInvite, setMapInvite] = useState(0);           // guests: "your map is ready, sign in" pop-up (quizzes finished; 0 = closed)
   const series = useSeriesSchedule({
     courseId: IS_SERIES ? SERIES_COURSE_ID : null,
     languageId: settings.languageId,
@@ -615,6 +619,7 @@ export default function App() {
       seriesQuizBeforeRef.current = user && !user.is_anonymous ? fetchMapState(SERIES_COURSE_ID).catch(() => null) : null;
       seriesRankBeforeRef.current = user && !user.is_anonymous ? fetchMyRank() : Promise.resolve(null);
       celebratingRef.current = false; heldMapPopupRef.current = null;
+      setQuizScoreUp(false);
     }
     const { data } = await getQuizQuestions(quiz.quiz_id, settings.languageId || "LANG_03");
     // a run left half-way: its answers come back so the player can open at the first unanswered question
@@ -736,8 +741,33 @@ export default function App() {
 
   function handleCelebrationEnd() {
     celebratingRef.current = false;
+    setQuizScoreUp(true);
     if (heldMapPopupRef.current) { showAfterQuiz(heldMapPopupRef.current); heldMapPopupRef.current = null; }
   }
+
+  // Guests who keep playing: "Your map of Bharat is ready, sign in" (rules in series/mapInvite.js; once per quiz day).
+  // To preview while testing, add ?invite=1 to the address.
+  const inviteN = !IS_SERIES || series.loading || badgeAward || mapPopup ? 0
+    : inviteCount({ isGuest: !!user?.is_anonymous, days: series.days, now: series.now, page: shownPage, scoreShown: quizScoreUp });
+  const inviteKey = IS_SERIES ? inviteDay(series.days, series.now) : "";
+  useEffect(() => {
+    if (!inviteN) return undefined;
+    if (showAuthModal) { markInviteSeen(localStorage, inviteKey); return undefined; }   // already looking at the sign-in box
+    if (inviteSeen(localStorage, inviteKey)) return undefined;
+    const tm = setTimeout(() => { markInviteSeen(localStorage, inviteKey); setMapInvite(inviteN); }, 1200);
+    return () => clearTimeout(tm);
+  }, [inviteN, inviteKey, showAuthModal]);
+  useEffect(() => {
+    if (IS_SERIES && new URLSearchParams(window.location.search).get("invite")) setMapInvite(3);
+  }, []);
+  const closeMapInvite = useCallback(() => setMapInvite(0), []);
+  // Signed in from that pop-up: open the map.
+  useEffect(() => {
+    if (!IS_SERIES || !user?.id || user.is_anonymous) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMapInvite(0);
+    if (takeGoToMap(sessionStorage)) goForward("me");
+  }, [user?.id, user?.is_anonymous]);
 
   // Back from Google with an error. "identity_already_exists": a guest tried to keep their answers by turning the guest
   // account into their Google account, but that Google account already has an IndiYatra account. Sign them in to it.
@@ -1533,6 +1563,11 @@ export default function App() {
         {badgeAward && (
           <BadgeAward badge={badgeAward.list[0]} settings={settings} onNext={nextBadge}
             onSeeMine={shownPage === "me" ? null : () => { setBadgeAward(null); goForward("me"); }} />
+        )}
+
+        {mapInvite > 0 && (
+          <MapInvite settings={settings} count={mapInvite} onClose={closeMapInvite}
+            onSignIn={() => { rememberGoToMap(sessionStorage); setMapInvite(0); setShowAuthModal("signup"); }} />
         )}
 
         {showAuthModal && (

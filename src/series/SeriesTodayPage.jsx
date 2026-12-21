@@ -1,7 +1,7 @@
 // src/series/SeriesTodayPage.jsx — returning learners land here: today's lesson, today's quiz,
 // days to catch up, and when the next day opens.
 import { t, formatDay, countdownText } from "./strings";
-import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, hasQuiz, isQuizOnly } from "./schedule";
+import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, isDone, hasQuiz, isQuizOnly } from "./schedule";
 import PromoCard from "./PromoCard";
 import { SeriesFrame, Cover, Countdown, SeriesStatus } from "./SeriesParts";
 import useQuizPlayCounts from "./useQuizPlayCounts";
@@ -26,6 +26,16 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
   const plays = useQuizPlayCounts(course?.courseId);
   const todayPlays = today?.quizId ? plays[today.quizId] || 0 : 0;
   const readFrac = today?.snippetCount ? (step === "start" ? 0 : step === "continue" ? snippetPos / today.snippetCount : 1) : 0;
+
+  // finished today's quiz: it can be taken again from here (the same retake as on the score screen and in Journey)
+  const retakeButton = today && hasQuiz(today) && isDone(today) && canPlay ? (
+    <button type="button" className="pl-btn ghost block" onClick={() => onOpenQuiz(today)}
+      disabled={!!openingDayId} aria-busy={openingDayId === today.lessonId || undefined}>
+      {openingDayId === today.lessonId
+        ? <><i className="ti ti-loader-2 pl-spin" aria-hidden="true" /> {t(settings, "opening")}</>
+        : <><i className="ti ti-refresh" aria-hidden="true" /> {t(settings, "retakeQuiz")}</>}
+    </button>
+  ) : null;
 
   return (
     <SeriesFrame>
@@ -54,6 +64,7 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
                 <h1 className="pl-title">{t(settings, "courseComplete")}</h1>
                 <p className="pl-body">{t(settings, "courseCompleteBody", { n: total })}</p>
                 {signedIn && <button type="button" className="pl-btn primary block" onClick={onGoMe}>{t(settings, "seeMyMap")}</button>}
+                {retakeButton}
               </section>
             ) : (
               <section className="pl-card" aria-labelledby="pl-today-h">
@@ -81,7 +92,8 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
                   <div className="pl-done">
                     <p className="pl-done-h"><i className="ti ti-circle-check" aria-hidden="true" /> {t(settings, "doneForToday")}</p>
                     {today.quizMaxScore != null && <p className="pl-meta">{t(settings, "quizDone", { score: today.quizBestScore ?? 0, max: today.quizMaxScore })}</p>}
-                    <p className="pl-body">{t(settings, "doneForTodayBody")}</p>
+                    {(!quizOnly || next) && <p className="pl-body">{t(settings, quizOnly ? "doneForTodayQuiz" : "doneForTodayBody")}</p>}
+                    {retakeButton}
                     {!quizOnly && <button type="button" className="pl-btn ghost" onClick={() => onOpenDay(today, { fromStart: true })}>{t(settings, "readAgain")}</button>}
                   </div>
                 )}
