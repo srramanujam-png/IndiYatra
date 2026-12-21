@@ -1,6 +1,9 @@
 import { supabaseClient } from "./client";
 import { prepareHandoff, claimHandoff } from "../guestHandoff";
 
+// null where the browser refuses storage (reading it can throw); the handoff then does nothing
+function phoneStorage() { try { return window.localStorage; } catch { return null; } }
+
 // A guest who signs in with Google keeps their quiz answers: the guest account becomes their Google account
 // (linkIdentity). Needs "Allow manual linking" on in Supabase › Authentication. If linking is not possible
 // (switched off, or any other refusal before leaving the page), it falls back to the ordinary sign-in.
@@ -9,7 +12,7 @@ import { prepareHandoff, claimHandoff } from "../guestHandoff";
 // Whenever the learner ends up in a different account (that case, the fallback, or email), the guest's quizzes are
 // moved into it afterwards: see ../guestHandoff.js.
 export async function signInWithProvider(provider) {
-  await prepareHandoff(supabaseClient, window.localStorage);
+  await prepareHandoff(supabaseClient, phoneStorage());
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (session?.user?.is_anonymous && typeof supabaseClient.auth.linkIdentity === "function") {
@@ -31,12 +34,12 @@ export function signInWithProviderPlain(provider) {
 }
 
 export async function signInWithEmail(email, password) {
-  await prepareHandoff(supabaseClient, window.localStorage);
+  await prepareHandoff(supabaseClient, phoneStorage());
   return supabaseClient.auth.signInWithPassword({ email, password });
 }
 
 export async function signUpWithEmail(email, password) {
-  await prepareHandoff(supabaseClient, window.localStorage);
+  await prepareHandoff(supabaseClient, phoneStorage());
   return supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
 }
 
@@ -46,7 +49,7 @@ export async function signOut() {
 
 /** After signing in: move the quizzes played as a guest on this phone into this account. */
 export function claimGuestQuizzes(userId) {
-  return claimHandoff(supabaseClient, window.localStorage, userId);
+  return claimHandoff(supabaseClient, phoneStorage(), userId);
 }
 
 export async function signInAnonymously() {

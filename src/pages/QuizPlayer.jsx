@@ -191,7 +191,8 @@ export default function QuizPlayer({
   useEffect(() => {
     const currentAns = answers.get(current);
     if (currentAns && currentAns.chosen !== null && explainRef.current) {
-      setTimeout(() => {
+      const id = setTimeout(() => {
+        if (!explainRef.current) return;   // left the question meanwhile
         const rect = explainRef.current.getBoundingClientRect();
         // Only scroll if explanation is below the fold
         if (rect.top > window.innerHeight * 0.78) {
@@ -200,6 +201,7 @@ export default function QuizPlayer({
           window.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
         }
       }, 120);
+      return () => clearTimeout(id);
     }
   }, [answers, current]);
 

@@ -19,7 +19,7 @@ export function reportError(message, detail) {
     const msg = String(message || "Unknown error").replace(/\s+/g, " ").trim().slice(0, 500);
     if (!msg || seen.has(msg) || sent >= MAX_REPORTS) return;
     // noise that is not ours
-    if (/ResizeObserver loop|Script error\.?$|chrome-extension:|moz-extension:/i.test(msg)) return;
+    if (/ResizeObserver loop|Script error\.?$|chrome-extension:|moz-extension:|__firefox__|runtime\.sendMessage/i.test(msg)) return;
     seen.add(msg); sent += 1;
     supabaseClient.from("client_errors").insert({
       message: msg,
