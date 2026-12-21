@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
-import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously, signInWithProviderPlain, AUTH_CALLBACK_ERROR } from "./lib/auth";
+import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously, signInWithProviderPlain, claimGuestQuizzes, AUTH_CALLBACK_ERROR } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
@@ -268,6 +268,19 @@ export default function App() {
       }
     });
   }, [user?.id, user?.is_anonymous]);   // also when a guest's account becomes a Google account (same id)
+
+  // Quizzes played as a guest on this phone, before signing in to an account that already existed (or with email),
+  // are moved into the account; then the scores, map and leaderboard are read again.
+  useEffect(() => {
+    if (!user?.id || user.is_anonymous) return;
+    try { sessionStorage.removeItem("indiyatra_google_fallback"); } catch { /* ignore */ }
+    claimGuestQuizzes(user.id).then((res) => {
+      if (res?.status !== "moved") return;
+      setSeriesRefresh((x) => x + 1);
+      showToast(pt(settings, "guestScoresMoved"), 5000);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.is_anonymous]);
 
   // Redirect returning users (those with a saved route) to Dashboard on login.
   // Guard with a ref so token-refresh events (which briefly null+restore profile)

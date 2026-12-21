@@ -179,6 +179,7 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   // a series badge just earned (BadgeAward.jsx); the same line shows when an earned badge is tapped on the Me map
   quizLoadFailed: "Couldn't open the quiz. Please check your connection and try again.",
   signInFailed: "Sign-in didn't finish. Please try again.",
+  guestScoresMoved: "The quizzes you played as a guest are now in your account.",
   opening: "Opening…",
   badgeEarned: "Badge earned",
   badgeKeepGoing: "Keep going",
