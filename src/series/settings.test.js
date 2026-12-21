@@ -21,6 +21,10 @@ describe("series settings", () => {
     expect(url(" https://chat.whatsapp.com/AbC123 ")).toBe("https://chat.whatsapp.com/AbC123");
     expect(url("https://whatsapp.com/channel/0029Va")).toBe("https://whatsapp.com/channel/0029Va");
     expect(url("https://chat.whatsapp.com.evil.example/x")).toBe("");
+    expect(url("https://indiyatra.in/whatsapp-links/")).toBe("https://indiyatra.in/whatsapp-links/");
+    expect(url("https://www.indiyatra.in/whatsapp-links/")).toBe("https://www.indiyatra.in/whatsapp-links/");
+    expect(url("https://indiyatra.in.evil.example/x")).toBe("");
+    expect(url("http://indiyatra.in/whatsapp-links/")).toBe("");
     expect(url("javascript:alert(1)")).toBe("");
     expect(parseSeriesSettings([]).whatsappUrl).toBe("");
   });
