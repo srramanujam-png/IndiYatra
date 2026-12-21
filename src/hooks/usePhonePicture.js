@@ -25,6 +25,7 @@ export default function usePhonePicture({ current, hasPicture, showAtOnce, onScr
   const active = isPhone && hasPicture;
   const imgRef = useRef(null);
   const optionsRef = useRef(null);
+  const openRef = useRef(false);   // the options are up in the panel right now
   const [state, setState] = useState(() => fresh(current));
   const s = state.i === current ? state : fresh(current);
   const update = useCallback(
@@ -39,7 +40,9 @@ export default function usePhonePicture({ current, hasPicture, showAtOnce, onScr
     const fullH = img.clientWidth * (img.naturalHeight / img.naturalWidth);
     const top   = img.getBoundingClientRect().top + window.scrollY;
     const room  = window.innerHeight - top - opts.offsetHeight - 10;
-    if (room >= MIN_ROOM && fullH <= room * MAX_SHRINK) update({ mode: "fits", maxH: Math.min(fullH, room) });
+    // Slow picture: the options already came up in the panel without it. Leave them there; moving them now would
+    // put another answer under a finger that is about to tap.
+    if (!openRef.current && room >= MIN_ROOM && fullH <= room * MAX_SHRINK) update({ mode: "fits", maxH: Math.min(fullH, room) });
     else update({ mode: "tall", maxH: Math.max(220, window.innerHeight - top - BUTTON_ROOM) });
   }, [update]);
 
@@ -77,6 +80,8 @@ export default function usePhonePicture({ current, hasPicture, showAtOnce, onScr
     const t = setTimeout(() => update({ open: true }), LAG_MS);
     return () => clearTimeout(t);
   }, [active, onScreen, s.mode, s.touched, open, update]);
+
+  useEffect(() => { openRef.current = active && s.mode !== "fits" && open; });
 
   const toggle = () => update({ open: !open, touched: true });
 

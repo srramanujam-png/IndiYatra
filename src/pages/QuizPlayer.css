@@ -97,10 +97,11 @@
     transition: border-color 0.15s, background 0.15s; background: white;
     font-family: 'Nunito Sans', system-ui, sans-serif; font-size: calc(1rem + 1pt); font-weight: 500; color: var(--color-text-main); text-align: left;
   }
-  @media (hover: hover) { .qp-option:hover:not(.locked) { border-color: #FF8E00; background: #FFF8EE; } }
+  /* mouse only: some phones also claim "hover", and the last touched spot then stays lit on the next question */
+  @media (hover: hover) and (pointer: fine) { .qp-option:hover:not(.locked) { border-color: #9CA3AF; background: #F7F8F9; } }
   .qp-not-ready .qp-option, .qp-not-ready .qp-inline-finish { pointer-events: none; }
   .qp-option:disabled { pointer-events: none; } /* let taps pass through to open the explanation sheet */
-  .qp-option.selected  { border-color: #FF8E00; background: #FFF8EE; }
+  .qp-option.selected  { border-color: #6B7280; background: #F1F3F5; }   /* 21 Dec: grey, not amber, which looked like "wrong" */
   .qp-option.correct   { border-color: #00924A;   background: #EDFBF3; color: #065F3E; animation: qpFlashBgCorrect 0.6s ease; }
   .qp-option.wrong     { border-color: #DC2626;     background: #FEF2F2; color: #7F1D1D; animation: qpFlashBgWrong 0.6s ease; }
   .qp-option.locked    { cursor: default; }
@@ -119,7 +120,7 @@
   }
   .qp-option.correct .qp-option-marker  { background: #00924A; color: white; }
   .qp-option.wrong   .qp-option-marker  { background: #DC2626;   color: white; }
-  .qp-option.selected:not(.correct):not(.wrong) .qp-option-marker { background: #FF8E00; color: white; }
+  .qp-option.selected:not(.correct):not(.wrong) .qp-option-marker { background: #6B7280; color: white; }
 
   /* ── Right column (image — shares panel border) ── */
   .qp-right-col {
@@ -508,7 +509,7 @@
 
   /* 12 Dec: the tapped option lights up at once while the server checks it */
   .qp-option.pending { animation: qpPending 0.9s ease-in-out infinite; }
-  @keyframes qpPending { 0%, 100% { background: #FFF8EE; } 50% { background: #FFE9C7; } }
+  @keyframes qpPending { 0%, 100% { background: #F1F3F5; } 50% { background: #E1E5EA; } }
   @media (prefers-reduced-motion: reduce) { .qp-option.pending { animation: none; } }
 
   /* 12 Dec: after answering on phones, Next (and Read note) stay under the options */
