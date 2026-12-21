@@ -43,6 +43,7 @@ export default function QuizPlayer({
   onSignIn,
   onSubmitted,                       // called with the server's result once a signed-in attempt is saved
   allowGuest = false,                // series: a guest session may answer (the database decides too)
+  onNeedSession = null,              // series: async () => bool; starts a guest session at the first answer of a visitor who has none (opened from a shared link)
   guestNudge = null,                 // series: text inviting a guest to sign in, shown on the score screen
   backLabel = "Back to Lessons",
   dashboardLabel = "Go to Dashboard",
@@ -356,7 +357,13 @@ export default function QuizPlayer({
   async function selectOption(optionLabel) {
     if (isAnswered || gradingRef.current) return;
     // Audit fix H4: answers are checked and locked on the server, per account.
-    if (q.correct_option == null && (!user || (user.is_anonymous && !allowGuest))) {
+    if (q.correct_option == null && !user && onNeedSession) {
+      gradingRef.current = true;
+      setPending(optionLabel);
+      const ok = await onNeedSession();   // says why and opens the sign-in box itself when it can't
+      gradingRef.current = false;
+      if (!ok) { setPending(null); return; }
+    } else if (q.correct_option == null && (!user || (user.is_anonymous && !allowGuest))) {
       showSigninToast("Sign in to play quizzes");
       onSignIn?.();
       return;

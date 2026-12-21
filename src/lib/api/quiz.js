@@ -620,9 +620,14 @@ export async function saveStandaloneQuestion(questionId, questionData) {
 // A quiz left half-way: the answers already given in the open run (my_open_quiz_answers), attached to the
 // questions as `_open` = { chosen_option, is_correct, correct_option }. Leaves the questions unchanged when
 // there is no session, nothing answered yet, or the function is not installed.
+// A visitor with no session yet has no answers or history (and the database refuses to look them up).
+async function hasSession() {
+  try { return !!(await supabaseClient.auth.getSession()).data?.session; } catch { return false; }
+}
+
 export async function attachOpenAnswers(quizId, questions) {
   const ids = (questions || []).map(q => q.question_id).filter(Boolean);
-  if (!quizId || ids.length === 0) return questions;
+  if (!quizId || ids.length === 0 || !(await hasSession())) return questions;
   try {
     const { data, error } = await supabaseClient.rpc("my_open_quiz_answers", { p_quiz_id: quizId, p_question_ids: ids });
     if (error || !data?.length) return questions;
@@ -634,7 +639,7 @@ export async function attachOpenAnswers(quizId, questions) {
 // Before opening a quiz: has this learner finished it before (a retake), and which questions have they ever
 // answered in any attempt? Questions get `_tried: true`; returns { questions, finishedBefore }.
 export async function attachQuizHistory(quizId, questions) {
-  if (!quizId || !questions?.length) return { questions, finishedBefore: 0 };
+  if (!quizId || !questions?.length || !(await hasSession())) return { questions, finishedBefore: 0 };
   try {
     const { data, error } = await supabaseClient.rpc("my_quiz_history", { p_quiz_id: quizId });
     if (error || !data) return { questions, finishedBefore: 0 };

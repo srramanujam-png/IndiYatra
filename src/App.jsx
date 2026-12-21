@@ -1377,6 +1377,7 @@ export default function App() {
             onCelebrationEnd={IS_SERIES ? handleCelebrationEnd : undefined}
             whatsapp={IS_SERIES ? seriesWhatsapp(selectedQuiz) : null}
             allowGuest={guestsCanPlay}
+            onNeedSession={guestsCanPlay ? ensureQuizSession : null}
             guestNudge={guestsCanPlay ? (seriesSite.guestNudge || pt(settings, "guestNudge")) : null}
             backLabel={IS_SERIES ? seriesBackLabel(quizReturnPage) : undefined}
             dashboardLabel={IS_SERIES ? pt(settings, "seeMyMap") : undefined}
