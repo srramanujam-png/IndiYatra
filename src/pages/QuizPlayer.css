@@ -588,6 +588,8 @@
   }
 
   /* 12 Dec: light golden background in place of the teal (scoped variables, so only the quiz player changes) */
+  /* 21 Dec: no blue flash from the phone's browser on touch; the tapped option goes straight to grey */
+  .qp-wrap { -webkit-tap-highlight-color: transparent; }
   .qp-wrap { background: #FDFAF2; --color-sheet-tint: #FFFDF8; --color-panel-tint: #FCF5E4; --color-browse: #E2B860; }
   .qp-wrap .qp-explain-section { background: #FCF6E8; }
   .qp-review-item { border-color: #F0E6CF; }
