@@ -24,6 +24,14 @@ function shuffle(arr) {
 
 const OPTION_LABELS = ["A", "B", "C", "D"];
 
+// Phones: pauses before a panel slides up (ms)
+const NOTE_DELAY_CORRECT = 1900;     // answer lights up → the note slides up
+const NOTE_DELAY_WRONG   = 2300;     // a little longer, to take in the correct answer too
+const NOTE_SLIDE         = 400;      // the note's slide; Read note / Next appear behind it once it is up
+const INTRO_DELAY        = 700;      // laptop, or an intro without a picture
+const INTRO_DELAY_PICTURE = 2700;    // phones: time to see the picture before the text covers it
+const isPhoneWidth = () => window.matchMedia("(max-width: 899px)").matches;
+
 export default function QuizPlayer({
   quiz,
   questions: rawQuestions = [],
@@ -130,12 +138,15 @@ export default function QuizPlayer({
   const [answers,     setAnswers]   = useState(() => openAnswers);
   // 'intro' (fresh start only) | 'quiz' | 'confirm_finish' | 'score'
   const [phase,       setPhase]     = useState(() => (savedScore?.data ? "score" : intro && openAnswers.size === 0 && current === 0 ? "intro" : "quiz"));
-  const [introText,   setIntroText] = useState(false);   // intro card: the text slides up a moment after the picture
+  const [introText,   setIntroText] = useState("wait");  // intro card's text: 'wait' (picture only) | 'open' | 'closed' (phones: closed with the X)
   const [pending,     setPending]   = useState(null);    // option tapped, waiting for the server's check
   const [celebration, setCelebration] = useState(null);  // the after-quiz moment's decision, once known
   const [scoreData,   setScoreData] = useState(() => savedScore?.data || null);
   const [shareOpen, setShareOpen] = useState(false);
   const [explainSheet, setExplainSheet] = useState(false); // mobile slide-up sheet
+  // Phones: true from the answer until the note is up. No Next / Read note / edge arrow meanwhile, so nobody
+  // taps past the note by mistake; they appear behind the note and are there when it is closed.
+  const [noteWait, setNoteWait] = useState(false);
   // Floating action bar (shown while the explanation sheet is open) — keeps
   // the question card visible above the dimmed area and resizes the sheet
   // to start right below it (same pattern as SnippetPlayer's reveal sheet).
@@ -197,8 +208,11 @@ export default function QuizPlayer({
   }, [explainSheet]);
 
   // Close the mobile explanation sheet (and any pending open timer) when the question changes
+  const currentRef = useRef(current);
   useEffect(() => {
+    currentRef.current = current;
     setExplainSheet(false);
+    setNoteWait(false);
     return () => clearTimeout(sheetTimerRef.current);
   }, [current]);
 
@@ -294,9 +308,10 @@ export default function QuizPlayer({
   // ── Intro card ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (phase !== "intro") return undefined;
-    const id = setTimeout(() => setIntroText(true), 700);
+    const hasPicture = !!(intro?.image || questions[0]?.asset?.file_path);
+    const id = setTimeout(() => setIntroText("open"), hasPicture && isPhoneWidth() ? INTRO_DELAY_PICTURE : INTRO_DELAY);
     return () => clearTimeout(id);
-  }, [phase]);
+  }, [phase, intro?.image, questions]);
   function startQuiz() {
     if (navigator.vibrate) navigator.vibrate(8);
     setPhase("quiz");
@@ -381,10 +396,15 @@ export default function QuizPlayer({
       next.set(current, { chosen: lockedChoice, isCorrect: lockedChoice === null ? null : isCorrect, revealed: true });
       return next;
     });
-    // Mobile: brief lag so the user sees their choice + the correct answer, then slide up the explanation
-    if (window.matchMedia("(max-width: 899px)").matches) {
+    // Mobile: a pause so the learner takes in their choice + the correct answer, then the explanation slides up.
+    // (Skipped if they swiped to another question while the server was checking.)
+    if (lockedChoice !== null && currentRef.current === current && isPhoneWidth()) {
+      setNoteWait(true);
       clearTimeout(sheetTimerRef.current);
-      sheetTimerRef.current = setTimeout(() => { setExplainSheet(true); }, isCorrect ? 900 : 1300);
+      sheetTimerRef.current = setTimeout(() => {
+        setExplainSheet(true);
+        sheetTimerRef.current = setTimeout(() => setNoteWait(false), NOTE_SLIDE);
+      }, isCorrect ? NOTE_DELAY_CORRECT : NOTE_DELAY_WRONG);
     }
   }
 
@@ -438,7 +458,7 @@ export default function QuizPlayer({
 
   // Mobile: once answered, a tap anywhere on the question area opens the explanation sheet
   function onCardTap(e) {
-    if (!isAnswered || ans?.chosen === null) return;
+    if (!isAnswered || ans?.chosen === null || noteWait) return;   // a double tap on an option must not cut the pause short
     if (!window.matchMedia("(max-width: 899px)").matches) return;
     if (e.target.closest("button")) return; // real buttons keep their own behavior
     clearTimeout(sheetTimerRef.current);
@@ -1022,14 +1042,21 @@ export default function QuizPlayer({
         <div className="qp-intro" onTouchStart={onTouchStart} onTouchEnd={onIntroTouchEnd}>
           <h1 className="qp-intro-title">{quiz.title}</h1>
           {pic && <div className="qp-intro-pic"><img src={pic} alt="" /></div>}
-          <div className={"qp-intro-sheet" + (introText ? " show" : "")}>
+          <div className={"qp-intro-sheet" + (introText === "open" ? " show" : "")}>
+            <button type="button" className="qp-intro-close" aria-label="Close the introduction" onClick={() => setIntroText("closed")}><i className="ti ti-x" aria-hidden="true" /></button>
             {intro?.text && <p className="qp-intro-text fs-body">{intro.text}</p>}
             <p className="qp-intro-meta">{total} question{total === 1 ? "" : "s"}{isTimed ? ` · ${quiz.question_time_limit}s each` : ""}</p>
             <button type="button" className="qp-sheet-next" onClick={startQuiz}>
               Start quiz <i className="ti ti-arrow-right" aria-hidden="true" />
             </button>
-            <p className="qp-intro-hint" aria-hidden="true">or swipe <i className="ti ti-arrow-left" /></p>
           </div>
+          {/* Phones: the introduction was closed to see the picture — a way back to it, and Start */}
+          {introText === "closed" && (
+            <div className="qp-intro-bar">
+              <button type="button" className="qp-read-note" onClick={() => setIntroText("open")}><i className="ti ti-notes" aria-hidden="true" /> Read intro</button>
+              <button type="button" className="qp-sheet-next" onClick={startQuiz}>Start quiz <i className="ti ti-arrow-right" aria-hidden="true" /></button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1041,6 +1068,7 @@ export default function QuizPlayer({
   const isUrgent    = isTimed && qTimeLeft <= 5;
 
   // Options (and the last question's Finish) — in the card, or in the phone slide-up panel
+  const holdActions = noteWait || pending != null;   // see noteWait
   const optionsBlock = q && (
     <div ref={phonePic.optionsRef} className={phonePic.ready ? undefined : "qp-not-ready"}>
       <div className="qp-options">
@@ -1066,7 +1094,7 @@ export default function QuizPlayer({
       {/* Phones (desktop uses the bottom bar): once answered, Next stays here after the note is closed,
           with a way back to the note; on the last question, Finish. */}
       {isAnswered ? (
-        <div className="qp-last-cta qp-after">
+        <div className={"qp-last-cta qp-after" + (holdActions ? " qp-hold" : "")}>
           {ans?.chosen !== null && (
             <button type="button" className="qp-read-note" onClick={() => { clearTimeout(sheetTimerRef.current); setExplainSheet(true); }}>
               <i className="ti ti-notes" aria-hidden="true" /> Read note
@@ -1077,7 +1105,7 @@ export default function QuizPlayer({
             : <button type="button" className="qp-inline-next" onClick={() => { if (navigator.vibrate) navigator.vibrate(8); goNext(); }}>Next question <i className="ti ti-arrow-right" aria-hidden="true" /></button>}
         </div>
       ) : current === total - 1 && (
-        <div className="qp-last-cta">
+        <div className={"qp-last-cta" + (holdActions ? " qp-hold" : "")}>
           <button className="qp-inline-finish" onClick={requestFinish}>
             <i className="ti ti-flag-3" /> Finish quiz
           </button>
@@ -1144,10 +1172,10 @@ export default function QuizPlayer({
 
 
         {/* Phones: arrows at the screen edges show that you can swipe (and can be tapped) */}
-        {!explainSheet && current > 0 && !isTimed && (
+        {!explainSheet && !holdActions && current > 0 && !isTimed && (
           <button type="button" className="qp-edge prev" aria-label="Previous question" onClick={goPrev}><i className="ti ti-chevron-left" /></button>
         )}
-        {!explainSheet && current < total - 1 && (
+        {!explainSheet && !holdActions && current < total - 1 && (
           <button type="button" className={"qp-edge next" + (current === 0 ? " hint" : "")} aria-label="Next question" onClick={goNext}><i className="ti ti-chevron-right" /></button>
         )}
 

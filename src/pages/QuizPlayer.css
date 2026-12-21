@@ -524,6 +524,7 @@
     border: 1.5px solid var(--color-border); border-radius: 999px; background: #fff; color: var(--color-primary);
     font-family: 'Nunito Sans', system-ui, sans-serif; font-size: 0.9375rem; font-weight: 700; cursor: pointer;
   }
+  .qp-hold { visibility: hidden; }   /* 21 Dec: answered, note not up yet — keeps its space so nothing jumps */
   .qp-inline-next:active, .qp-read-note:active { transform: scale(.97); }
 
   /* 12 Dec: quiz intro card — name, picture, then the intro text slides up with a Start button */
@@ -541,8 +542,14 @@
   .qp-intro-text { margin: 0 0 10px; line-height: 1.6; color: var(--color-text-body); white-space: pre-line;
     font-size: calc(1.125rem + 1pt); font-family: 'Nunito Sans', system-ui, sans-serif; }   /* 20 Dec: same size as the explanation (.snip-explanation) */
   .qp-intro-meta { margin: 0 0 12px; font-size: 0.875rem; color: var(--color-text-muted); }
-  .qp-intro-hint { margin: 8px 0 0; text-align: center; font-size: 0.8125rem; color: var(--color-text-muted); }
-  @media (min-width: 900px) { .qp-intro-hint { display: none; } }
+  /* 21 Dec: close button on the introduction (phones, where it covers the picture); it stays put while the text scrolls */
+  .qp-intro-close {
+    float: right; position: sticky; top: 8px; z-index: 1; width: 44px; height: 44px; margin: -8px -8px 4px 8px;
+    display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: 999px;
+    background: #fff; color: var(--color-text-body); font-size: 1.25rem; cursor: pointer;
+  }
+  .qp-intro-bar { display: none; }
+  @media (min-width: 900px) { .qp-intro-close { display: none; } }
   @media (max-width: 899px) {
     .qp-intro { padding: 12px 12px calc(220px + env(safe-area-inset-bottom, 0px)); }
     .qp-intro-title { font-size: 1.5rem; }
@@ -551,10 +558,16 @@
       max-height: 60vh; max-height: 60dvh; overflow-y: auto;
       padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
       transform: translateY(100%); opacity: 1;
+      visibility: hidden; transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94), visibility 0s linear 0.35s;
     }
-    .qp-intro-sheet.show { transform: translateY(0); }
+    .qp-intro-sheet.show { transform: translateY(0); visibility: visible; transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94); }
+    .qp-intro-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 130; display: flex; gap: 8px;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--color-border); background: var(--color-sheet-tint, #fff);
+    }
   }
-  @media (prefers-reduced-motion: reduce) { .qp-intro-sheet { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .qp-intro-sheet, .qp-intro-sheet.show { transition: none; } }
 
   /* 12 Dec: desktop — the bottom bar already has Prev / Finish / Next, so no Read note + Next under the options;
      top bar, quiz timer and bottom bar line up with the quiz card (.qp-body: max 1120px less 1.5rem each side) */
