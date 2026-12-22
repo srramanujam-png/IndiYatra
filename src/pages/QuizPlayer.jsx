@@ -5,7 +5,7 @@ import { track } from "../lib/track";
 import SharePopover from "../components/SharePopover";
 import usePhonePicture from "../hooks/usePhonePicture";
 import { globalStyles } from "../styles/global";
-import { quizShareLink } from "../lib/shareLink";
+import { seriesScoreShareText, quizShareLink } from "../lib/shareLink";
 import styles from "./QuizPlayer.css?raw";
 import Celebration from "../series/Celebration";
 
@@ -705,7 +705,10 @@ export default function QuizPlayer({
 
   // Share the quiz — deep link so the recipient lands on this quiz, not the home page
   const quizShareUrl  = quizShareLink(quiz?.quiz_id);
-  const quizShareText = `${quiz?.title || "IndiYatra Quiz"}\n\nTry this quiz on IndiYatra!`;
+  // on the score screen a series day shares the learner's score ("I got 9/13 in …"); otherwise the plain message
+  const quizShareText = (phase === "score" || phase === "celebrate") && scoreData
+    ? seriesScoreShareText(quiz?.quiz_id, scoreData.correct, scoreData.total, quizShareUrl) || `${quiz?.title || "IndiYatra Quiz"}\n\nTry this quiz on IndiYatra!`
+    : `${quiz?.title || "IndiYatra Quiz"}\n\nTry this quiz on IndiYatra!`;
   function handleShareQuiz() { setShareOpen(true); }
 
   // Explanation content — snippet-style blocks (inline panel on desktop + mobile sheet)

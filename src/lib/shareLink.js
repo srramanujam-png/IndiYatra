@@ -18,3 +18,10 @@ function currentOrigin() {
   try { return typeof window !== "undefined" ? window.location.origin : ""; }
   catch { return ""; }
 }
+
+// The score screen's Share message for a day of the Mahabharata series, with the sharer's score (Gopal, 22 Dec).
+// Other quizzes, or no score yet: null (the player keeps its plain message).
+export function seriesScoreShareText(quizId, correct, total, url) {
+  if (!SERIES_DAY.test(String(quizId ?? "")) || !(total > 0) || !(correct >= 0)) return null;
+  return `I got ${correct}/${total} in IndiYatra's Mahabharata Quiz Series. It is an 18 part daily quiz series and is awesome. You can also try these at ${url}`;
+}
