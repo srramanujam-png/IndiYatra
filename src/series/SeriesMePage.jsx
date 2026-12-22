@@ -60,6 +60,7 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
             <h2 id="pl-board-h" className="pl-label">{t(settings, "leaderboard")}</h2>
             <p className="pl-meta">{t(settings, "leaderboardBody")}</p>
             {!signedIn && <p className="pl-notice">{t(settings, "leaderboardGuest")}</p>}
+            {me && me.total > 0 && <p className="pl-notice">{t(settings, "leaderboardYou", { rank: me.rank, total: me.total.toLocaleString() })}</p>}
             {board.length === 0 ? (signedIn && <p className="pl-body">{t(settings, "leaderboardEmpty")}</p>) : (
               <ol className="pl-board-list">
                 {board.map((r, i) => (
