@@ -15,7 +15,8 @@ function storageKey(userId) {
 
 export function loadSettings(userId = null) {
   try {
-    const raw = localStorage.getItem(storageKey(userId));
+    // own settings first, else the last ones used on this device (so a language chosen as a visitor or guest is kept)
+    const raw = localStorage.getItem(storageKey(userId)) || localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* corrupted/blocked localStorage — fall through to defaults */ }
   return { ...DEFAULT_SETTINGS };
@@ -24,5 +25,6 @@ export function loadSettings(userId = null) {
 export function saveSettings(s, userId = null) {
   try {
     localStorage.setItem(storageKey(userId), JSON.stringify(s));
+    if (userId) localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   } catch { /* private mode / quota — settings just won't persist */ }
 }

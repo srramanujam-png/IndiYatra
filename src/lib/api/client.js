@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_KEY } from "../supabase";
+import { patientLock, fetchWithAuthTimeout } from "../authResilience";
 
 // A sign-in that comes back with an error (e.g. "this Google account already belongs to another IndiYatra account"
 // when a guest tried to keep their progress) carries error / error_code in the address. Read it before the
@@ -17,6 +18,7 @@ function readAuthCallbackError() {
 export const AUTH_CALLBACK_ERROR = typeof window !== "undefined" ? readAuthCallbackError() : null;
 
 export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  global: { fetch: (input, init) => fetchWithAuthTimeout(input, init) },
   auth: {
     persistSession:   true,  // store session in localStorage — survives page refresh
     autoRefreshToken: true,  // silently refresh JWT before it expires
@@ -25,5 +27,6 @@ export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
     // (#/today, #/me…) could overwrite the #access_token before Supabase read it, leaving the learner on
     // their old guest session after a Google sign-in. A ?code is out of the router's way.
     flowType:         "pkce",
+    lock:             (name, acquireTimeout, fn) => patientLock(name, acquireTimeout, fn),   // never waits for ever (see authResilience.js)
   },
 });

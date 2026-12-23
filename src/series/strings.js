@@ -147,7 +147,8 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   noCourse: "This course isn't available right now.",
   loading: "Loading…",
   retry: "Try again",
-  couldNotLoad: "Couldn't load the course. Check your connection and try again.",
+  couldNotLoad: "Can't connect right now. Please try again.",
+  couldNotLoadHelp: "If this keeps happening, turn off any VPN or ad blocker, or switch between Wi-Fi and mobile data.",
 
   // journey
   daysDone: "{n} of {total} days done",
@@ -248,6 +249,11 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   hoursMinutes: "{h} h {m} min",
   days: "{n} days",
 
+  // quiz introduction screen
+  introStart: "Start quiz",
+  introRead: "Read intro",
+  introQuestions: "{n} questions",
+
   // player / quiz return buttons
   backToToday: "Back to Today",
   backToJourney: "Back to Journey",
@@ -256,8 +262,17 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   seeMyMap: "See my map",
 };
 
-// Add translations here, e.g.  hi: { tabToday: "आज", ... }  — keys left out fall back to English.
-export const STRINGS = { en };
+// Add translations here, keyed by languages.language_code (three letters: ben, hin, kan…) — keys left out fall
+// back to English. So far only the quiz introduction screen (23 Dec; not yet read by the translators).
+export const STRINGS = {
+  en,
+  ben: { introStart: "ক্যুইজ শুরু করুন", introRead: "ভূমিকা পড়ুন", introQuestions: "{n}টি প্রশ্ন" },
+  hin: { introStart: "क्विज़ शुरू करें", introRead: "परिचय पढ़ें", introQuestions: "{n} प्रश्न" },
+  kan: { introStart: "ರಸಪ್ರಶ್ನೆ ಪ್ರಾರಂಭಿಸಿ", introRead: "ಪರಿಚಯ ಓದಿ", introQuestions: "{n} ಪ್ರಶ್ನೆಗಳು" },
+  mar: { introStart: "क्विझ सुरू करा", introRead: "प्रस्तावना वाचा", introQuestions: "{n} प्रश्न" },
+  san: { introStart: "प्रश्नोत्तरी आरभ्यताम्", introRead: "परिचयः पठ्यताम्", introQuestions: "{n} प्रश्नाः" },
+  tam: { introStart: "வினாடி வினாவைத் தொடங்கு", introRead: "அறிமுகத்தைப் படி", introQuestions: "{n} கேள்விகள்" },
+};
 
 export function t(settings, key, vars) {
   const code = (settings?.languageCode || "en").toLowerCase();

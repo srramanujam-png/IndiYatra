@@ -8,6 +8,7 @@ import { globalStyles } from "../styles/global";
 import { seriesScoreShareText, quizShareLink } from "../lib/shareLink";
 import styles from "./QuizPlayer.css?raw";
 import Celebration from "../series/Celebration";
+import { t as seriesText } from "../series/strings";
 
 const BLUE = HERITAGE;
 
@@ -804,7 +805,7 @@ export default function QuizPlayer({
         <div className="qp-topbar">
           <img className="qp-logo" src={logoUrl} alt="IndiYatra" />
           <button className="qp-back" onClick={onBack}><i className="ti ti-arrow-left" /> Back</button>
-          <div className="qp-title">{quiz.title}</div>
+          <div className="qp-title">{quiz.display_title || quiz.title}</div>
           <div style={{ width: 60 }} />
         </div>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"center", flex:1, padding:"2rem 1rem" }}>
@@ -846,7 +847,7 @@ export default function QuizPlayer({
           <button className="qp-back" onClick={onBack}>
             <i className="ti ti-arrow-left" /> Back
           </button>
-          <div className="qp-title">{quiz.title}</div>
+          <div className="qp-title">{quiz.display_title || quiz.title}</div>
           <div style={{ width: 60 }} />
         </div>
 
@@ -1048,25 +1049,25 @@ export default function QuizPlayer({
         <div className="qp-topbar">
           <img className="qp-logo" src={logoUrl} alt="IndiYatra" />
           <button className="qp-back" onClick={onBack}><i className="ti ti-arrow-left" /> Back</button>
-          <div className="qp-title-wrap"><div className="qp-title">{quiz.title}</div></div>
+          <div className="qp-title-wrap"><div className="qp-title">{quiz.display_title || quiz.title}</div></div>
           <div style={{ width: 60 }} />
         </div>
         <div className="qp-intro" onTouchStart={onTouchStart} onTouchEnd={onIntroTouchEnd}>
-          <h1 className="qp-intro-title">{quiz.title}</h1>
+          <h1 className="qp-intro-title">{quiz.display_title || quiz.title}</h1>
           {pic && <div className="qp-intro-pic"><img src={pic} alt="" /></div>}
           <div className={"qp-intro-sheet" + (introText === "open" ? " show" : "")}>
             <button type="button" className="qp-intro-close" aria-label="Close the introduction" onClick={() => setIntroText("closed")}><i className="ti ti-x" aria-hidden="true" /></button>
             {intro?.text && <p className="qp-intro-text fs-body">{intro.text}</p>}
-            <p className="qp-intro-meta">{total} question{total === 1 ? "" : "s"}{isTimed ? ` · ${quiz.question_time_limit}s each` : ""}</p>
+            <p className="qp-intro-meta">{total === 1 ? "1 question" : seriesText(settings, "introQuestions", { n: total })}{isTimed ? ` · ${quiz.question_time_limit}s each` : ""}</p>
             <button type="button" className="qp-sheet-next" onClick={startQuiz}>
-              Start quiz <i className="ti ti-arrow-right" aria-hidden="true" />
+              {seriesText(settings, "introStart")} <i className="ti ti-arrow-right" aria-hidden="true" />
             </button>
           </div>
           {/* Phones: the introduction was closed to see the picture — a way back to it, and Start */}
           {introText === "closed" && (
             <div className="qp-intro-bar">
-              <button type="button" className="qp-read-note" onClick={() => setIntroText("open")}><i className="ti ti-notes" aria-hidden="true" /> Read intro</button>
-              <button type="button" className="qp-sheet-next" onClick={startQuiz}>Start quiz <i className="ti ti-arrow-right" aria-hidden="true" /></button>
+              <button type="button" className="qp-read-note" onClick={() => setIntroText("open")}><i className="ti ti-notes" aria-hidden="true" /> {seriesText(settings, "introRead")}</button>
+              <button type="button" className="qp-sheet-next" onClick={startQuiz}>{seriesText(settings, "introStart")} <i className="ti ti-arrow-right" aria-hidden="true" /></button>
             </div>
           )}
         </div>
@@ -1137,7 +1138,7 @@ export default function QuizPlayer({
           <i className="ti ti-arrow-left" /> Back
         </button>
         <div className="qp-title-wrap">
-          <div className="qp-title">{quiz.title}</div>
+          <div className="qp-title">{quiz.display_title || quiz.title}</div>
           <span className="qp-counter">{current + 1}/{total}</span>
         </div>
         <button className="qp-finish" onClick={requestFinish} aria-label="Finish quiz">

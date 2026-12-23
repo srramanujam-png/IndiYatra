@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabaseClient } from "../lib/api/client";
 import { withLocalProgress, nextLockedDay } from "./schedule";
 
+// No answer after this long: say so instead of showing grey blocks for ever (23 Dec: a phone whose network couldn't
+// reach the database). The request is left running, so a slow phone still gets its page if the answer comes later.
+export const SLOW_MS = 12000;
+
 export async function fetchCourseSchedule(courseId, languageId) {
   const { data, error } = await supabaseClient.rpc("get_course_schedule", { p_course_id: courseId, p_language_id: languageId || null });
   if (error) throw new Error(error.message || "Could not load the course");
@@ -22,16 +26,18 @@ export function useSeriesSchedule({ courseId, languageId, userId, completedLesso
     if (!key) return undefined;
     let live = true;
     const sent = Date.now();
+    const slow = setTimeout(() => setRes((r) => ({ key, data: r.data, error: Object.assign(new Error("No answer from the server"), { slow: true }) })), SLOW_MS);
     fetchCourseSchedule(courseId, languageId)
       .then((d) => {
+        clearTimeout(slow);
         if (!live) return;
         const got = Date.now();
         if (d?.serverNow) offsetRef.current = Date.parse(d.serverNow) - Math.round((sent + got) / 2);
         setRes({ key, data: d, error: null });
         setNow(Date.now() + offsetRef.current);
       })
-      .catch((e) => { if (live) setRes((r) => ({ key, data: r.data, error: e })); });
-    return () => { live = false; };
+      .catch((e) => { clearTimeout(slow); if (live) setRes((r) => ({ key, data: r.data, error: e })); });
+    return () => { live = false; clearTimeout(slow); };
   }, [key, courseId, languageId]);
 
   const reload = useCallback(() => setTick((x) => x + 1), []);

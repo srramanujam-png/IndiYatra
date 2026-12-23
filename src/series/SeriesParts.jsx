@@ -43,7 +43,9 @@ export function SeriesStatus({ loading, error, empty, settings, onRetry }) {
   if (error) return (
     <div className="pl-status" role="alert">
       <p>{t(settings, "couldNotLoad")}</p>
-      {onRetry && <button type="button" className="pl-btn ghost" onClick={onRetry}>{t(settings, "retry")}</button>}
+      <p className="pl-meta">{t(settings, "couldNotLoadHelp")}</p>
+      {/* no answer at all: reload the page, because a stuck sign-in check would hold up a plain retry too */}
+      {onRetry && <button type="button" className="pl-btn ghost" onClick={error.slow ? () => window.location.reload() : onRetry}>{t(settings, "retry")}</button>}
     </div>
   );
   if (empty) return <div className="pl-status"><p>{t(settings, "noCourse")}</p></div>;

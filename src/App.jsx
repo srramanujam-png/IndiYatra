@@ -8,7 +8,7 @@ import AuthModal     from "./components/AuthModal";
 import ProfileModal  from "./components/ProfileModal";
 import { supabase, LEVEL_LABELS, DEFAULT_LANG_ID } from "./lib/supabase";
 import { pageToHash, parseHash, isDeepHash } from "./lib/router";
-import { loadSettings, saveSettings, DEFAULT_SETTINGS } from "./hooks/useSettings";
+import { loadSettings, saveSettings } from "./hooks/useSettings";
 import { onFetchError } from "./lib/fetchStatus";
 import { DEFAULT_SNIPPET_SHARE_MSG, PLAYLIST } from "./config/appStrings";
 import { track } from "./lib/track";
@@ -230,11 +230,11 @@ export default function App() {
       setIsAdmin(false);
       setIsCreator(false);
       setUserEditorialRole(null);
-      setSettings({ ...DEFAULT_SETTINGS });
+      setSettings(loadSettings());   // the language chosen on this device
       return;
     }
-    if (user.is_anonymous) return; // guests keep local-only state
     setSettings(loadSettings(user.id));
+    if (user.is_anonymous) return; // guests keep local-only state
     loadCompletions(user.id).then(({ data }) => {
       if (data && data.length > 0) {
         setCompletedLessons(new Set(data.map(c => c.lesson_id)));
@@ -696,7 +696,8 @@ export default function App() {
       if (!(await ensureQuizSession())) return;
       const [quizzes, rows] = await Promise.all([supabase("quiz_sets", `?quiz_id=eq.${encodeURIComponent(day.quizId)}&select=*`), seriesRows(day)]);
       if (!quizzes?.length) { showToast(pt(settings, "quizLoadFailed"), 4000); return; }
-      await openQuiz(quizzes[0], { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage,
+      // display_title: the day's name in the learner's language, for the screen only. quiz.title stays English for likes and sharing.
+      await openQuiz({ ...quizzes[0], display_title: day.name || null }, { course: seriesCourseObj(), lesson: rows ? { ...rows.lesson, lesson_name: day.name } : null, returnPage,
         intro: { image: day.coverImageUrl || rows?.lesson?.cover_image_url || null, text: quizzes[0].description || day.description || null } });
     } catch (e) {
       console.warn("openSeriesQuiz:", e);
