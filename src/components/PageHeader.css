@@ -145,37 +145,42 @@
     display: flex; align-items: center; gap: 2px; flex-shrink: 0;
   }
 
-  /* ── Bottom tab bar ───────────────────────────────────────── */
+  /* ── Bottom tab bar ─────────────────────────────────────────
+     The app's light saffron (as on the streak badge and the locked Journey cards) with its brown text, so people
+     notice the bar; the page you are on is a brand saffron pill with dark ink (white on #FF8E00 is only 2.3:1). */
   .btm-nav {
     position: fixed; bottom: 0; left: 0; right: 0;
-    background: #fff; border-top: 1px solid var(--color-border);
-    display: flex; align-items: flex-start; justify-content: space-around;
-    padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+    background: #FFF3E3; border-top: 1px solid #F5D9A8;
+    box-shadow: 0 -2px 10px rgba(16, 24, 40, 0.10);
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     z-index: 200;
   }
   .btm-tab {
-    flex: 1; background: none; border: none; cursor: pointer;
+    flex: 1; min-width: 0; background: none; border: none; cursor: pointer;
     display: flex; flex-direction: column; align-items: center;
-    padding: 0; min-height: 44px;
+    padding: 0; min-height: 48px;
+    -webkit-tap-highlight-color: transparent;
   }
   .btm-tab-inner {
-    display: flex; flex-direction: column; align-items: center;
-    gap: 2px; padding: 5px 14px; border-radius: 999px;
-    border: 1.5px solid transparent;
-    transition: background 0.12s, border-color 0.12s;
+    display: flex; flex-direction: column; align-items: center; box-sizing: border-box;
+    gap: 3px; min-width: 76px; padding: 5px 8px 6px; border-radius: 14px;
+    transition: background 0.12s;
   }
-  .btm-tab-inner svg, .btm-tab-inner i { color: var(--color-text-body); transition: color 0.12s; }
-  .btm-tab:hover .btm-tab-inner:not(.active) { border-color: var(--color-accent); }
-  .btm-tab:hover .btm-tab-inner:not(.active) svg,
-  .btm-tab:hover .btm-tab-inner:not(.active) i { color: var(--color-accent); }
-  .btm-tab:hover .btm-tab-inner:not(.active) .btm-label { color: var(--color-accent); }
-  .btm-tab-inner.active { background: none; border-color: transparent; }
-  .btm-tab-inner.active svg, .btm-tab-inner.active i { color: var(--color-primary); }
-  .btm-tab-inner.active .btm-label { color: var(--color-primary); }
+  .btm-tab-inner svg, .btm-tab-inner i { color: #8A4B00; transition: color 0.12s; }
+  .btm-tab-inner i { font-size: 24px !important; }   /* the icon carries an inline 20px for the desktop bar */
   .btm-label {
-    font-size: 10px; font-weight: 600; color: var(--color-text-body); line-height: 1;
+    font-size: 15px; font-weight: 700; color: #8A4B00; line-height: 1.2; white-space: nowrap;
     transition: color 0.12s; font-family: 'Nunito Sans', system-ui, sans-serif;
   }
+  @media (hover: hover) {
+    .btm-tab:hover .btm-tab-inner:not(.active) { background: rgba(255, 142, 0, 0.16); }
+  }
+  .btm-tab:focus-visible { outline: none; }
+  .btm-tab:focus-visible .btm-tab-inner { outline: 3px solid var(--color-text-main); outline-offset: -1px; }
+  .btm-tab-inner.active { background: var(--color-accent); }
+  .btm-tab-inner.active svg, .btm-tab-inner.active i,
+  .btm-tab-inner.active .btm-label { color: var(--color-text-main); }
 
   /* ── Mini language / font-size dropdowns ─────────────────── */
   .hdr-mini-wrap { position: relative; flex-shrink: 0; }

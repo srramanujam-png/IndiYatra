@@ -222,6 +222,7 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   leaderboard: "Leaderboard",
   leaderboardBody: "Ranked by questions answered right the first time. On the same score, whoever got there first is higher.",
   leaderboardYou: "You: #{rank} of {total}",
+  leaderboardStaff: "You would be #{rank}, with {total} players on the board. Only you can see this: the team is not on the public list.",
   leaderboardGuest: "Sign in to appear on the leaderboard.",
   leaderboardEmpty: "No one on the board yet. Answer a question to be the first!",
   correctN: "{n} right",

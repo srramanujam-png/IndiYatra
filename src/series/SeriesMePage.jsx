@@ -18,15 +18,23 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
   const userId = user?.id || null;
   const [qp, setQp] = useState(null);
   const [board, setBoard] = useState(null);
+  const [staffPlace, setStaffPlace] = useState(null);   // Creators and Admins: where they would stand, shown only to them
 
   useEffect(() => {
     if (!userId || !courseId) return undefined;
     let live = true;
     supabaseClient.rpc("course_quiz_progress", { p_course_id: courseId }).then(({ data }) => { if (live) setQp(data || null); });
     supabaseClient.rpc("course_quiz_leaderboard", { p_course_id: courseId, p_limit: 10 })
-      .then(({ data, error }) => { if (live) setBoard(error ? [] : data || []); });
+      .then(async ({ data, error }) => {
+        if (!live) return;
+        setBoard(error ? [] : data || []);
+        if (error || !signedIn || (data || []).some((r) => r.is_me)) { setStaffPlace(null); return; }
+        // Not on the board: the server answers only for staff (nothing for a player without a right answer yet).
+        const { data: place } = await supabaseClient.rpc("course_quiz_my_staff_place", { p_course_id: courseId });
+        if (live) setStaffPlace(place?.[0] || null);
+      });
     return () => { live = false; };
-  }, [userId, courseId, refreshKey]);
+  }, [userId, signedIn, courseId, refreshKey]);
 
   const s = meStats(days, userId ? qp : null, now);
   const me = (board || []).find((r) => r.is_me);
@@ -51,7 +59,7 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
             <Stat label={t(settings, "statQuizzesTaken")} value={`${s.taken}/${s.released}`} />
             <Stat label={t(settings, "statQuestionsTried")} value={qp ? `${s.tried}/${s.total}` : dash} />
             <Stat label={t(settings, "statRight")} value={s.pct != null ? `${s.pct}%` : dash} />
-            <Stat label={t(settings, "statRank")} value={me ? `#${me.rank}` : dash} />
+            <Stat label={t(settings, "statRank")} value={me ? `#${me.rank}` : staffPlace ? `#${staffPlace.rank}` : dash} />
           </div>
         )}
 
@@ -61,6 +69,7 @@ export default function SeriesMePage({ settings, user, courseId, days, now, refr
             <p className="pl-meta">{t(settings, "leaderboardBody")}</p>
             {!signedIn && <p className="pl-notice">{t(settings, "leaderboardGuest")}</p>}
             {me && me.total > 0 && <p className="pl-notice">{t(settings, "leaderboardYou", { rank: me.rank, total: me.total.toLocaleString() })}</p>}
+            {!me && staffPlace && <p className="pl-notice">{t(settings, "leaderboardStaff", { rank: staffPlace.rank, total: staffPlace.total.toLocaleString() })}</p>}
             {board.length === 0 ? (signedIn && <p className="pl-body">{t(settings, "leaderboardEmpty")}</p>) : (
               <ol className="pl-board-list">
                 {board.map((r, i) => (
