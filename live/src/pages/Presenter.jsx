@@ -100,7 +100,10 @@ export default function Presenter({ sessionId }) {
 
   function next() { if (s?.status === "lobby" ? s.players > 0 || window.confirm("No one has joined yet. Start anyway?") : true) step(s?.status === "lobby" ? "start" : "next"); }
 
-  const fitRef = useFit([s?.phase, s?.question_number, s?.explain_now, s?.paused, s?.skipped, s?.top?.length, !!s?.overall, brokenPic, settings.large_text, settings.show_image].join(":"), { min: 0.5 });
+  const fitRef = useFit([s?.phase, s?.question_number, s?.explain_now, s?.paused, s?.skipped, s?.top?.length, !!s?.overall, brokenPic, settings.large_text, settings.show_image].join(":"), {
+    min: 0.5, max: s?.question?.image_url && settings.show_image ? 1.35 : 1.7,   // with a picture, leave it room
+    hold: s?.phase === "question" || s?.phase === "reveal" ? s.question_number : null,
+  });
 
   if (error && !s) return <><Brand /><Message title="Can't open this game" action={<button className="btn primary" onClick={() => go("/host")}>Back to quizzes</button>}>{errorText(error)}</Message></>;
   if (!s) return <><Brand /><div className="spinner" /></>;

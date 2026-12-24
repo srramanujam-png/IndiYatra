@@ -29,6 +29,7 @@ Hindi screens, polls and word clouds.
   the public Supabase storage bucket `live-quiz-images`, in a folder per QuizHost.
 - Imported quizzes are kept separately from IndiYatra's quizzes (`live_custom_quizzes`). Only their QuizHost (and
   admins) can host them, from a link like `#/launch/c-<id>`. Admins can disable or delete any imported quiz.
+- QuizHosts can host IndiYatra quizzes only once they are published and their day has opened (admins: any quiz).
 - Limits (in `live_config`): 100 questions per quiz, 50 quizzes per QuizHost.
 
 ## Results on participants' screens (online and remote games)
@@ -49,7 +50,7 @@ Hindi screens, polls and word clouds.
 
 ## Big screen layout
 
-- Everything fits the height of the window: `lib/useFit.js` shrinks text and spacing as needed, also after zooming.
+- Everything fits the height of the window: `lib/useFit.js` enlarges or shrinks text and spacing to fill it, also after zooming.
 - Picture questions: the question runs across the screen, answers on the left, picture on the right.
 - Game buttons are at the bottom; room and screen buttons slide in over the screen from the
   left edge (mouse to the edge, or tap the "More" tab).
@@ -71,7 +72,9 @@ Hindi screens, polls and word clouds.
    `supabase/tests/live_quiz_checks.sql` — every row must say PASS. Then run
    `supabase/migrations/20261224000200_live_sheet_quizzes.sql` and `supabase/tests/live_sheet_quizzes_checks.sql`. Then run
    `supabase/migrations/20261224000300_live_phone_results.sql` and `supabase/tests/live_phone_results_checks.sql`. Then run
-   `supabase/migrations/20261224000400_live_next_quiz.sql` and `supabase/tests/live_next_quiz_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
+   `supabase/migrations/20261224000400_live_next_quiz.sql` and `supabase/tests/live_next_quiz_checks.sql`. Then run
+   `supabase/migrations/20261224000500_live_close_all.sql` and `supabase/tests/live_close_all_checks.sql`,
+   `supabase/migrations/20261224000600_live_host_released_only.sql` and `supabase/tests/live_host_released_only_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
    as usual. Rollback: `supabase/rollback/20261224000100_live_quiz_rollback.sql`.
 2. **Sign-in redirect.** Supabase → Authentication → URL Configuration → Redirect URLs: add
    `https://live.indiyatra.in/**` (and `http://localhost:5173/**` for local testing).
@@ -92,6 +95,11 @@ cp .env.example .env      # fill in the Supabase URL and anon key
 npm install
 npm run dev               # http://localhost:5173
 ```
+
+## Close all live quizzes
+
+On the host page, **Close all my live quizzes** ends every quiz you still have open. Admins also see how many are open
+across all hosts and can close those too. Players go to the final results and results are kept.
 
 ## Day to day (SQL Editor)
 

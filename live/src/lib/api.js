@@ -33,6 +33,8 @@ export const hostState     = (sessionId)                 => rpc("live_host_state
 export const hostAction    = (sessionId, action, arg = {}) => rpc("live_host_action", { p_session: sessionId, p_action: action, p_arg: arg });
 export const mySessions    = ()                          => rpc("live_my_sessions", { p_limit: 30 });
 export const results       = (sessionId)                 => rpc("live_results", { p_session: sessionId });
+export const openCounts    = ()                          => rpc("live_open_counts");
+export const closeAll      = (everyone = false)          => rpc("live_close_all", { p_everyone: everyone });
 export const overallResults = (sessionId)                => rpc("live_overall_results", { p_session: sessionId });
 
 // ── Players (no account) ──

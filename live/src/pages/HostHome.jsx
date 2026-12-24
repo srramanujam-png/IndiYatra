@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { deleteCustomQuiz, myCustomQuizzes, mySessions, quizCatalog } from "../lib/api";
+import { closeAll, deleteCustomQuiz, myCustomQuizzes, mySessions, openCounts, quizCatalog } from "../lib/api";
 import { hostLink } from "../lib/importer";
 import { supabase, errorText } from "../lib/supabase";
 import { go } from "../lib/router";
+import { poke } from "../lib/realtime";
 import { Brand } from "../components/ui.jsx";
 
 export default function HostHome({ auth, after = null, afterMode = null }) {
@@ -18,7 +19,32 @@ export default function HostHome({ auth, after = null, afterMode = null }) {
     }, 250);
     return () => clearTimeout(id);
   }, [search]);
-  useEffect(() => { mySessions().then(setSessions).catch(() => {}); }, []);
+  const [open, setOpen] = useState(null);       // live quizzes still open: { mine, everyone (admins only) }
+  const [closing, setClosing] = useState(false);
+  const loadSessions = () => Promise.all([
+    mySessions().then(setSessions).catch(() => {}),
+    openCounts().then(setOpen).catch(() => setOpen(null)),
+  ]);
+  useEffect(() => { loadSessions(); }, []);
+  async function closeOpen(everyone) {
+    setClosing(true); setError("");
+    try {
+      const now = await openCounts();            // fresh numbers for the question
+      setOpen(now);
+      const n = everyone ? now.everyone : now.mine;
+      if (n.quizzes === 0) { await loadSessions(); return; }
+      const who = everyone ? `every live quiz on the site (${n.quizzes} open, including other hosts')` : `your ${count(n.quizzes, "live quiz", "live quizzes")}`;
+      const people = n.players > 0 ? ` ${count(n.players, "player goes", "players go")} straight to the final results.` : "";
+      if (!window.confirm(`Close ${who}?${people} This can't be undone.`)) return;
+      const ids = await closeAll(everyone);
+      ids.slice(0, 50).forEach(poke);            // tells their screens now; any others notice within 8 seconds
+      await loadSessions();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setClosing(false);
+    }
+  }
   const [mine, setMine] = useState(null);
   const [copied, setCopied] = useState(null);
   const loadMine = () => myCustomQuizzes(false).then(setMine).catch(() => setMine([]));
@@ -53,11 +79,14 @@ export default function HostHome({ auth, after = null, afterMode = null }) {
         )}
         {!after && live.length > 0 && (
           <section>
-            <h2>Live now</h2>
+            <div className="section-head">
+              <h2>Live now</h2>
+              {open?.mine.quizzes > 0 && <button className="btn close-all" disabled={closing} onClick={() => closeOpen(false)}>Close all my live quizzes</button>}
+            </div>
             <ul className="session-list">
               {live.map(s => (
                 <li key={s.session_id}>
-                  <div><b>{s.title}</b><span className="muted"> · code {s.join_code} · {s.players} players</span></div>
+                  <div><b>{s.title}</b><span className="muted"> · code {s.join_code} · {count(s.players, "player", "players")}</span></div>
                   <div className="row">
                     <button className="btn primary" onClick={() => go(`/present/${s.session_id}`)}>Open big screen</button>
                     <button className="btn ghost" onClick={() => go(`/remote/${s.session_id}`)}>Phone remote</button>
@@ -65,6 +94,13 @@ export default function HostHome({ auth, after = null, afterMode = null }) {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {!after && open?.everyone?.quizzes > open?.mine.quizzes && (
+          <section className="section-head all-hosts">
+            <span><b>All hosts:</b> {count(open.everyone.quizzes, "live quiz", "live quizzes")} open, {count(open.everyone.players, "player", "players")}</span>
+            <button className="btn close-all" disabled={closing} onClick={() => closeOpen(true)}>Close all for every host</button>
           </section>
         )}
 
@@ -142,3 +178,5 @@ export default function HostHome({ auth, after = null, afterMode = null }) {
     </div>
   );
 }
+
+function count(n, one, many) { return `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`; }

@@ -48,7 +48,7 @@ export default function Hosts({ auth }) {
         {error && <p className="error" role="alert">{error}</p>}
         <section>
           <h2>QuizHosts</h2>
-          <p className="muted">QuizHosts can import their own quizzes from Google Sheets and host full games. Search by name or email to add someone; they need an IndiYatra account.</p>
+          <p className="muted">QuizHosts can import their own quizzes from Google Sheets and host full games of those and of IndiYatra quizzes that are already open. Search by name or email to add someone; they need an IndiYatra account.</p>
           <input className="search" type="search" placeholder="Search by name or email" value={search} onChange={e => setSearch(e.target.value)} />
           {people === null ? <div className="spinner" /> : people.length === 0 ? (
             <p className="muted">{search ? "No one found." : "No QuizHosts yet. Search above to add someone."}</p>
