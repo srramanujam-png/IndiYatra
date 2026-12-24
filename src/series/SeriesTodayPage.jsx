@@ -4,7 +4,7 @@ import { t, formatDay, countdownText } from "./strings";
 import { todayDay, todayStep, nextLockedDay, missedDays, streak, doneCount, isDone, hasQuiz, isQuizOnly } from "./schedule";
 import PromoCard from "./PromoCard";
 import { SeriesFrame, Cover, Countdown, SeriesStatus } from "./SeriesParts";
-import useQuizPlayCounts from "./useQuizPlayCounts";
+import useQuizStats from "./useQuizStats";
 
 export default function SeriesTodayPage({ settings, user, course, days, now, loading, error, onReload, mapPercent = null,
   canPlay = false, isGuest = false, guestNudge = "", openingDayId = null,
@@ -23,8 +23,8 @@ export default function SeriesTodayPage({ settings, user, course, days, now, loa
   const total = days?.length || 0;
   const allDone = total > 0 && doneCount(days) === total;
   const snippetPos = today && Number.isInteger(today.snippetIndex) ? Math.min(today.snippetIndex + 1, today.snippetCount || 1) : 0;
-  const plays = useQuizPlayCounts(course?.courseId);
-  const todayPlays = today?.quizId ? plays[today.quizId] || 0 : 0;
+  const stat = useQuizStats(course?.courseId);
+  const todayPlays = today?.quizId ? stat[today.quizId]?.n || 0 : 0;
   const readFrac = today?.snippetCount ? (step === "start" ? 0 : step === "continue" ? snippetPos / today.snippetCount : 1) : 0;
 
   // finished today's quiz: it can be taken again from here (the same retake as on the score screen and in Journey)

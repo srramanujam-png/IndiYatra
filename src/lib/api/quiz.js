@@ -651,10 +651,14 @@ export async function attachQuizHistory(quizId, questions) {
   } catch { return { questions, finishedBefore: 0 }; }
 }
 
-// Finished attempts per quiz of a course, retakes included: { [quizId]: n } ("128 played").
-export async function getQuizPlayCounts(courseId) {
+// Numbers per quiz of a course, at most 10 minutes old: { [quizId]: { n, avg, max } }. n = finished attempts, retakes
+// included ("128 played"); avg = average share of points (0 to 1) on people's first go, missing until 20 have finished.
+export async function getQuizStats(courseId) {
   if (!courseId) return {};
-  const { data, error } = await supabaseClient.rpc("quiz_play_counts", { p_course_id: courseId });
-  if (error) { console.warn("[getQuizPlayCounts]", error.message); return {}; }
-  return data || {};
+  const { data, error } = await supabaseClient.rpc("quiz_stats", { p_course_id: courseId });
+  if (!error) return data || {};
+  // before 20261224000100_quiz_stats.sql is run: the played numbers alone
+  const old = await supabaseClient.rpc("quiz_play_counts", { p_course_id: courseId });
+  if (old.error) { console.warn("[getQuizStats]", old.error.message); return {}; }
+  return Object.fromEntries(Object.entries(old.data || {}).map(([id, n]) => [id, { n }]));
 }

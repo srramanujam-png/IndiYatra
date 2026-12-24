@@ -267,6 +267,7 @@
   .qp-score-numbers {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; margin-bottom: 16px;
   }
+  .qp-score-avg { margin: 0 0 16px; font-size: 0.9375rem; font-weight: 600; color: var(--color-text-body); }
   .qp-score-stat { text-align: center; }
   .qp-score-stat-num { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 2rem; font-weight: 500; line-height: 1; }
   .qp-score-stat-lbl { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); margin-top: 2px; }

@@ -167,6 +167,8 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   statePreview: "Preview",
   quizScore: "Quiz {score}/{max}",
   playedCount: "{n} played",
+  averageScore: "Average {avg}/{max}",
+  averageScoreLong: "Average score of all players: {avg} / {max}",
 
   // after a quiz (Celebration.jsx). Verse lines: \n starts a new line.
   celebrateQuizDone: "Quiz complete · {title}",
