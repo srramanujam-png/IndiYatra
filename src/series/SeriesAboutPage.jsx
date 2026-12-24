@@ -94,6 +94,7 @@ export default function SeriesAboutPage({ settings, aboutText = "", teamText = "
       </Fold>
       {team.length > 0 && (
         <Fold id="pl-team-list" icon="ti-users" title={t(settings, "teamTitle")}>
+          <p className="pl-team-intro">{t(settings, "teamIntro")}</p>
           <ul className="pl-team-list">{team.map((m, i) => <Member key={i} id={`pl-member-${i}`} {...m} />)}</ul>
         </Fold>
       )}

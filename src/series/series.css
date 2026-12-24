@@ -238,6 +238,7 @@
 .pl-fold .pl-tile-go { transition: transform .15s ease; }
 .pl-fold.open > .pl-fold-h .pl-tile-go, .pl-team-list li.open .pl-tile-go { transform: rotate(180deg); }
 .pl-fold .pl-about { background: none; box-shadow: none; border-radius: 0; }
+.pl-team-intro { margin: 0 16px; padding: 14px 0; border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-body); }
 .pl-team-list { list-style: none; margin: 0; padding: 0 16px 8px; font-family: var(--font-body); }
 .pl-team-list li + li { border-top: 1px solid var(--color-border); }
 .pl-team-list h3 { margin: 0; }
