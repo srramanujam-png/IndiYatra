@@ -179,7 +179,11 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .q-text { font: 700 2.3rem var(--font-body); color: var(--color-text-main); flex: 1; text-align: center; }
 .present.large .q-text { font-size: 3rem; }
 .present.large .tile { font-size: 1.7rem; padding: 24px; }
-.q-img { display: block; max-height: 30vh; max-width: 100%; margin: 0 auto 24px; border-radius: 10px; }
+.stage.with-pic { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: calc(100vh - 140px); }
+.stage.with-pic .q-text { text-align: left; font-size: 2rem; }
+.stage.with-pic .tiles { grid-template-columns: 1fr; gap: 12px; }
+.stage-pic { display: flex; align-items: center; justify-content: center; height: 100%; }
+.stage-pic img { display: block; width: 100%; max-height: calc(100vh - 160px); object-fit: contain; border-radius: 10px; }
 .present .tile { font-size: 1.45rem; }
 .answered { text-align: center; color: var(--color-text-muted); font-size: 1.15rem; margin-top: 20px; }
 .huge { font-size: 4rem; }
@@ -211,8 +215,11 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
   .big-code { font-size: 3rem; }
   .q-text { font-size: 1.5rem; }
   .stage { padding: 16px; }
+  .stage.with-pic { grid-template-columns: 1fr; min-height: 0; }
+  .stage-pic img { max-height: 40vh; }
   .present-top { flex-direction: column; gap: 2px; padding: 10px 16px; }
   .field { flex-direction: column; align-items: stretch; }
   .field select, .field input[type=number] { width: 100%; max-width: none; }
   .field .switch { align-self: flex-start; }
 }
+.present.large .stage.with-pic .q-text { font-size: 2.5rem; }

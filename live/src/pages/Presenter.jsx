@@ -12,6 +12,7 @@ export default function Presenter({ sessionId }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [showRemote, setShowRemote] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [brokenPic, setBrokenPic] = useState(null);   // a picture that failed to load: fall back to the one-column layout
   const [idle, setIdle] = useState(false);
   const ms = useCountdown(s?.remaining_ms ?? null, stamp, s?.paused);
   const settings = s?.settings || {};
@@ -104,6 +105,7 @@ export default function Presenter({ sessionId }) {
   const revealed = s.status === "reveal" || s.status === "leaderboard";
   const showBars = revealed || settings.live_bars;
   const maxCount = Math.max(1, ...Object.values(s.counts || {}));
+  const hasPic = !!(settings.show_image && q?.image_url && brokenPic !== q.image_url);
   const showExplain = revealed && q?.explanation && (settings.show_explanation === "always" || (settings.show_explanation === "host" && s.explain_now));
 
   return (
@@ -141,30 +143,36 @@ export default function Presenter({ sessionId }) {
       )}
 
       {(s.phase === "question" || revealed) && q && s.status !== "leaderboard" && (
-        <main className="stage">
-          <div className="stage-head">
-            <h1 className="q-text">{q.text}</h1>
-            {s.phase === "question" && <TimerRing ms={ms} total={(settings.time_limit || 0) + 0} size={84} />}
+        <main className={"stage" + (hasPic ? " with-pic" : "")}>
+          <div className="stage-main">
+            <div className="stage-head">
+              <h1 className="q-text">{q.text}</h1>
+              {s.phase === "question" && <TimerRing ms={ms} total={(settings.time_limit || 0) + 0} size={84} />}
+            </div>
+            <div className="tiles">
+              {q.options.map((o, i) => {
+                const n = s.counts?.[o] ?? 0;
+                const isRight = o === q.correct_option;
+                return (
+                  <div key={o} className={"tile " + TILE[i].cls + (revealed ? (isRight ? " right" : " dim") : "")}>
+                    <span className="shape" aria-hidden="true">{TILE[i].shape}</span>
+                    <span className="opt">{o}</span>
+                    {showBars && <span className="count">{n}</span>}
+                    {showBars && <span className="bar" style={{ width: `${(n / maxCount) * 100}%` }} />}
+                    {revealed && isRight && <span className="tick" aria-label="correct">✓</span>}
+                  </div>
+                );
+              })}
+            </div>
+            {s.phase === "question" && <p className="answered">{s.answered} of {s.players} have answered{s.paused ? " · paused" : ""}</p>}
+            {s.skipped && revealed && <p className="answered">Question skipped</p>}
+            {showExplain && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
           </div>
-          {settings.show_image && q.image_url && <img className="q-img" src={q.image_url} alt="" />}
-          <div className="tiles">
-            {q.options.map((o, i) => {
-              const n = s.counts?.[o] ?? 0;
-              const isRight = o === q.correct_option;
-              return (
-                <div key={o} className={"tile " + TILE[i].cls + (revealed ? (isRight ? " right" : " dim") : "")}>
-                  <span className="shape" aria-hidden="true">{TILE[i].shape}</span>
-                  <span className="opt">{o}</span>
-                  {showBars && <span className="count">{n}</span>}
-                  {showBars && <span className="bar" style={{ width: `${(n / maxCount) * 100}%` }} />}
-                  {revealed && isRight && <span className="tick" aria-label="correct">✓</span>}
-                </div>
-              );
-            })}
-          </div>
-          {s.phase === "question" && <p className="answered">{s.answered} of {s.players} have answered{s.paused ? " · paused" : ""}</p>}
-          {s.skipped && revealed && <p className="answered">Question skipped</p>}
-          {showExplain && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
+          {hasPic && (
+            <div className="stage-pic">
+              <img src={q.image_url} alt="" onError={() => setBrokenPic(q.image_url)} />
+            </div>
+          )}
         </main>
       )}
 
