@@ -42,10 +42,10 @@ export default function App() {
 
   if (HOST_ROUTES.has(route.name)) {
     if (auth.loading || needsSignIn) return <><Brand /><div className="spinner" aria-label="Loading" /></>;
-    if (route.name === "host") return <HostHome auth={auth} />;
-    if (route.name === "launch") return <Launch auth={auth} quizId={route.id} mode={route.query.mode} />;
-    if (route.name === "present") return <Presenter sessionId={route.id} />;
-    if (route.name === "remote") return <Remote sessionId={route.id} />;
+    if (route.name === "host") return <HostHome auth={auth} after={route.query.after} afterMode={route.query.mode} />;
+    if (route.name === "launch") return <Launch auth={auth} quizId={route.id} mode={route.query.mode} after={route.query.after} />;
+    if (route.name === "present") return <Presenter key={route.id} sessionId={route.id} />;
+    if (route.name === "remote") return <Remote key={route.id} sessionId={route.id} />;
     if (route.name === "import") return <Import auth={auth} quizId={route.id} />;
     if (route.name === "hosts") return <Hosts auth={auth} />;
   }

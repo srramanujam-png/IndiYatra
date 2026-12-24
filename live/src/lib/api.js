@@ -13,6 +13,8 @@ export const whoami        = ()                          => rpc("live_whoami");
 export const quizCatalog   = (search = "", limit = 60)   => rpc("live_quiz_catalog", { p_search: search || null, p_limit: limit });
 export const createSession = (quizId, mode, settings, language = "LANG_03") =>
   rpc("live_create_session", { p_quiz_id: quizId, p_mode: mode, p_settings: settings, p_language: language });
+export const nextQuiz      = (afterSession, quizId, customQuizId, settings) =>
+  rpc("live_next_quiz", { p_session: afterSession, p_quiz_id: quizId, p_custom_quiz: customQuizId, p_settings: settings });
 export const createCustomSession = (customQuizId, settings) =>
   rpc("live_create_session", { p_custom_quiz: customQuizId, p_mode: "admin", p_settings: settings });
 
@@ -31,11 +33,13 @@ export const hostState     = (sessionId)                 => rpc("live_host_state
 export const hostAction    = (sessionId, action, arg = {}) => rpc("live_host_action", { p_session: sessionId, p_action: action, p_arg: arg });
 export const mySessions    = ()                          => rpc("live_my_sessions", { p_limit: 30 });
 export const results       = (sessionId)                 => rpc("live_results", { p_session: sessionId });
+export const overallResults = (sessionId)                => rpc("live_overall_results", { p_session: sessionId });
 
 // ── Players (no account) ──
 export const joinGame      = (code, nickname)            => rpc("live_join", { p_code: code, p_nickname: nickname });
 export const playerState   = (p)                         => rpc("live_player_state", { p_session: p.session_id, p_player: p.player_id, p_secret: p.secret });
 export const answer        = (p, idx, option)            => rpc("live_answer", { p_session: p.session_id, p_player: p.player_id, p_secret: p.secret, p_idx: idx, p_option: option });
+export const followGame    = (p)                         => rpc("live_follow", { p_session: p.session_id, p_player: p.player_id, p_secret: p.secret });
 
 // The player's seat in a game, kept on this phone so a reload rejoins.
 const SEAT_KEY = "iylive-seat";

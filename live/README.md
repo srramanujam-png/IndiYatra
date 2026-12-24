@@ -39,12 +39,32 @@ Hindi screens, polls and word clouds.
 - The host can switch it during a game with **Phone results** on the big screen or the phone remote.
 - Totals are counted once per question, at the reveal (`live_session_questions.counts`).
 
+## Quiz after quiz
+
+- On the winners screen the host presses **Start another quiz** and picks one. Everyone still on the page moves into
+  its lobby by themselves (`live_follow`), with the same nickname and the same join code.
+- Each quiz starts at zero, with its own leaderboard, winners and CSV. **Finish and show overall winners** adds up all
+  the quizzes (`live_overall`) for the big screen, every phone and the overall CSV.
+- Someone who taps Leave and joins again counts as a new person.
+
+## Host presses
+
+- The main button says what it does next: Start · Stop and Show · Show leaderboard · Next question · Show winners.
+- It pauses for 2 seconds after every screen change and is off during "Get ready". The database also ignores a press
+  meant for a screen that has already moved on (`expect` in `live_host_action`), e.g. big screen and remote together.
+
+## Participant screens
+
+- Answers are shuffled on each phone (`lib/shuffle.js`), so every participant has their own order; a reload keeps it.
+- The question screen shrinks text and spacing just enough to avoid scrolling (`lib/useFit.js`).
+
 ## Set up (once)
 
 1. **Database.** In the Supabase SQL Editor run `supabase/migrations/20261224000100_live_quiz.sql`, then
    `supabase/tests/live_quiz_checks.sql` — every row must say PASS. Then run
    `supabase/migrations/20261224000200_live_sheet_quizzes.sql` and `supabase/tests/live_sheet_quizzes_checks.sql`. Then run
-   `supabase/migrations/20261224000300_live_phone_results.sql` and `supabase/tests/live_phone_results_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
+   `supabase/migrations/20261224000300_live_phone_results.sql` and `supabase/tests/live_phone_results_checks.sql`. Then run
+   `supabase/migrations/20261224000400_live_next_quiz.sql` and `supabase/tests/live_next_quiz_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
    as usual. Rollback: `supabase/rollback/20261224000100_live_quiz_rollback.sql`.
 2. **Sign-in redirect.** Supabase → Authentication → URL Configuration → Redirect URLs: add
    `https://live.indiyatra.in/**` (and `http://localhost:5173/**` for local testing).

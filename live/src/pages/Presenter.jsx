@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { results } from "../lib/api";
+import { overallResults, results } from "../lib/api";
 import { errorText } from "../lib/supabase";
 import { useCountdown } from "../lib/hooks";
 import { useHostGame } from "../lib/useHostGame";
 import { go, joinLink } from "../lib/router";
-import { beep, Board, Brand, Message, Podium, QR, TILE, TimerRing } from "../components/ui.jsx";
+import { nextLabel } from "../lib/steps";
+import { beep, Board, Brand, Message, Podium, QR, TimerRing } from "../components/ui.jsx";
 
 export default function Presenter({ sessionId }) {
-  const { state: s, error, stamp, reload, act, actionError, busy } = useHostGame(sessionId);
+  const { state: s, error, stamp, reload, act, step, actionError, busy, waiting, locked } = useHostGame(sessionId);
   const [showJoin, setShowJoin] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [showRemote, setShowRemote] = useState(false);
@@ -76,13 +77,14 @@ export default function Presenter({ sessionId }) {
     function onKey(e) {
       if (!s || e.target.closest("input, select, textarea")) return;
       const k = e.key.toLowerCase();
+      if (e.repeat) { if (k === " ") e.preventDefault(); return; }   // a held-down key counts once
       if (k === " " || k === "arrowright") { e.preventDefault(); next(); }
       else if (k === "arrowleft") act("back");
-      else if (k === "r") act("reveal");
+      else if (k === "r" && s.phase === "question") step("reveal");
       else if (k === "l") act("leaderboard");
       else if (k === "p") act(s.paused ? "resume" : "pause");
       else if (k === "+" || k === "=") act("add_time");
-      else if (k === "s" && s.phase === "question") act("skip");
+      else if (k === "s" && s.phase === "question") step("skip");
       else if (k === "e") act("explain");
       else if (k === "j") setShowJoin(v => !v);
       else if (k === "k") act(s.locked ? "unlock" : "lock");
@@ -95,7 +97,7 @@ export default function Presenter({ sessionId }) {
     return () => window.removeEventListener("keydown", onKey, true);
   });
 
-  function next() { if (s?.status === "lobby" ? s.players > 0 || window.confirm("No one has joined yet. Start anyway?") : true) act(s?.status === "lobby" ? "start" : "next"); }
+  function next() { if (s?.status === "lobby" ? s.players > 0 || window.confirm("No one has joined yet. Start anyway?") : true) step(s?.status === "lobby" ? "start" : "next"); }
 
   if (error && !s) return <><Brand /><Message title="Can't open this game" action={<button className="btn primary" onClick={() => go("/host")}>Back to quizzes</button>}>{errorText(error)}</Message></>;
   if (!s) return <><Brand /><div className="spinner" /></>;
@@ -105,6 +107,7 @@ export default function Presenter({ sessionId }) {
   const q = s.question;
   const revealed = s.status === "reveal" || s.status === "leaderboard";
   const showBars = revealed || settings.live_bars;
+  const winners = s.overall || s.top || [];
   const maxCount = Math.max(1, ...Object.values(s.counts || {}));
   const hasPic = !!(settings.show_image && q?.image_url && brokenPic !== q.image_url);
   const showExplain = revealed && q?.explanation && (settings.show_explanation === "always" || (settings.show_explanation === "host" && s.explain_now));
@@ -151,12 +154,11 @@ export default function Presenter({ sessionId }) {
               {s.phase === "question" && <TimerRing ms={ms} total={(settings.time_limit || 0) + 0} size={84} />}
             </div>
             <div className="tiles">
-              {q.options.map((o, i) => {
+              {q.options.map(o => {
                 const n = s.counts?.[o] ?? 0;
                 const isRight = o === q.correct_option;
                 return (
-                  <div key={o} className={"tile " + TILE[i].cls + (revealed ? (isRight ? " right" : " dim") : "")}>
-                    <span className="shape" aria-hidden="true">{TILE[i].shape}</span>
+                  <div key={o} className={"tile" + (revealed ? (isRight ? " right" : " dim") : "")}>
                     <span className="opt">{o}</span>
                     {showBars && <span className="count">{n}</span>}
                     {showBars && <span className="bar" style={{ width: `${(n / maxCount) * 100}%` }} />}
@@ -184,11 +186,23 @@ export default function Presenter({ sessionId }) {
 
       {s.status === "ended" && (
         <main className="center">
-          <h1>Winners</h1>
-          <Podium top={s.top || []} size={settings.podium || 3} />
-          <Board top={(s.top || []).slice(settings.podium || 3)} />
+          {s.overall ? <p className="eyebrow">All {s.round} {s.round === 1 ? "quiz" : "quizzes"}</p> : s.round > 1 && <p className="eyebrow">Quiz {s.round}</p>}
+          <h1>{s.overall ? "Overall winners" : "Winners"}</h1>
+          <Podium top={winners} size={settings.podium || 3} />
+          <Board top={winners.slice(settings.podium || 3)} from={(settings.podium || 3) + 1} />
           <div className="row center-row">
-            <button className="btn primary" onClick={() => exportCsv(sessionId, s.title)}>Download results (CSV)</button>
+            {s.next_session
+              ? <button className="btn primary" onClick={() => go(`/present/${s.next_session}`)}>Go to the next quiz</button>
+              : (
+                <>
+                  <button className={"btn " + (s.overall ? "ghost" : "primary")} onClick={() => go(`/host?after=${sessionId}&mode=${s.mode}`)}>Start another quiz</button>
+                  {s.round > 1 && !s.overall && <button className="btn primary" disabled={busy} onClick={() => act("finish_series")}>Finish and show overall winners</button>}
+                </>
+              )}
+          </div>
+          <div className="row center-row">
+            {s.overall && <button className="btn ghost" onClick={() => exportOverall(sessionId)}>Download overall results (CSV)</button>}
+            <button className="btn ghost" onClick={() => exportCsv(sessionId, s.title)}>Download {s.round > 1 ? "this quiz's" : ""} results (CSV)</button>
             <button className="btn ghost" onClick={() => go("/host")}>Back to quizzes</button>
           </div>
         </main>
@@ -197,12 +211,11 @@ export default function Presenter({ sessionId }) {
       {s.status !== "ended" && (
         <nav className={"controls" + (idle ? " idle" : "")} aria-label="Game controls">
           <button onClick={() => act("back")} title="Back (←)">Back</button>
-          {s.phase === "question" && <button onClick={() => act("reveal")} title="Reveal (R)">Reveal</button>}
           {revealed && settings.show_explanation === "host" && q?.explanation && <button onClick={() => act("explain")} title="Explanation (E)">{s.explain_now ? "Hide why" : "Show why"}</button>}
           {revealed && <button onClick={() => act("leaderboard")} title="Leaderboard (L)">Leaderboard</button>}
           {s.phase === "question" && <button onClick={() => act(s.paused ? "resume" : "pause")} title="Pause (P)">{s.paused ? "Resume" : "Pause"}</button>}
           {s.phase === "question" && settings.time_limit && <button onClick={() => act("add_time")} title="+10 seconds (+)">+10 s</button>}
-          {s.phase === "question" && <button onClick={() => act("skip")} title="Skip (S)">Skip</button>}
+          {s.phase === "question" && <button disabled={waiting} onClick={() => step("skip")} title="Skip (S)">Skip</button>}
           <button aria-pressed={!!settings.phone_results} onClick={() => act("set", { phone_results: !settings.phone_results })} title="Show how everyone answered on participants' screens after each reveal">Phone results: {settings.phone_results ? "on" : "off"}</button>
           <button onClick={() => setShowJoin(v => !v)} title="Join info (J)">Join info</button>
           <button onClick={() => act(s.locked ? "unlock" : "lock")} title="Lock room (K)">{s.locked ? "Unlock" : "Lock"}</button>
@@ -210,7 +223,8 @@ export default function Presenter({ sessionId }) {
           <button onClick={() => setMuted(v => !v)} title="Sound (M)">{sound ? "Mute" : "Sound"}</button>
           <button onClick={toggleFullscreen} title="Full screen (F)">Full screen</button>
           <button onClick={() => setConfirmEnd(true)} title="End (Esc)">End</button>
-          <button className="next" disabled={busy} onClick={next} title="Next (Space)">{s.status === "lobby" ? "Start" : s.phase === "question" ? "Reveal" : s.is_last && revealed ? "Finish" : "Next"}</button>
+          <button className={"next" + (s.phase === "question" ? " stop" : "") + (locked ? " wait" : "")} disabled={waiting} onClick={next}
+                  title={s.phase === "question" ? "Close the question now and show the answer (Space). It also happens by itself when time runs out." : "Space"}>{nextLabel(s)}</button>
         </nav>
       )}
       {actionError && <p className="toast error" role="alert">{actionError}</p>}
@@ -250,18 +264,32 @@ function toggleFullscreen() {
   else document.documentElement.requestFullscreen?.();
 }
 
+function saveCsv(rows, name) {
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = rows.map(l => l.map(esc).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = name;
+  a.click();
+}
+
 async function exportCsv(sessionId, title) {
   try {
     const rows = await results(sessionId);
     const qs = [...new Set(rows.flatMap(r => Object.keys(r.answers || {})))].map(Number).sort((a, b) => a - b);
-    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const head = ["Rank", "Nickname", "Score", "Correct", ...qs.map(n => `Q${n}`)];
     const lines = rows.map(r => [r.rank, r.nickname, r.score, r.correct, ...qs.map(n => r.answers?.[n]?.chosen ?? "")]);
-    const csv = [head, ...lines].map(l => l.map(esc).join(",")).join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "results"} - live results.csv`;
-    a.click();
+    saveCsv([head, ...lines], `${title.replace(/[^\w\- ]+/g, "").trim() || "results"} - live results.csv`);
+  } catch (e) {
+    alert(errorText(e));
+  }
+}
+
+async function exportOverall(sessionId) {
+  try {
+    const { quizzes, rows } = await overallResults(sessionId);
+    const head = ["Rank", "Nickname", "Total", "Correct", ...quizzes.map(q => `Quiz ${q.round}: ${q.title}`)];
+    saveCsv([head, ...rows.map(r => [r.rank, r.nickname, r.total, r.correct, ...quizzes.map(q => r.scores?.[q.round] ?? "")])], "Overall live results.csv");
   } catch (e) {
     alert(errorText(e));
   }

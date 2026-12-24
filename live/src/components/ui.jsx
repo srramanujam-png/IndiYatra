@@ -3,20 +3,12 @@ import QRCode from "qrcode";
 
 export const LOGO = "https://indiyatra.in/wp-content/uploads/2023/02/My-project.png";
 
-// Four answer tiles: brand colours plus a shape, so colour is never the only cue.
-export const TILE = [
-  { cls: "t0", shape: "▲" },
-  { cls: "t1", shape: "◆" },
-  { cls: "t2", shape: "●" },
-  { cls: "t3", shape: "■" },
-];
-
 export function Brand({ small = false, right = null }) {
   return (
     <header className={"brand" + (small ? " small" : "")}>
       <a href="#/" className="brand-home">
-        <img src={LOGO} alt="" onError={e => { e.currentTarget.style.display = "none"; }} />
-        <span><b>IndiYatra</b> Live</span>
+        <img src={LOGO} alt="IndiYatra" />
+        <span>Live</span>
       </a>
       {right}
     </header>
@@ -64,12 +56,12 @@ export function Podium({ top = [], size = 3 }) {
   );
 }
 
-export function Board({ top = [], highlight = null }) {
+export function Board({ top = [], highlight = null, from = 1 }) {
   return (
     <ol className="board">
       {top.map((p, i) => (
         <li key={p.id || p.nickname} className={p.nickname === highlight ? "me" : ""}>
-          <span className="rank">{i + 1}</span>
+          <span className="rank">{from + i}</span>
           <span className="name">{p.nickname}</span>
           <span className="pts">{p.score.toLocaleString("en-IN")}</span>
         </li>

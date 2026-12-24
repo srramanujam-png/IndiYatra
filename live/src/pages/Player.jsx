@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from "react";
-import { answer, loadSeat, playerState, saveSeat } from "../lib/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { answer, followGame, loadSeat, playerState, saveSeat } from "../lib/api";
 import { errorText, MAIN_SITE_URL } from "../lib/supabase";
 import { usePoke } from "../lib/realtime";
 import { useCountdown, useLiveState } from "../lib/hooks";
 import { go } from "../lib/router";
-import { Board, Brand, Message, Podium, TILE } from "../components/ui.jsx";
+import { shuffleFor } from "../lib/shuffle";
+import { useFit } from "../lib/useFit";
+import { Board, Brand, Message, Podium } from "../components/ui.jsx";
 
 export default function Player() {
-  const [seat] = useState(loadSeat);
+  const [seat, setSeat] = useState(loadSeat);
   if (!seat) return <><Brand /><Message title="You're not in a game" action={<button className="btn primary" onClick={() => go("/")}>Join a game</button>} /></>;
-  return <Game seat={seat} />;
+  return <Game key={seat.player_id} seat={seat} onMove={next => { saveSeat(next); setSeat(next); }} />;
 }
 
-function Game({ seat }) {
+function Game({ seat, onMove }) {
   // Re-read on every poke (spread over a moment so a full hall doesn't arrive at once) and every 8 s as a fallback.
   const { state: s, error, stamp, reload } = useLiveState(() => playerState(seat), 8000, [seat.player_id]);
   const timer = useRef(null);
@@ -32,6 +34,35 @@ function Game({ seat }) {
   const ms = useCountdown(s?.remaining_ms ?? null, stamp, s?.paused);
   const qIdx = s?.question?.idx;
   useEffect(() => { setSendError(""); }, [qIdx]);
+
+  // Each participant sees the answers in their own order. It is worked out here, so it costs the server nothing.
+  const optionsKey = s?.question?.options?.join("\n") ?? "";
+  const options = useMemo(() => (optionsKey ? shuffleFor(optionsKey.split("\n"), `${seat.player_id}:${qIdx}`) : []), [optionsKey, qIdx, seat.player_id]);
+
+  // The host started another quiz: move into it with the same nickname. Spread out, so a full hall doesn't arrive at once.
+  const [moveError, setMoveError] = useState("");
+  const [moveTry, setMoveTry] = useState(0);
+  const moving = !!s?.next;
+  const crowd = s?.players ?? 0;
+  useEffect(() => {
+    if (!moving) return undefined;
+    let alive = true, retry;
+    const id = setTimeout(async () => {
+      try {
+        const next = await followGame(seat);
+        if (alive) onMove(next);
+      } catch (e) {
+        if (!alive) return;
+        setMoveError(errorText(e));
+        retry = setTimeout(() => setMoveTry(n => n + 1), 5000);
+      }
+    }, Math.random() * Math.min(5000, crowd * 5));
+    return () => { alive = false; clearTimeout(id); clearTimeout(retry); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moving, moveTry]);
+
+  const mineNow = s?.my_answer ?? (picked && picked.idx === qIdx ? picked.option : null);
+  const fitRef = useFit(`${s?.phase}:${qIdx}:${!!mineNow}:${s?.large_text}:${sendError}`);
 
   function leave() {
     saveSeat(null);
@@ -60,7 +91,7 @@ function Game({ seat }) {
         <main className="center">
           <p className="eyebrow">{s.title}</p>
           <h1>You're in!</h1>
-          <p className="muted">Watch the big screen. The game starts soon.</p>
+          <p className="muted">The quiz starts soon. Keep this page open.</p>
           <p className="muted small">{s.players} {s.players === 1 ? "player" : "players"} here</p>
         </main>
         <footer className="player-foot"><button className="link" onClick={leave}>Leave</button></footer>
@@ -80,7 +111,7 @@ function Game({ seat }) {
   }
 
   if (s.phase === "question" && s.question) {
-    const mine = s.my_answer ?? (picked?.idx === qIdx ? picked.option : null);
+    const mine = mineNow;
     const closed = ms === 0;
     async function choose(option) {
       if (mine || closed || s.paused) return;
@@ -93,7 +124,7 @@ function Game({ seat }) {
       }
     }
     return (
-      <div className="page player">{header}
+      <div ref={fitRef} className={"page player asking" + (s.large_text ? " large" : "")}>{header}
         <div className="q-bar">
           <span>Question {s.question_number} of {s.question_count}</span>
           {ms != null && <span className={"secs" + (ms <= 5000 ? " low" : "")}>{s.paused ? "Paused" : `${Math.ceil(ms / 1000)} s`}</span>}
@@ -102,15 +133,15 @@ function Game({ seat }) {
         <p className="q-text-phone">{s.question.text}</p>
         {mine ? (
           <main className="center">
-            <div className={"locked-tile " + TILE[s.question.options.indexOf(mine)]?.cls}><span className="shape" aria-hidden="true">{TILE[s.question.options.indexOf(mine)]?.shape}</span>{mine}</div>
+            <div className="locked-tile">{mine}</div>
             <h2>Answer locked</h2>
             <p className="muted">Wait for the reveal.</p>
           </main>
         ) : (
           <div className="tiles phone">
-            {s.question.options.map((o, i) => (
-              <button key={o} className={"tile " + TILE[i].cls} disabled={closed || s.paused} onClick={() => choose(o)}>
-                <span className="shape" aria-hidden="true">{TILE[i].shape}</span><span>{o}</span>
+            {options.map(o => (
+              <button key={o} className="tile" disabled={closed || s.paused} onClick={() => choose(o)}>
+                <span>{o}</span>
               </button>
             ))}
           </div>
@@ -132,7 +163,7 @@ function Game({ seat }) {
            : right ? <h1 className="good">Correct!</h1> : <h1 className="bad">Not this time</h1>}
           {!skipped && s.my_points > 0 && <p className="points">+{s.my_points.toLocaleString("en-IN")} points</p>}
           {!skipped && s.correct_option && <p className="muted">Answer: <b>{s.correct_option}</b></p>}
-          {!skipped && s.phase === "reveal" && s.results && s.question && <Results options={s.question.options} counts={s.results} correct={s.correct_option} mine={s.my_answer} />}
+          {!skipped && s.phase === "reveal" && s.results && s.question && <Results options={options} counts={s.results} correct={s.correct_option} mine={s.my_answer} />}
           {s.rank && <p className="muted">Rank {s.rank} of {s.players}</p>}
           {s.explanation && <div className="why"><b>Why</b><p>{s.explanation}</p></div>}
           {s.phase === "leaderboard" && s.top && <Board top={s.top} highlight={s.nickname} />}
@@ -143,15 +174,29 @@ function Game({ seat }) {
   }
 
   if (s.phase === "ended") {
+    const all = s.overall;
     return (
       <div className="page player">{header}
         <main className="center">
-          <p className="eyebrow">{s.title}</p>
-          <h1>Game over</h1>
-          <p className="points">You came {ordinal(s.rank)} with {s.score.toLocaleString("en-IN")} points</p>
-          <Podium top={s.top || []} size={(s.top || []).length} />
+          {all ? (
+            <>
+              <p className="eyebrow">{all.quizzes > 1 ? `All ${all.quizzes} quizzes` : s.title}</p>
+              <h1>Overall winners</h1>
+              <p className="points">You came {ordinal(all.rank)} of {all.people} with {all.total.toLocaleString("en-IN")} points</p>
+              <Podium top={all.top || []} size={(all.top || []).length} />
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">{s.title}</p>
+              <h1>{s.next ? "Next quiz" : "Quiz over"}</h1>
+              <p className="points">You came {ordinal(s.rank)} with {s.score.toLocaleString("en-IN")} points</p>
+              <Podium top={s.top || []} size={(s.top || []).length} />
+              <p className="notice">{s.next ? "Taking you to the next quiz…" : "Keep this page open. If the host starts another quiz, you'll join it automatically."}</p>
+            </>
+          )}
+          {s.next && moveError && <p className="error" role="alert">{moveError}</p>}
           <a className="btn primary" href={MAIN_SITE_URL} target="_blank" rel="noopener noreferrer">More quizzes on IndiYatra</a>
-          <button className="btn ghost" onClick={leave}>Join another game</button>
+          <button className="btn ghost" onClick={leave}>Leave</button>
         </main>
       </div>
     );
@@ -167,13 +212,12 @@ function Results({ options, counts, correct, mine }) {
     <section className="results" aria-label="How everyone answered">
       <h2>How everyone answered</h2>
       <ul>
-        {options.map((o, i) => {
+        {options.map(o => {
           const n = counts[o] ?? 0;
           const pct = total ? Math.round((n / total) * 100) : 0;
           return (
-            <li key={o} className={TILE[i].cls + (o === correct ? " right" : "")}>
+            <li key={o} className={o === correct ? "right" : ""}>
               <div className="r-line">
-                <span className="shape" aria-hidden="true">{TILE[i].shape}</span>
                 <span className="r-opt">{o}{o === correct && <b className="r-tick" aria-label="correct answer"> ✓</b>}{o === mine && <span className="r-you">You</span>}</span>
                 <span className="r-num"><b>{pct}%</b> ({n.toLocaleString("en-IN")})</span>
               </div>

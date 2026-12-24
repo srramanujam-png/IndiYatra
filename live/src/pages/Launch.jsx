@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { createCustomSession, createSession, customQuiz, quizCatalog } from "../lib/api";
+import { createCustomSession, createSession, customQuiz, nextQuiz, quizCatalog } from "../lib/api";
 import { errorText } from "../lib/supabase";
 import { go } from "../lib/router";
+import { poke } from "../lib/realtime";
 import { DEFAULTS, FIELDS, GROUPS, PRESETS, QUICK } from "../lib/settings";
 import { Brand, Message } from "../components/ui.jsx";
 
@@ -11,7 +12,7 @@ function loadPrefs() {
   try { return JSON.parse(localStorage.getItem(PREF_KEY) || "null") || {}; } catch { return {}; }
 }
 
-export default function Launch({ auth, quizId, mode: askedMode }) {
+export default function Launch({ auth, quizId, mode: askedMode, after = null }) {
   const { me } = auth;
   const customId = quizId?.startsWith("c-") ? quizId.slice(2) : null;   // a quiz imported from Google Sheets
   const mode = customId ? "admin" : askedMode === "friends" || !me?.admin_host ? "friends" : "admin";
@@ -46,8 +47,10 @@ export default function Launch({ auth, quizId, mode: askedMode }) {
     const allowed = mode === "admin" ? Object.keys(FIELDS) : [...QUICK, "random_n", "late_join_until"];
     const settings = Object.fromEntries(allowed.map(k => [k, values[k]]));
     try {
-      const s = customId ? await createCustomSession(customId, settings) : await createSession(quizId, mode, settings);
+      const s = after ? await nextQuiz(after, customId ? null : quizId, customId, settings)
+        : customId ? await createCustomSession(customId, settings) : await createSession(quizId, mode, settings);
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ preset, values })); } catch { /* ignore */ }
+      if (after) poke(after);   // tells the participants still in the last quiz to move across
       go(`/present/${s.session_id}`);
     } catch (e) {
       setError(errorText(e));
@@ -63,11 +66,11 @@ export default function Launch({ auth, quizId, mode: askedMode }) {
 
   return (
     <div className="page">
-      <Brand right={<a className="link" href="#/host">All quizzes</a>} />
+      <Brand right={<a className="link" href={after ? `#/host?after=${after}&mode=${mode}` : "#/host"}>All quizzes</a>} />
       <main className="sheet">
         <div className="sheet-head">
           <div>
-            <p className="eyebrow">{quiz.custom ? "Host live · your quiz" : mode === "admin" ? "Host live" : "Play with friends"}</p>
+            <p className="eyebrow">{after ? "Next quiz · same participants" : quiz.custom ? "Host live · your quiz" : mode === "admin" ? "Host live" : "Play with friends"}</p>
             <h1>{quiz.title}</h1>
             <p className="muted">{quiz.question_count} questions · about {Math.max(1, Math.round(quiz.question_count * ((values.time_limit || 30) + 12) / 60))} minutes{mode === "friends" ? ` · up to ${me?.friends_max_players ?? 20} players` : ""}</p>
           </div>
@@ -100,7 +103,7 @@ export default function Launch({ auth, quizId, mode: askedMode }) {
 
         {error && <p className="error" role="alert">{error}</p>}
         <div className="sheet-foot">
-          <button className="btn ghost" onClick={() => go("/host")}>Cancel</button>
+          <button className="btn ghost" onClick={() => go(after ? `/present/${after}` : "/host")}>Cancel</button>
           <button className="btn primary big" disabled={busy} onClick={open}>{busy ? "Opening…" : "Open lobby"}</button>
         </div>
       </main>

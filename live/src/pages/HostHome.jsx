@@ -5,7 +5,7 @@ import { supabase, errorText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { Brand } from "../components/ui.jsx";
 
-export default function HostHome({ auth }) {
+export default function HostHome({ auth, after = null, afterMode = null }) {
   const { me } = auth;
   const [search, setSearch] = useState("");
   const [quizzes, setQuizzes] = useState(null);
@@ -30,6 +30,9 @@ export default function HostHome({ auth }) {
 
   const live = sessions.filter(s => s.status !== "ended");
   const past = sessions.filter(s => s.status === "ended").slice(0, 10);
+  // Picking the next quiz for participants who are already in (see "Start another quiz" on the winners screen).
+  const tail = after ? `&after=${after}` : "";
+  const may = m => !after || afterMode === m;
   const mode = me?.admin_host ? "admin" : "friends";
 
   return (
@@ -39,10 +42,16 @@ export default function HostHome({ auth }) {
         <button className="link" onClick={() => supabase.auth.signOut().then(() => go("/"))}>Sign out</button>
       </div>} />
       <main className="wide">
+        {after && (
+          <div className="notice after-note">
+            <b>Pick the next quiz.</b> Everyone who is still in moves across by themselves, with the same join code.
+            <button className="link" onClick={() => go(`/present/${after}`)}>Back to the winners</button>
+          </div>
+        )}
         {!me?.admin_host && !me?.can_friends && (
           <p className="notice">Play with friends is switched off right now.</p>
         )}
-        {live.length > 0 && (
+        {!after && live.length > 0 && (
           <section>
             <h2>Live now</h2>
             <ul className="session-list">
@@ -59,7 +68,7 @@ export default function HostHome({ auth }) {
           </section>
         )}
 
-        {me?.quiz_host && (
+        {me?.quiz_host && may("admin") && (
           <section>
             <div className="section-head">
               <h2>My quizzes</h2>
@@ -77,7 +86,7 @@ export default function HostHome({ auth }) {
                       {q.disabled && q.disabled_note && <div className="muted small">{q.disabled_note}</div>}
                     </div>
                     <div className="row">
-                      {!q.disabled && <button className="btn primary" onClick={() => go(`/launch/c-${q.id}`)}>Host live</button>}
+                      {!q.disabled && <button className="btn primary" onClick={() => go(`/launch/c-${q.id}?mode=admin${tail}`)}>{after ? "Play next" : "Host live"}</button>}
                       <button className="btn ghost" onClick={() => go(`/import/${q.id}`)}>Update from sheet</button>
                       <button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(hostLink(q.id)); setCopied(q.id); }}>{copied === q.id ? "Link copied" : "Copy link"}</button>
                       <button className="btn ghost" onClick={() => removeQuiz(q)}>Delete</button>
@@ -105,9 +114,9 @@ export default function HostHome({ auth }) {
                     <span className="muted small"> · {q.question_count} questions{!q.is_published ? " · not published" : !q.released ? " · not open yet" : ""}</span>
                   </div>
                   <div className="row">
-                    {me?.admin_host && <button className="btn primary" onClick={() => go(`/launch/${encodeURIComponent(q.quiz_id)}?mode=admin`)}>Host live</button>}
-                    {me?.can_friends && q.is_published && q.released && (
-                      <button className={"btn " + (mode === "admin" ? "ghost" : "primary")} onClick={() => go(`/launch/${encodeURIComponent(q.quiz_id)}?mode=friends`)}>Play with friends</button>
+                    {me?.admin_host && may("admin") && <button className="btn primary" onClick={() => go(`/launch/${encodeURIComponent(q.quiz_id)}?mode=admin${tail}`)}>{after ? "Play next" : "Host live"}</button>}
+                    {me?.can_friends && may("friends") && q.is_published && q.released && (
+                      <button className={"btn " + (mode === "admin" ? "ghost" : "primary")} onClick={() => go(`/launch/${encodeURIComponent(q.quiz_id)}?mode=friends${tail}`)}>{after ? "Play next" : "Play with friends"}</button>
                     )}
                   </div>
                 </li>
@@ -116,7 +125,7 @@ export default function HostHome({ auth }) {
           )}
         </section>
 
-        {past.length > 0 && (
+        {!after && past.length > 0 && (
           <section>
             <h2>Past games</h2>
             <ul className="session-list">
