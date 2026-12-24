@@ -102,7 +102,7 @@ function Game({ seat }) {
         <p className="q-text-phone">{s.question.text}</p>
         {mine ? (
           <main className="center">
-            <div className={"locked-tile " + TILE[s.question.options.indexOf(mine)]?.cls}>{TILE[s.question.options.indexOf(mine)]?.shape} {mine}</div>
+            <div className={"locked-tile " + TILE[s.question.options.indexOf(mine)]?.cls}><span className="shape" aria-hidden="true">{TILE[s.question.options.indexOf(mine)]?.shape}</span>{mine}</div>
             <h2>Answer locked</h2>
             <p className="muted">Wait for the reveal.</p>
           </main>
