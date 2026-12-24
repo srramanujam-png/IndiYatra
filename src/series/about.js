@@ -31,6 +31,18 @@ export function parseAbout(src) {
   return blocks;
 }
 
+/** Team text ("## Name", then the profile) → [{ name, profile: [paragraphs] }], alphabetical by name (titles such as
+    Dr or Smt don't count). A name without a profile is kept. */
+const TITLE_RE = /^((dr|prof|shri|sri|smt|mr|mrs|ms)\.?\s+)+/i;
+export function parseTeam(src) {
+  const team = [];
+  for (const b of parseAbout(src)) {
+    if (b.type === "h") { if (b.text) team.push({ name: b.text, profile: [] }); }
+    else if (team.length && b.type !== "img") team.at(-1).profile.push(...(b.items || [b.text]));
+  }
+  const key = (m) => m.name.replace(TITLE_RE, "");
+  return team.sort((a, b) => key(a).localeCompare(key(b), "en", { sensitivity: "base" }));
+}
 
 // Splits a line into text and links. "[label](https://…)" shows the label; a bare https://… shows the address
 // without "https://". Only http(s) addresses become links, so "javascript:" and the like stay plain text.

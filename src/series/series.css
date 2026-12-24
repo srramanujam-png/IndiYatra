@@ -225,3 +225,14 @@
 .pl-day1-h .ti { font-size: 1.3rem; }
 .pl-day1 { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
 .pl-day1 .pl-btn { min-height: 44px; }
+
+/* About: Team Mahabharata (a tile that opens) */
+.pl-team { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 24, 40, .05); }
+.pl-team .pl-tile { box-shadow: none; }
+.pl-team .pl-tile-go { transition: transform .15s ease; }
+.pl-team.open .pl-tile-go { transform: rotate(180deg); }
+.pl-team-list { list-style: none; margin: 0; padding: 0 16px 8px; font-family: var(--font-body); }
+.pl-team-list li { padding: 14px 0; border-top: 1px solid var(--color-border); }
+.pl-team-list h2 { margin: 0; font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; color: var(--color-primary); }
+.pl-team-list p { margin: 4px 0 0; font-size: var(--text-base); line-height: 1.55; color: var(--color-text-body); overflow-wrap: anywhere; }
+.pl-team-list a { color: var(--color-primary); text-decoration: underline; }

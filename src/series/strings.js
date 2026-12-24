@@ -84,6 +84,7 @@ More quizzes and learning paths: https://indiyatra.in`,
   obLookAround: "Take a look around",
   obGoToday: "Go to today's quiz",
   howItWorks: "How it works",
+  teamTitle: "Team Mahabharata",
   // the example is the series' own question 2.7 (question_key 1821)
   demoQuestion: "What led to Amba's sense of betrayal by Bhishma?",
   demoOptionA: "He cursed her",

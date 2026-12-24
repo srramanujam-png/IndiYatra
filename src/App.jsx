@@ -1258,7 +1258,7 @@ export default function App() {
             onSurprise={ids => handleSurpriseMe("explore", ids)} />
         );
       case "about":
-        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} onHowItWorks={() => goForward("gateway")} />;
+        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} teamText={seriesSite.teamText} onHowItWorks={() => goForward("gateway")} />;
       case "me":
         return (
           <SeriesMePage settings={settings} user={user} courseId={SERIES_COURSE_ID} days={series.days} now={series.now}
