@@ -57,6 +57,12 @@ a { color: var(--color-primary); }
 .btn.google { border-color: var(--color-text-main); }
 .btn.whatsapp { background: var(--color-secondary); border-color: var(--color-secondary); color: #fff; margin-top: 8px; }
 .btn.big { width: 100%; padding: 14px 20px; font-size: 1.1rem; }
+.host-box { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--color-border); text-align: center; }
+.host-box p { color: var(--color-text-body); margin-bottom: 12px; }
+.host-box .host-btn { width: 100%; }
+.host-btn { padding: 10px 18px; border: 2px solid var(--color-accent); color: var(--color-text-main); font-size: 0.95rem; border-radius: var(--radius-pill); }
+.host-btn span { color: var(--color-accent); font-size: 0.8em; }
+.host-btn:hover { background: color-mix(in srgb, var(--color-accent) 12%, #fff); }
 .link { background: none; border: 0; color: var(--color-primary); font: 600 0.95rem var(--font-body); cursor: pointer; text-decoration: none; }
 label { display: block; font-weight: 600; color: var(--color-text-main); margin: 14px 0 6px; }
 input, select { width: 100%; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius); font: 1rem var(--font-body); color: var(--color-text-main); background: #fff; }
@@ -141,7 +147,7 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .player h1.no-answer { color: var(--color-text-muted); }
 .points { font: 500 1.4rem var(--font-heading); color: var(--color-text-main); }
 .why { background: var(--color-sheet-tint); border-radius: var(--radius); padding: 14px 16px; text-align: left; max-width: 520px; color: var(--color-teal-ink); }
-.why p { margin: 6px 0 0; }
+.why p { margin: 6px 0 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }   /* keep the line and paragraph breaks authors put in explanations, as the main quiz does */
 .why.big { max-width: 900px; margin: 20px auto 0; font-size: 1.2rem; }
 .player-foot { text-align: center; padding: 16px; }
 .player.large .q-text-phone { font-size: 1.35rem; }
@@ -182,7 +188,9 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .stage.with-pic { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: calc(100vh - 140px); }
 .stage.with-pic .q-text { text-align: left; font-size: 2rem; }
 .stage.with-pic .tiles { grid-template-columns: 1fr; gap: 12px; }
-.stage-pic { display: flex; align-items: center; justify-content: center; height: 100%; }
+.stage-pic { display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; height: 100%; }
+.stage-pic.with-why img { max-height: 38vh; }
+.stage-pic .why.big { margin: 0; width: 100%; max-height: calc(100vh - 38vh - 200px); overflow-y: auto; }
 .stage-pic img { display: block; width: 100%; max-height: calc(100vh - 160px); object-fit: contain; border-radius: 10px; }
 .present .tile { font-size: 1.45rem; }
 .answered { text-align: center; color: var(--color-text-muted); font-size: 1.15rem; margin-top: 20px; }

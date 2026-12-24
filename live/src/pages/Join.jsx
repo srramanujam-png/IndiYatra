@@ -31,10 +31,10 @@ export default function Join({ code: initialCode = "", auth }) {
     }
   }
 
-  const canHost = auth.user && !auth.user.is_anonymous;
+  const signedIn = !!(auth.user && !auth.user.is_anonymous);
   return (
     <div className="page join-page">
-      <Brand right={<a className="link" href="#/host">{canHost ? "Host a game" : "Host sign-in"}</a>} />
+      <Brand />
       <main className="join-card">
         <h1>Join a live quiz</h1>
         <form onSubmit={submit} noValidate>
@@ -51,6 +51,15 @@ export default function Join({ code: initialCode = "", auth }) {
           <button className="btn ghost" onClick={() => go("/play")}>Back to my game ({seat.nickname})</button>
         )}
         <p className="muted small">No app or account needed.</p>
+
+        <section className="host-box">
+          {signedIn
+            ? <p>You're signed in to IndiYatra, so you can host a quiz.</p>
+            : <p>If you want to host a quiz, you need to be signed in to IndiYatra.</p>}
+          <a className="btn host-btn" href="#/host">
+            <span aria-hidden="true">▶</span> {signedIn ? "Host your own quiz" : "Sign in and host your own quiz"}
+          </a>
+        </section>
       </main>
     </div>
   );

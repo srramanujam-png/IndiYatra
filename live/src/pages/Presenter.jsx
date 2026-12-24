@@ -166,11 +166,12 @@ export default function Presenter({ sessionId }) {
             </div>
             {s.phase === "question" && <p className="answered">{s.answered} of {s.players} have answered{s.paused ? " · paused" : ""}</p>}
             {s.skipped && revealed && <p className="answered">Question skipped</p>}
-            {showExplain && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
+            {showExplain && !hasPic && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
           </div>
           {hasPic && (
-            <div className="stage-pic">
+            <div className={"stage-pic" + (showExplain ? " with-why" : "")}>
               <img src={q.image_url} alt="" onError={() => setBrokenPic(q.image_url)} />
+              {showExplain && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
             </div>
           )}
         </main>
