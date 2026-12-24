@@ -49,6 +49,7 @@ import { isReleased, canOpenDay, allQuizOnly } from "./series/schedule";
 import SeriesWelcomePage from "./series/SeriesWelcomePage";
 import SeriesTodayPage from "./series/SeriesTodayPage";
 import SeriesJourneyPage from "./series/SeriesJourneyPage";
+import QuizAverage from "./series/QuizAverage";
 import SeriesExplorePage from "./series/SeriesExplorePage";
 import SeriesMePage from "./series/SeriesMePage";
 import SeriesAboutPage from "./series/SeriesAboutPage";
@@ -1257,7 +1258,7 @@ export default function App() {
             onSurprise={ids => handleSurpriseMe("explore", ids)} />
         );
       case "about":
-        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} onHowItWorks={() => goForward("gateway")} />;
+        return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} teamText={seriesSite.teamText} onHowItWorks={() => goForward("gateway")} />;
       case "me":
         return (
           <SeriesMePage settings={settings} user={user} courseId={SERIES_COURSE_ID} days={series.days} now={series.now}
@@ -1406,6 +1407,7 @@ export default function App() {
             celebrate={IS_SERIES ? seriesCelebration : null}
             onLeaderboard={IS_SERIES ? () => goForward("me") : null}
             onCelebrationEnd={IS_SERIES ? handleCelebrationEnd : undefined}
+            renderAverage={IS_SERIES ? (max) => <QuizAverage settings={settings} courseId={SERIES_COURSE_ID} quizId={selectedQuiz?.quiz_id} max={max} /> : null}
             whatsapp={IS_SERIES ? seriesWhatsapp(selectedQuiz) : null}
             allowGuest={guestsCanPlay}
             onNeedSession={guestsCanPlay ? ensureQuizSession : null}

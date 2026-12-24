@@ -5,7 +5,7 @@ import { supabaseClient } from "../lib/api/client";
 import { t, formatDay, formatTime } from "./strings";
 import { todayDay, dayState, hasQuiz, isQuizOnly, allQuizOnly, journeyStats, journeyTone, allTried } from "./schedule";
 import { SeriesFrame, SeriesStatus } from "./SeriesParts";
-import useQuizPlayCounts from "./useQuizPlayCounts";
+import useQuizStats, { averageOf } from "./useQuizStats";
 
 function Thumb({ day, tone }) {
   const [bad, setBad] = useState(false);
@@ -36,7 +36,7 @@ export default function SeriesJourneyPage({ settings, user, course, days, now, l
     return () => { live = false; };
   }, [userId, course?.courseId, refreshKey]);
 
-  const plays = useQuizPlayCounts(course?.courseId, refreshKey);
+  const stat = useQuizStats(course?.courseId, refreshKey);
   const stats = journeyStats(days, user ? progress : null, now);
   const quizOnly = allQuizOnly(days);
   const statusParts = [
@@ -71,11 +71,14 @@ export default function SeriesJourneyPage({ settings, user, course, days, now, l
               {days.map((d) => {
                 const st = dayState(d, today, now);
                 const tone = journeyTone(d, user ? progress : null, now);
-                const played = d.quizId && st !== "locked" && plays[d.quizId] > 0 ? t(settings, "playedCount", { n: plays[d.quizId].toLocaleString() }) : null;
+                const qs = d.quizId && st !== "locked" ? stat[d.quizId] : null;
+                const avg = averageOf(qs, qs?.max);
+                const everyone = [avg && t(settings, "averageScore", { avg, max: qs.max }), qs?.n > 0 && t(settings, "playedCount", { n: qs.n.toLocaleString() })]
+                  .filter(Boolean).join(" · ") || null;
                 const sub0 = d.quizMaxScore != null ? t(settings, "quizScore", { score: d.quizBestScore ?? 0, max: d.quizMaxScore })
                   : st === "locked" ? t(settings, "opensAt", { date: formatDay(d.releaseAt, settings), time: formatTime(d.releaseAt, settings) })
                   : st === "today" ? t(settings, "stateToday") : st === "missed" ? t(settings, "stateMissed") : null;
-                const sub = [sub0, played].filter(Boolean).join(" · ") || null;
+                const sub = [sub0, everyone].filter(Boolean).join(". ") || null;
                 const busy = pendingId === d.lessonId;
                 return (
                   <li key={d.lessonId}>
@@ -85,7 +88,8 @@ export default function SeriesJourneyPage({ settings, user, course, days, now, l
                       <Thumb day={d} tone={tone} />
                       <span className="pl-jmain">
                         <span className="pl-jtitle"><span className="pl-jno">{d.day}.</span> {d.name}</span>
-                        {sub && <span className="pl-jsub">{sub}</span>}
+                        {sub0 && <span className="pl-jsub">{sub0}</span>}
+                        {everyone && <span className="pl-jsub">{everyone}</span>}
                       </span>
                       <i className={`ti ${busy ? "ti-loader-2 pl-spin" : tone === "tried" && allTried(d, user ? progress : null) ? "ti-circle-check" : "ti-chevron-right"} pl-jgo`} aria-hidden="true" />
                     </button>

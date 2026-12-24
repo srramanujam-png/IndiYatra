@@ -60,6 +60,7 @@ export default function QuizPlayer({
   celebrate = null,                  // series: async () => decision for the after-quiz moment (see Celebration.jsx); null = straight to the score
   onLeaderboard = null,              // series: open the leaderboard (from the after-quiz moment)
   onCelebrationEnd,                  // series: the after-quiz moment has closed
+  renderAverage = null,              // series: (points in the quiz) => the "average score" line under the numbers
   whatsapp = null,                   // series: { drawUrl, groupUrl, text: {...} } for the score screen's WhatsApp box; null = none
 }) {
   const canEdit = isAdmin || isCreator;
@@ -902,6 +903,8 @@ export default function QuizPlayer({
                 <div className="qp-score-stat-lbl">Total</div>
               </div>
             </div>
+
+            {renderAverage?.(scoreData.totalPoints)}
 
             <LiveQuizButtons quiz={quiz} user={user} isAdmin={isAdmin} />
 
