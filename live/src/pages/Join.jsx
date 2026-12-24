@@ -35,29 +35,34 @@ export default function Join({ code: initialCode = "", auth }) {
   return (
     <div className="page join-page">
       <Brand />
-      <main className="join-card">
-        <h1>Join a live quiz</h1>
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="code">Game code</label>
-          <input id="code" className="code-input" inputMode="numeric" autoComplete="off" placeholder="123 456"
-                 value={code.replace(/(\d{3})(?=\d)/, "$1 ")} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
-          <label htmlFor="nick">Nickname</label>
-          <input id="nick" maxLength={20} autoComplete="nickname" placeholder="e.g. Brave Peacock"
-                 value={nick} onChange={e => setNick(e.target.value)} />
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn primary big" disabled={busy}>{busy ? "Joining…" : "Join"}</button>
-        </form>
-        {seat && (
-          <button className="btn ghost" onClick={() => go("/play")}>Back to my game ({seat.nickname})</button>
-        )}
-        <p className="muted small">No app or account needed.</p>
+      <main className="join-split">
+        <section className="join-part">
+          <h1>Join a live quiz</h1>
+          <form onSubmit={submit} noValidate>
+            <label htmlFor="code">Game code</label>
+            <input id="code" className="code-input" inputMode="numeric" autoComplete="off" placeholder="123 456"
+                   value={code.replace(/(\d{3})(?=\d)/, "$1 ")} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+            <label htmlFor="nick">Nickname</label>
+            <input id="nick" maxLength={20} autoComplete="nickname" placeholder="e.g. Brave Peacock"
+                   value={nick} onChange={e => setNick(e.target.value)} />
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="btn primary big" disabled={busy}>{busy ? "Joining…" : "Join"}</button>
+          </form>
+          {seat && (
+            <button className="btn ghost back-seat" onClick={() => go("/play")}>Back to my game ({seat.nickname})</button>
+          )}
+          <p className="muted small">No app or account needed.</p>
+        </section>
 
-        <section className="host-box">
-          {signedIn
-            ? <p>You're signed in to IndiYatra, so you can host a quiz.</p>
-            : <p>If you want to host a quiz, you need to be signed in to IndiYatra.</p>}
-          <a className="btn host-btn" href="#/host">
-            <span aria-hidden="true">▶</span> {signedIn ? "Host your own quiz" : "Sign in and host your own quiz"}
+        <section className="join-part host-part">
+          <h1>Host your own quiz</h1>
+          <p>
+            {signedIn
+              ? "You're signed in to IndiYatra, so you can host a quiz."
+              : "If you want to host a quiz, you need to be signed in to IndiYatra."}
+          </p>
+          <a className="btn primary big" href="#/host">
+            {signedIn ? "Host your own quiz" : "Sign in and host your own quiz"}
           </a>
         </section>
       </main>
