@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createSession, quizCatalog } from "../lib/api";
+import { createCustomSession, createSession, customQuiz, quizCatalog } from "../lib/api";
 import { errorText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { DEFAULTS, FIELDS, GROUPS, PRESETS, QUICK } from "../lib/settings";
@@ -13,7 +13,8 @@ function loadPrefs() {
 
 export default function Launch({ auth, quizId, mode: askedMode }) {
   const { me } = auth;
-  const mode = askedMode === "friends" || !me?.admin_host ? "friends" : "admin";
+  const customId = quizId?.startsWith("c-") ? quizId.slice(2) : null;   // a quiz imported from Google Sheets
+  const mode = customId ? "admin" : askedMode === "friends" || !me?.admin_host ? "friends" : "admin";
   const [quiz, setQuiz] = useState(undefined);
   const prefs = useMemo(loadPrefs, []);
   const [preset, setPreset] = useState(prefs.preset || "default");
@@ -23,10 +24,16 @@ export default function Launch({ auth, quizId, mode: askedMode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (customId) {
+      customQuiz(customId)
+        .then(q => setQuiz(q && !q.disabled ? { quiz_id: quizId, title: q.title, question_count: q.question_count, custom: true } : null))
+        .catch(e => { setError(errorText(e)); setQuiz(null); });
+      return;
+    }
     quizCatalog(quizId, 50)
       .then(list => setQuiz(list.find(q => q.quiz_id === quizId) || null))
       .catch(e => { setError(errorText(e)); setQuiz(null); });
-  }, [quizId]);
+  }, [quizId, customId]);
 
   function applyPreset(key) {
     setPreset(key);
@@ -39,7 +46,7 @@ export default function Launch({ auth, quizId, mode: askedMode }) {
     const allowed = mode === "admin" ? Object.keys(FIELDS) : [...QUICK, "random_n", "late_join_until"];
     const settings = Object.fromEntries(allowed.map(k => [k, values[k]]));
     try {
-      const s = await createSession(quizId, mode, settings);
+      const s = customId ? await createCustomSession(customId, settings) : await createSession(quizId, mode, settings);
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ preset, values })); } catch { /* ignore */ }
       go(`/present/${s.session_id}`);
     } catch (e) {
@@ -60,7 +67,7 @@ export default function Launch({ auth, quizId, mode: askedMode }) {
       <main className="sheet">
         <div className="sheet-head">
           <div>
-            <p className="eyebrow">{mode === "admin" ? "Host live" : "Play with friends"}</p>
+            <p className="eyebrow">{quiz.custom ? "Host live · your quiz" : mode === "admin" ? "Host live" : "Play with friends"}</p>
             <h1>{quiz.title}</h1>
             <p className="muted">{quiz.question_count} questions · about {Math.max(1, Math.round(quiz.question_count * ((values.time_limit || 30) + 12) / 60))} minutes{mode === "friends" ? ` · up to ${me?.friends_max_players ?? 20} players` : ""}</p>
           </div>

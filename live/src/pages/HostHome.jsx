@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { mySessions, quizCatalog } from "../lib/api";
+import { deleteCustomQuiz, myCustomQuizzes, mySessions, quizCatalog } from "../lib/api";
+import { hostLink } from "../lib/importer";
 import { supabase, errorText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { Brand } from "../components/ui.jsx";
@@ -18,6 +19,14 @@ export default function HostHome({ auth }) {
     return () => clearTimeout(id);
   }, [search]);
   useEffect(() => { mySessions().then(setSessions).catch(() => {}); }, []);
+  const [mine, setMine] = useState(null);
+  const [copied, setCopied] = useState(null);
+  const loadMine = () => myCustomQuizzes(false).then(setMine).catch(() => setMine([]));
+  useEffect(() => { if (me?.quiz_host) loadMine(); }, [me?.quiz_host]);
+  async function removeQuiz(q) {
+    if (!window.confirm(`Delete "${q.title}"? Its past games are deleted too.`)) return;
+    try { await deleteCustomQuiz(q.id); loadMine(); } catch (e) { setError(errorText(e)); }
+  }
 
   const live = sessions.filter(s => s.status !== "ended");
   const past = sessions.filter(s => s.status === "ended").slice(0, 10);
@@ -25,7 +34,10 @@ export default function HostHome({ auth }) {
 
   return (
     <div className="page host-home">
-      <Brand right={<button className="link" onClick={() => supabase.auth.signOut().then(() => go("/"))}>Sign out</button>} />
+      <Brand right={<div className="row">
+        {me?.is_admin && <a className="link" href="#/hosts">QuizHosts</a>}
+        <button className="link" onClick={() => supabase.auth.signOut().then(() => go("/"))}>Sign out</button>
+      </div>} />
       <main className="wide">
         {!me?.admin_host && !me?.can_friends && (
           <p className="notice">Play with friends is switched off right now.</p>
@@ -47,8 +59,38 @@ export default function HostHome({ auth }) {
           </section>
         )}
 
+        {me?.quiz_host && (
+          <section>
+            <div className="section-head">
+              <h2>My quizzes</h2>
+              <button className="btn primary" onClick={() => go("/import")}>Import from Google Sheet</button>
+            </div>
+            {mine === null ? <div className="spinner" /> : mine.length === 0 ? (
+              <p className="muted">Your own quizzes appear here. Make one in Google Sheets and import it.</p>
+            ) : (
+              <ul className="quiz-list">
+                {mine.map(q => (
+                  <li key={q.id}>
+                    <div>
+                      <b>{q.title}</b>{q.disabled && <span className="badge-off">Disabled by IndiYatra</span>}
+                      <span className="muted small"> · {q.question_count} questions · updated {new Date(q.updated_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</span>
+                      {q.disabled && q.disabled_note && <div className="muted small">{q.disabled_note}</div>}
+                    </div>
+                    <div className="row">
+                      {!q.disabled && <button className="btn primary" onClick={() => go(`/launch/c-${q.id}`)}>Host live</button>}
+                      <button className="btn ghost" onClick={() => go(`/import/${q.id}`)}>Update from sheet</button>
+                      <button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(hostLink(q.id)); setCopied(q.id); }}>{copied === q.id ? "Link copied" : "Copy link"}</button>
+                      <button className="btn ghost" onClick={() => removeQuiz(q)}>Delete</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
         <section>
-          <h2>Pick a quiz</h2>
+          <h2>{me?.quiz_host ? "IndiYatra quizzes" : "Pick a quiz"}</h2>
           <p className="muted">
             {me?.admin_host ? "Every quiz, up to 10,000 players." : `Open quizzes, up to ${me?.friends_max_players ?? 20} friends.`}
           </p>
@@ -80,7 +122,7 @@ export default function HostHome({ auth }) {
             <ul className="session-list">
               {past.map(s => (
                 <li key={s.session_id}>
-                  <div><b>{s.title}</b><span className="muted small"> · {new Date(s.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {s.summary?.players ?? s.players} players{s.summary?.top?.[0] ? ` · winner ${s.summary.top[0].nickname}` : ""}</span></div>
+                  <div><b>{s.title}</b><span className="muted small"> · {new Date(s.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {s.summary?.players ?? s.players} {(s.summary?.players ?? s.players) === 1 ? "player" : "players"}{s.summary?.top?.[0] ? ` · winner ${s.summary.top[0].nickname}` : ""}</span></div>
                   <button className="btn ghost" onClick={() => go(`/present/${s.session_id}`)}>Results</button>
                 </li>
               ))}

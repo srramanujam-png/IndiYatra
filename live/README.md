@@ -18,10 +18,24 @@ Not yet (phase 2/3): presets saved to the account, launch links, scheduled games
 choosing the question language in the Launch sheet (questions are English, falling back as the main app does),
 Hindi screens, polls and word clouds.
 
+## QuizHosts and Google Sheet quizzes
+
+- A **QuizHost** is someone an admin has switched on in **QuizHosts** (top right of live.indiyatra.in/#/host, admins only).
+- QuizHosts see **My quizzes → Import from Google Sheet**. Template: `public/iymenti-quiz-template.csv`
+  (Question · Correct answer · Wrong answer 1–3 · Picture link · Explanation). The sheet, and any Google Drive
+  pictures, must be shared as "Anyone with the link".
+- Reading the sheet and fetching pictures happens in the Cloudflare functions `functions/api/sheet.js` and
+  `functions/api/image.js` (they only work for signed-in QuizHosts). Pictures are shrunk to 1600 px and copied into
+  the public Supabase storage bucket `live-quiz-images`, in a folder per QuizHost.
+- Imported quizzes are kept separately from IndiYatra's quizzes (`live_custom_quizzes`). Only their QuizHost (and
+  admins) can host them, from a link like `#/launch/c-<id>`. Admins can disable or delete any imported quiz.
+- Limits (in `live_config`): 100 questions per quiz, 50 quizzes per QuizHost.
+
 ## Set up (once)
 
 1. **Database.** In the Supabase SQL Editor run `supabase/migrations/20261224000100_live_quiz.sql`, then
-   `supabase/tests/live_quiz_checks.sql` — every row must say PASS. Then re-run `supabase/tests/rls_policy_tests.sql`
+   `supabase/tests/live_quiz_checks.sql` — every row must say PASS. Then run
+   `supabase/migrations/20261224000200_live_sheet_quizzes.sql` and `supabase/tests/live_sheet_quizzes_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
    as usual. Rollback: `supabase/rollback/20261224000100_live_quiz_rollback.sql`.
 2. **Sign-in redirect.** Supabase → Authentication → URL Configuration → Redirect URLs: add
    `https://live.indiyatra.in/**` (and `http://localhost:5173/**` for local testing).
@@ -45,15 +59,14 @@ npm run dev               # http://localhost:5173
 
 ## Day to day (SQL Editor)
 
-- Let someone run full games: `insert into live_hosts (profile_id) values ('<their profile id>');`
-  (or `select live_set_host('<profile id>', true);` while signed in as an admin).
+- Make someone a QuizHost: the **QuizHosts** page on live.indiyatra.in (admins only).
 - Friends games on/off: `update live_config set friends_mode = 'off';` (`'signed_in'` = on, `'admins'` = admins only).
 - Monthly clean-up of old players and answers (summaries stay): `select live_cleanup();`
 - Big event over 500 players: lift the Supabase spend cap the day before, restore it after.
 
 ## Routes
 
-`#/` join · `#/play` player · `#/signin` · `#/host` quiz picker and games · `#/launch/<quiz id>?mode=admin|friends`
+`#/` join · `#/play` player · `#/signin` · `#/host` quiz picker, My quizzes and games · `#/launch/<quiz id>?mode=admin|friends` · `#/launch/c-<id>` an imported quiz · `#/import` and `#/import/<id>` Google Sheet import · `#/hosts` QuizHosts (admins)
 · `#/present/<game id>` big screen · `#/remote/<game id>` phone remote.
 
 Big-screen keys: Space/→ next · ← back · R reveal · L leaderboard · P pause · + add 10 s · S skip · E explanation ·

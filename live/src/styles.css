@@ -248,3 +248,24 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
   .field .switch { align-self: flex-start; }
 }
 .present.large .stage.with-pic .q-text { font-size: 2.5rem; }
+
+/* ── QuizHosts: My quizzes, Import, Hosts ── */
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.section-head h2 { margin: 0; }
+.badge-off { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+  background: color-mix(in srgb, var(--color-danger) 12%, #fff); color: var(--color-danger); vertical-align: middle; }
+.wide-sheet { max-width: 1100px; }
+.steps { margin: 8px 0 8px; padding-left: 20px; color: var(--color-text-body); line-height: 1.6; }
+.preview { margin-top: 28px; }
+.good-text { color: var(--color-secondary); }
+.bad-text { color: var(--color-danger); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius); max-height: 60vh; overflow-y: auto; }
+.qtable { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.qtable th { position: sticky; top: 0; background: var(--color-sheet-tint); color: var(--color-teal-ink); text-align: left; padding: 8px 10px; font-weight: 700; }
+.qtable td { padding: 8px 10px; border-top: 1px solid var(--color-border-muted); vertical-align: top; color: var(--color-text-main); }
+.qtable td.ex { white-space: pre-line; color: var(--color-text-body); max-width: 280px; }
+.qtable tr.has-problem { background: color-mix(in srgb, var(--color-danger) 6%, #fff); }
+.problem { color: var(--color-danger); font-weight: 700; font-size: 0.82rem; margin-top: 4px; }
+.notice.warn { background: color-mix(in srgb, var(--color-accent) 12%, #fff); color: var(--color-text-main); margin: 12px 0; }
+.notice.warn ul { margin: 6px 0 0; padding-left: 20px; }
+.host-toggle { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }

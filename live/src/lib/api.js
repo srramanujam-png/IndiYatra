@@ -13,6 +13,20 @@ export const whoami        = ()                          => rpc("live_whoami");
 export const quizCatalog   = (search = "", limit = 60)   => rpc("live_quiz_catalog", { p_search: search || null, p_limit: limit });
 export const createSession = (quizId, mode, settings, language = "LANG_03") =>
   rpc("live_create_session", { p_quiz_id: quizId, p_mode: mode, p_settings: settings, p_language: language });
+export const createCustomSession = (customQuizId, settings) =>
+  rpc("live_create_session", { p_custom_quiz: customQuizId, p_mode: "admin", p_settings: settings });
+
+// ── QuizHosts: quizzes imported from Google Sheets ──
+export const myCustomQuizzes  = (all = false)  => rpc("live_custom_quizzes_list", { p_all: all });
+export const customQuiz       = (id)           => rpc("live_custom_quiz", { p_id: id });
+export const saveCustomQuiz   = (id, title, description, sheetUrl, questions) =>
+  rpc("live_save_custom_quiz", { p_id: id, p_title: title, p_description: description, p_sheet_url: sheetUrl, p_questions: questions });
+export const deleteCustomQuiz = (id)           => rpc("live_delete_custom_quiz", { p_id: id });
+export const setQuizDisabled  = (id, disabled, note = null) => rpc("live_set_custom_quiz_disabled", { p_id: id, p_disabled: disabled, p_note: note });
+
+// ── Admins: who is a QuizHost ──
+export const findPeople       = (search = "")  => rpc("live_admin_people", { p_search: search });
+export const setQuizHost      = (profileId, on) => rpc("live_set_host", { p_profile: profileId, p_on: on });
 export const hostState     = (sessionId)                 => rpc("live_host_state", { p_session: sessionId });
 export const hostAction    = (sessionId, action, arg = {}) => rpc("live_host_action", { p_session: sessionId, p_action: action, p_arg: arg });
 export const mySessions    = ()                          => rpc("live_my_sessions", { p_limit: 30 });

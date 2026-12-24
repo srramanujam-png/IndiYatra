@@ -9,9 +9,11 @@ import HostHome from "./pages/HostHome.jsx";
 import Launch from "./pages/Launch.jsx";
 import Presenter from "./pages/Presenter.jsx";
 import Remote from "./pages/Remote.jsx";
+import Import from "./pages/Import.jsx";
+import Hosts from "./pages/Hosts.jsx";
 import { Brand, Message } from "./components/ui.jsx";
 
-const HOST_ROUTES = new Set(["host", "launch", "present", "remote"]);
+const HOST_ROUTES = new Set(["host", "launch", "present", "remote", "import", "hosts"]);
 const AFTER_SIGNIN = "iylive-after-signin";
 
 export default function App() {
@@ -44,6 +46,8 @@ export default function App() {
     if (route.name === "launch") return <Launch auth={auth} quizId={route.id} mode={route.query.mode} />;
     if (route.name === "present") return <Presenter sessionId={route.id} />;
     if (route.name === "remote") return <Remote sessionId={route.id} />;
+    if (route.name === "import") return <Import auth={auth} quizId={route.id} />;
+    if (route.name === "hosts") return <Hosts auth={auth} />;
   }
   if (route.name === "signin") return <SignIn />;
   if (route.name === "play") return <Player />;
