@@ -51,7 +51,8 @@ Hindi screens, polls and word clouds.
 
 - Everything fits the height of the window: `lib/useFit.js` shrinks text and spacing as needed, also after zooming.
 - Picture questions: the question runs across the screen, answers on the left, picture on the right.
-- Game buttons are at the bottom; room and screen buttons are in a strip on the left (a row at the top under 900 px).
+- Game buttons are at the bottom; room and screen buttons slide in over the screen from the
+  left edge (mouse to the edge, or tap the "More" tab).
 
 ## Host presses
 

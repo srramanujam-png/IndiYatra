@@ -202,7 +202,7 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 /* --fit (lib/useFit.js) shrinks text and spacing so that everything fits the height of the screen. */
 .present { --fit: 1; --q: 2.3rem; --t: 1.45rem; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .present.large { --q: 3rem; --t: 1.7rem; }
-.present.with-rail { padding: 0 0 72px 136px; }
+.present.with-controls { padding-bottom: 72px; }
 .present-top { display: flex; justify-content: space-between; gap: 16px; padding: 14px 28px; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 1.05rem; }
 .present-top b { color: var(--color-text-main); }
 .lobby { padding: 32px; text-align: center; }
@@ -244,15 +244,23 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .timer-arc { fill: none; stroke: var(--color-primary); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.2s linear; }
 .timer.low .timer-arc { stroke: var(--color-danger); }
 .timer span { font: 700 1.6rem var(--font-heading); color: var(--color-text-main); position: relative; }
-.controls { position: fixed; left: 136px; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 12px; background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--color-border); transition: opacity 0.3s; }
-/* Room and screen buttons, down the left side, away from the ones used all the time. */
-.rail { position: fixed; left: 0; top: 0; bottom: 0; width: 136px; display: flex; flex-direction: column; gap: 8px; padding: 14px 10px; overflow-y: auto;
-  background: #fff; border-right: 1px solid var(--color-border); transition: opacity 0.3s; }
-.rail button { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--color-border); background: #fff; font: 600 0.85rem/1.25 var(--font-body);
+.controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 12px; background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--color-border); transition: opacity 0.3s; }
+/* Room and screen buttons: a "More" tab on the left edge; the panel slides over the screen (SidePanel in Presenter.jsx). */
+.side { position: fixed; left: 0; top: 0; bottom: 0; width: 26px; z-index: 8; }
+.side-tab { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 26px; padding: 14px 0; writing-mode: vertical-rl;
+  border: 1px solid var(--color-gold); border-left: 0; border-radius: 0 10px 10px 0; background: var(--color-tile-on); color: var(--color-text-main);
+  font: 700 0.85rem/24px var(--font-body); text-align: center; cursor: pointer; transition: opacity 0.3s; }
+.side.idle:not(.open) .side-tab { opacity: 0.55; }   /* still readable when everything else fades, so the host can find it */
+.rail { position: absolute; left: 0; top: 0; bottom: 0; width: 168px; display: flex; flex-direction: column; gap: 10px; padding: 16px 12px; overflow-y: auto;
+  background: #fff; border-right: 1px solid var(--color-border); box-shadow: 8px 0 24px rgba(16, 24, 40, 0.14);
+  transform: translateX(-105%); visibility: hidden; transition: transform 0.2s ease-out, visibility 0.2s; }
+.side.open .rail { transform: none; visibility: visible; }
+.rail button { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--color-border); background: #fff; font: 600 0.85rem/1.25 var(--font-body);
   color: var(--color-text-body); text-align: left; cursor: pointer; }
 .rail .end { margin-top: auto; color: var(--color-danger); }
-.controls.idle, .rail.idle { opacity: 0.08; }
-.controls.idle:hover, .rail.idle:hover, .controls:focus-within, .rail:focus-within { opacity: 1; }
+.controls.idle { opacity: 0.08; }
+.controls.idle:hover, .controls:focus-within { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .rail { transition: none; } }
 .controls button { padding: 8px 14px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: #fff; font: 600 0.9rem var(--font-body); color: var(--color-text-main); cursor: pointer; }
 .controls .next { background: var(--color-primary); color: #fff; border-color: var(--color-primary); padding: 8px 26px; min-width: 180px; }
 .controls .next.stop, .btn.stop { background: #fff; color: var(--color-primary); border: 2px solid var(--color-primary); }
@@ -283,13 +291,6 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
   .field { flex-direction: column; align-items: stretch; }
   .field select, .field input[type=number] { width: 100%; max-width: none; }
   .field .switch { align-self: flex-start; }
-}
-/* Narrow windows: no room for a side strip, so it becomes a row at the top. */
-@media (max-width: 900px) {
-  .present.with-rail { padding-left: 0; }
-  .rail { position: static; order: -1; width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--color-border); }
-  .rail .end { margin-top: 0; margin-left: auto; }
-  .controls { left: 0; }
 }
 
 /* ── QuizHosts: My quizzes, Import, Hosts ── */

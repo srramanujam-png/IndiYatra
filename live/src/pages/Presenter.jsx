@@ -116,7 +116,7 @@ export default function Presenter({ sessionId }) {
   const showExplain = revealed && q?.explanation && (settings.show_explanation === "always" || (settings.show_explanation === "host" && s.explain_now));
 
   return (
-    <div ref={fitRef} className={"present" + (settings.large_text ? " large" : "") + (s.status !== "ended" ? " with-rail" : "")}>
+    <div ref={fitRef} className={"present" + (settings.large_text ? " large" : "") + (s.status !== "ended" ? " with-controls" : "")}>
       <div className="present-top">
         <span>{s.status === "lobby" || s.status === "ended" ? s.title : `Question ${s.question_number} of ${s.question_count}`}</span>
         <span className="join-strip">Join at <b>{window.location.host}</b> · code <b>{codeText}</b>{s.locked ? " · locked" : ""}</span>
@@ -215,7 +215,7 @@ export default function Presenter({ sessionId }) {
 
       {s.status !== "ended" && (
         <>
-          <nav className={"rail" + (idle ? " idle" : "")} aria-label="Room and screen">
+          <SidePanel idle={idle}>
             <button aria-pressed={!!settings.phone_results} onClick={() => act("set", { phone_results: !settings.phone_results })} title="Show how everyone answered on participants' screens after each reveal">Phone results: {settings.phone_results ? "on" : "off"}</button>
             <button onClick={() => setShowJoin(v => !v)} title="Join info (J)">Join info</button>
             <button onClick={() => act(s.locked ? "unlock" : "lock")} title="Lock room (K)">{s.locked ? "Unlock" : "Lock"}</button>
@@ -223,7 +223,7 @@ export default function Presenter({ sessionId }) {
             <button onClick={() => setMuted(v => !v)} title="Sound (M)">{sound ? "Mute" : "Sound"}</button>
             <button onClick={toggleFullscreen} title="Full screen (F)">Full screen</button>
             <button className="end" onClick={() => setConfirmEnd(true)} title="End (Esc)">End game</button>
-          </nav>
+          </SidePanel>
           <nav className={"controls" + (idle ? " idle" : "")} aria-label="Game controls">
             {s.status === "leaderboard" && <button onClick={() => act("back")} title="Back to the answer (←)">Back</button>}
             {s.status === "reveal" && settings.show_explanation === "host" && q?.explanation && <button onClick={() => act("explain")} title="Explanation (E)">{s.explain_now ? "Hide why" : "Show why"}</button>}
@@ -264,6 +264,31 @@ export default function Presenter({ sessionId }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Room and screen buttons. They stay out of the way behind a small "More" tab on the left edge, and slide over the
+ * screen when the mouse reaches that edge or the tab is tapped.
+ */
+function SidePanel({ idle, children }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const closing = useRef(null);
+  useEffect(() => () => clearTimeout(closing.current), []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = e => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+  const enter = e => { if (e.pointerType === "mouse") { clearTimeout(closing.current); setOpen(true); } };
+  const leave = e => { if (e.pointerType === "mouse") { clearTimeout(closing.current); closing.current = setTimeout(() => setOpen(false), 350); } };
+  return (
+    <div ref={ref} className={"side" + (open ? " open" : "") + (idle ? " idle" : "")} onPointerEnter={enter} onPointerLeave={leave}>
+      <button className="side-tab" aria-expanded={open} aria-controls="side-panel" title="More buttons" onClick={() => setOpen(true)}>More <span aria-hidden="true">›</span></button>
+      <nav id="side-panel" className="rail" aria-label="Room and screen">{children}</nav>
     </div>
   );
 }
