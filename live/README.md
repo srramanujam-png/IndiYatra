@@ -47,6 +47,12 @@ Hindi screens, polls and word clouds.
   the quizzes (`live_overall`) for the big screen, every phone and the overall CSV.
 - Someone who taps Leave and joins again counts as a new person.
 
+## Big screen layout
+
+- Everything fits the height of the window: `lib/useFit.js` shrinks text and spacing as needed, also after zooming.
+- Picture questions: the question runs across the screen, answers on the left, picture on the right.
+- Game buttons are at the bottom; room and screen buttons are in a strip on the left (a row at the top under 900 px).
+
 ## Host presses
 
 - The main button says what it does next: Start · Stop and Show · Show leaderboard · Next question · Show winners.

@@ -199,7 +199,10 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .podium .pts { font-family: var(--font-heading); }
 
 /* ── Presenter (big screen) ── */
-.present { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 80px; }
+/* --fit (lib/useFit.js) shrinks text and spacing so that everything fits the height of the screen. */
+.present { --fit: 1; --q: 2.3rem; --t: 1.45rem; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.present.large { --q: 3rem; --t: 1.7rem; }
+.present.with-rail { padding: 0 0 72px 136px; }
 .present-top { display: flex; justify-content: space-between; gap: 16px; padding: 14px 28px; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 1.05rem; }
 .present-top b { color: var(--color-text-main); }
 .lobby { padding: 32px; text-align: center; }
@@ -211,20 +214,29 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .chips button { border: 0; background: none; color: var(--color-teal-ink); font-size: 1.1rem; cursor: pointer; opacity: 0.5; }
 .chips button:hover { opacity: 1; }
 .qr { background: #fff; border-radius: var(--radius); }
-.stage { padding: 28px 40px; max-width: 1280px; width: 100%; margin: 0 auto; }
-.stage-head { display: flex; align-items: flex-start; gap: 24px; justify-content: space-between; margin-bottom: 20px; }
-.q-text { font: 700 2.3rem var(--font-body); color: var(--color-text-main); flex: 1; text-align: center; }
-.present.large .q-text { font-size: 3rem; }
-.present.large .tile { font-size: 1.7rem; padding: 24px; }
-.stage.with-pic { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: calc(100vh - 140px); }
-.stage.with-pic .q-text { text-align: left; font-size: 2rem; }
-.stage.with-pic .tiles { grid-template-columns: 1fr; gap: 12px; }
-.stage-pic { display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; height: 100%; }
-.stage-pic.with-why img { max-height: 38vh; }
-.stage-pic .why.big { margin: 0; width: 100%; max-height: calc(100vh - 38vh - 200px); overflow-y: auto; }
-.stage-pic img { display: block; width: 100%; max-height: calc(100vh - 160px); object-fit: contain; border-radius: 10px; }
-.present .tile { font-size: 1.45rem; padding: 20px 22px; min-height: 84px; }
-.answered { text-align: center; color: var(--color-text-muted); font-size: 1.15rem; margin-top: 20px; }
+.stage { flex: 1; display: flex; flex-direction: column; padding: calc(24px * var(--fit)) 36px calc(12px * var(--fit)); max-width: 1280px; width: 100%; margin: 0 auto; }
+.stage-head { display: flex; align-items: flex-start; gap: 24px; justify-content: space-between; margin-bottom: calc(22px * var(--fit)); }
+.q-text { font: 700 calc(var(--q) * var(--fit))/1.25 var(--font-body); color: var(--color-text-main); flex: 1; text-align: center; margin: 0; }
+.stage .tiles { gap: calc(16px * var(--fit)); }
+/* With a picture: the question runs across the screen; below it, answers on the left and the picture on the right. */
+.stage.with-pic { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 32px; }
+.stage.with-pic .stage-head { grid-column: 1 / -1; }
+.stage.with-pic .q-text { text-align: left; }
+.stage.with-pic .tiles { grid-template-columns: 1fr; }
+.stage-pic { position: relative; min-height: 200px; }
+.stage-pic-in { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; }
+.pic { flex: 1 1 0; min-height: 30%; }
+.pic img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center top; }
+.stage-pic .why.big { flex: 0 1 auto; min-height: 0; margin: 0; max-width: none; overflow-y: auto; font-size: calc(1.2rem * var(--fit)); }
+.stage-main > .why.big { font-size: calc(1.2rem * var(--fit)); margin-top: calc(20px * var(--fit)); }
+.present .tile { font-size: calc(var(--t) * var(--fit)); line-height: 1.3; padding: calc(16px * var(--fit)) 22px; min-height: calc(84px * var(--fit)); }
+.answered { text-align: center; color: var(--color-text-muted); font-size: calc(1.15rem * var(--fit)); margin: calc(14px * var(--fit)) 0 0; }
+.present .board li { padding: calc(10px * var(--fit)) 14px; font-size: calc(1.1rem * var(--fit)); }
+.present .podium + .board { max-width: 900px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-auto-columns: minmax(0, 1fr); column-gap: 32px; }   /* 4th place onwards, in two columns */
+.present .podium .place { padding: calc(16px * var(--fit)) 20px; }
+.present .podium .p1 { padding-top: calc(32px * var(--fit)); }
+.present .center { padding-top: calc(24px * var(--fit)); padding-bottom: calc(24px * var(--fit)); }
+.present .center-row { margin-top: calc(16px * var(--fit)); }
 .huge { font-size: 4rem; }
 .timer { position: relative; flex: none; display: grid; place-items: center; }
 .timer svg { position: absolute; inset: 0; }
@@ -232,9 +244,15 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .timer-arc { fill: none; stroke: var(--color-primary); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.2s linear; }
 .timer.low .timer-arc { stroke: var(--color-danger); }
 .timer span { font: 700 1.6rem var(--font-heading); color: var(--color-text-main); position: relative; }
-.controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px; background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--color-border); transition: opacity 0.3s; }
-.controls.idle { opacity: 0.08; }
-.controls.idle:hover, .controls:focus-within { opacity: 1; }
+.controls { position: fixed; left: 136px; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 12px; background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--color-border); transition: opacity 0.3s; }
+/* Room and screen buttons, down the left side, away from the ones used all the time. */
+.rail { position: fixed; left: 0; top: 0; bottom: 0; width: 136px; display: flex; flex-direction: column; gap: 8px; padding: 14px 10px; overflow-y: auto;
+  background: #fff; border-right: 1px solid var(--color-border); transition: opacity 0.3s; }
+.rail button { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--color-border); background: #fff; font: 600 0.85rem/1.25 var(--font-body);
+  color: var(--color-text-body); text-align: left; cursor: pointer; }
+.rail .end { margin-top: auto; color: var(--color-danger); }
+.controls.idle, .rail.idle { opacity: 0.08; }
+.controls.idle:hover, .rail.idle:hover, .controls:focus-within, .rail:focus-within { opacity: 1; }
 .controls button { padding: 8px 14px; border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: #fff; font: 600 0.9rem var(--font-body); color: var(--color-text-main); cursor: pointer; }
 .controls .next { background: var(--color-primary); color: #fff; border-color: var(--color-primary); padding: 8px 26px; min-width: 180px; }
 .controls .next.stop, .btn.stop { background: #fff; color: var(--color-primary); border: 2px solid var(--color-primary); }
@@ -257,16 +275,22 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 @media (max-width: 640px) {
   .tiles { grid-template-columns: 1fr; }
   .big-code { font-size: 3rem; }
-  .q-text { font-size: 1.5rem; }
+  .present { --q: 1.5rem; --t: 1.15rem; }
   .stage { padding: 16px; }
-  .stage.with-pic { grid-template-columns: 1fr; min-height: 0; }
-  .stage-pic img { max-height: 40vh; }
+  .stage.with-pic { grid-template-columns: 1fr; }
+  .stage-pic { min-height: 34vh; }
   .present-top { flex-direction: column; gap: 2px; padding: 10px 16px; }
   .field { flex-direction: column; align-items: stretch; }
   .field select, .field input[type=number] { width: 100%; max-width: none; }
   .field .switch { align-self: flex-start; }
 }
-.present.large .stage.with-pic .q-text { font-size: 2.5rem; }
+/* Narrow windows: no room for a side strip, so it becomes a row at the top. */
+@media (max-width: 900px) {
+  .present.with-rail { padding-left: 0; }
+  .rail { position: static; order: -1; width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .rail .end { margin-top: 0; margin-left: auto; }
+  .controls { left: 0; }
+}
 
 /* ── QuizHosts: My quizzes, Import, Hosts ── */
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }

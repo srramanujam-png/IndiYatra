@@ -5,6 +5,7 @@ import { useCountdown } from "../lib/hooks";
 import { useHostGame } from "../lib/useHostGame";
 import { go, joinLink } from "../lib/router";
 import { nextLabel } from "../lib/steps";
+import { useFit } from "../lib/useFit";
 import { beep, Board, Brand, Message, Podium, QR, TimerRing } from "../components/ui.jsx";
 
 export default function Presenter({ sessionId }) {
@@ -99,6 +100,8 @@ export default function Presenter({ sessionId }) {
 
   function next() { if (s?.status === "lobby" ? s.players > 0 || window.confirm("No one has joined yet. Start anyway?") : true) step(s?.status === "lobby" ? "start" : "next"); }
 
+  const fitRef = useFit([s?.phase, s?.question_number, s?.explain_now, s?.paused, s?.skipped, s?.top?.length, !!s?.overall, brokenPic, settings.large_text, settings.show_image].join(":"), { min: 0.5 });
+
   if (error && !s) return <><Brand /><Message title="Can't open this game" action={<button className="btn primary" onClick={() => go("/host")}>Back to quizzes</button>}>{errorText(error)}</Message></>;
   if (!s) return <><Brand /><div className="spinner" /></>;
 
@@ -113,7 +116,7 @@ export default function Presenter({ sessionId }) {
   const showExplain = revealed && q?.explanation && (settings.show_explanation === "always" || (settings.show_explanation === "host" && s.explain_now));
 
   return (
-    <div className={"present" + (settings.large_text ? " large" : "")}>
+    <div ref={fitRef} className={"present" + (settings.large_text ? " large" : "") + (s.status !== "ended" ? " with-rail" : "")}>
       <div className="present-top">
         <span>{s.status === "lobby" || s.status === "ended" ? s.title : `Question ${s.question_number} of ${s.question_count}`}</span>
         <span className="join-strip">Join at <b>{window.location.host}</b> · code <b>{codeText}</b>{s.locked ? " · locked" : ""}</span>
@@ -148,11 +151,11 @@ export default function Presenter({ sessionId }) {
 
       {(s.phase === "question" || revealed) && q && s.status !== "leaderboard" && (
         <main className={"stage" + (hasPic ? " with-pic" : "")}>
+          <div className="stage-head">
+            <h1 className="q-text">{q.text}</h1>
+            {s.phase === "question" && <TimerRing ms={ms} total={(settings.time_limit || 0) + 0} size={84} />}
+          </div>
           <div className="stage-main">
-            <div className="stage-head">
-              <h1 className="q-text">{q.text}</h1>
-              {s.phase === "question" && <TimerRing ms={ms} total={(settings.time_limit || 0) + 0} size={84} />}
-            </div>
             <div className="tiles">
               {q.options.map(o => {
                 const n = s.counts?.[o] ?? 0;
@@ -172,9 +175,11 @@ export default function Presenter({ sessionId }) {
             {showExplain && !hasPic && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
           </div>
           {hasPic && (
-            <div className={"stage-pic" + (showExplain ? " with-why" : "")}>
-              <img src={q.image_url} alt="" onError={() => setBrokenPic(q.image_url)} />
-              {showExplain && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
+            <div className="stage-pic">
+              <div className="stage-pic-in">
+                <div className="pic"><img src={q.image_url} alt="" onError={() => setBrokenPic(q.image_url)} /></div>
+                {showExplain && <WhyBox text={q.explanation} />}
+              </div>
             </div>
           )}
         </main>
@@ -209,23 +214,27 @@ export default function Presenter({ sessionId }) {
       )}
 
       {s.status !== "ended" && (
-        <nav className={"controls" + (idle ? " idle" : "")} aria-label="Game controls">
-          <button onClick={() => act("back")} title="Back (←)">Back</button>
-          {revealed && settings.show_explanation === "host" && q?.explanation && <button onClick={() => act("explain")} title="Explanation (E)">{s.explain_now ? "Hide why" : "Show why"}</button>}
-          {revealed && <button onClick={() => act("leaderboard")} title="Leaderboard (L)">Leaderboard</button>}
-          {s.phase === "question" && <button onClick={() => act(s.paused ? "resume" : "pause")} title="Pause (P)">{s.paused ? "Resume" : "Pause"}</button>}
-          {s.phase === "question" && settings.time_limit && <button onClick={() => act("add_time")} title="+10 seconds (+)">+10 s</button>}
-          {s.phase === "question" && <button disabled={waiting} onClick={() => step("skip")} title="Skip (S)">Skip</button>}
-          <button aria-pressed={!!settings.phone_results} onClick={() => act("set", { phone_results: !settings.phone_results })} title="Show how everyone answered on participants' screens after each reveal">Phone results: {settings.phone_results ? "on" : "off"}</button>
-          <button onClick={() => setShowJoin(v => !v)} title="Join info (J)">Join info</button>
-          <button onClick={() => act(s.locked ? "unlock" : "lock")} title="Lock room (K)">{s.locked ? "Unlock" : "Lock"}</button>
-          <button onClick={() => setShowRemote(true)} title="Phone remote">Remote</button>
-          <button onClick={() => setMuted(v => !v)} title="Sound (M)">{sound ? "Mute" : "Sound"}</button>
-          <button onClick={toggleFullscreen} title="Full screen (F)">Full screen</button>
-          <button onClick={() => setConfirmEnd(true)} title="End (Esc)">End</button>
-          <button className={"next" + (s.phase === "question" ? " stop" : "") + (locked ? " wait" : "")} disabled={waiting} onClick={next}
-                  title={s.phase === "question" ? "Close the question now and show the answer (Space). It also happens by itself when time runs out." : "Space"}>{nextLabel(s)}</button>
-        </nav>
+        <>
+          <nav className={"rail" + (idle ? " idle" : "")} aria-label="Room and screen">
+            <button aria-pressed={!!settings.phone_results} onClick={() => act("set", { phone_results: !settings.phone_results })} title="Show how everyone answered on participants' screens after each reveal">Phone results: {settings.phone_results ? "on" : "off"}</button>
+            <button onClick={() => setShowJoin(v => !v)} title="Join info (J)">Join info</button>
+            <button onClick={() => act(s.locked ? "unlock" : "lock")} title="Lock room (K)">{s.locked ? "Unlock" : "Lock"}</button>
+            <button onClick={() => setShowRemote(true)} title="Phone remote">Remote</button>
+            <button onClick={() => setMuted(v => !v)} title="Sound (M)">{sound ? "Mute" : "Sound"}</button>
+            <button onClick={toggleFullscreen} title="Full screen (F)">Full screen</button>
+            <button className="end" onClick={() => setConfirmEnd(true)} title="End (Esc)">End game</button>
+          </nav>
+          <nav className={"controls" + (idle ? " idle" : "")} aria-label="Game controls">
+            {s.status === "leaderboard" && <button onClick={() => act("back")} title="Back to the answer (←)">Back</button>}
+            {s.status === "reveal" && settings.show_explanation === "host" && q?.explanation && <button onClick={() => act("explain")} title="Explanation (E)">{s.explain_now ? "Hide why" : "Show why"}</button>}
+            {s.status === "reveal" && nextLabel(s) !== "Show leaderboard" && <button onClick={() => act("leaderboard")} title="Leaderboard (L)">Leaderboard</button>}
+            {s.phase === "question" && <button onClick={() => act(s.paused ? "resume" : "pause")} title="Pause (P)">{s.paused ? "Resume" : "Pause"}</button>}
+            {s.phase === "question" && settings.time_limit && <button onClick={() => act("add_time")} title="+10 seconds (+)">+10 s</button>}
+            {s.phase === "question" && <button disabled={waiting} onClick={() => step("skip")} title="Skip (S)">Skip</button>}
+            <button className={"next" + (s.phase === "question" ? " stop" : "") + (locked ? " wait" : "")} disabled={waiting} onClick={next}
+                    title={s.phase === "question" ? "Close the question now and show the answer (Space). It also happens by itself when time runs out." : "Space"}>{nextLabel(s)}</button>
+          </nav>
+        </>
       )}
       {actionError && <p className="toast error" role="alert">{actionError}</p>}
 
@@ -257,6 +266,12 @@ export default function Presenter({ sessionId }) {
       )}
     </div>
   );
+}
+
+/** The explanation under a picture: its text shrinks to the space the picture leaves. */
+function WhyBox({ text }) {
+  const ref = useFit(text, { min: 0.8, box: true });
+  return <div ref={ref} className="why big"><b>Why</b><p>{text}</p></div>;
 }
 
 function toggleFullscreen() {
