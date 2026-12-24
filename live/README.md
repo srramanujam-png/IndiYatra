@@ -31,11 +31,20 @@ Hindi screens, polls and word clouds.
   admins) can host them, from a link like `#/launch/c-<id>`. Admins can disable or delete any imported quiz.
 - Limits (in `live_config`): 100 questions per quiz, 50 quizzes per QuizHost.
 
+## Results on participants' screens (online and remote games)
+
+- Launch sheet setting **Show results on participants' screens** (off by default; Quick and All settings, friends games too).
+- After each reveal, every participant sees how everyone answered: a bar, percentage and count per option, with the
+  correct answer and their own pick marked. Nothing is sent to phones while a question is open.
+- The host can switch it during a game with **Phone results** on the big screen or the phone remote.
+- Totals are counted once per question, at the reveal (`live_session_questions.counts`).
+
 ## Set up (once)
 
 1. **Database.** In the Supabase SQL Editor run `supabase/migrations/20261224000100_live_quiz.sql`, then
    `supabase/tests/live_quiz_checks.sql` — every row must say PASS. Then run
-   `supabase/migrations/20261224000200_live_sheet_quizzes.sql` and `supabase/tests/live_sheet_quizzes_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
+   `supabase/migrations/20261224000200_live_sheet_quizzes.sql` and `supabase/tests/live_sheet_quizzes_checks.sql`. Then run
+   `supabase/migrations/20261224000300_live_phone_results.sql` and `supabase/tests/live_phone_results_checks.sql`. Then re-run `supabase/tests/rls_policy_tests.sql`
    as usual. Rollback: `supabase/rollback/20261224000100_live_quiz_rollback.sql`.
 2. **Sign-in redirect.** Supabase → Authentication → URL Configuration → Redirect URLs: add
    `https://live.indiyatra.in/**` (and `http://localhost:5173/**` for local testing).

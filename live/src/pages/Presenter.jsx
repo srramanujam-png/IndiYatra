@@ -90,8 +90,9 @@ export default function Presenter({ sessionId }) {
       else if (k === "f") toggleFullscreen();
       else if (k === "escape") setConfirmEnd(true);
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Capture phase: runs before the "wake" listener above, whose re-render would otherwise swap this one out mid-press.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   });
 
   function next() { if (s?.status === "lobby" ? s.players > 0 || window.confirm("No one has joined yet. Start anyway?") : true) act(s?.status === "lobby" ? "start" : "next"); }
@@ -202,6 +203,7 @@ export default function Presenter({ sessionId }) {
           {s.phase === "question" && <button onClick={() => act(s.paused ? "resume" : "pause")} title="Pause (P)">{s.paused ? "Resume" : "Pause"}</button>}
           {s.phase === "question" && settings.time_limit && <button onClick={() => act("add_time")} title="+10 seconds (+)">+10 s</button>}
           {s.phase === "question" && <button onClick={() => act("skip")} title="Skip (S)">Skip</button>}
+          <button aria-pressed={!!settings.phone_results} onClick={() => act("set", { phone_results: !settings.phone_results })} title="Show how everyone answered on participants' screens after each reveal">Phone results: {settings.phone_results ? "on" : "off"}</button>
           <button onClick={() => setShowJoin(v => !v)} title="Join info (J)">Join info</button>
           <button onClick={() => act(s.locked ? "unlock" : "lock")} title="Lock room (K)">{s.locked ? "Unlock" : "Lock"}</button>
           <button onClick={() => setShowRemote(true)} title="Phone remote">Remote</button>

@@ -39,6 +39,7 @@ export default function Remote({ sessionId }) {
             {revealed && <button className="btn" onClick={() => act("leaderboard")}>Leaderboard</button>}
             {revealed && s.settings?.show_explanation === "host" && q?.explanation && <button className="btn" onClick={() => act("explain")}>{s.explain_now ? "Hide why" : "Show why"}</button>}
             {s.phase === "question" && <button className="btn" onClick={() => act("skip")}>Skip</button>}
+            <button className="btn" aria-pressed={!!s.settings?.phone_results} onClick={() => act("set", { phone_results: !s.settings?.phone_results })}>Phone results: {s.settings?.phone_results ? "on" : "off"}</button>
             <button className="btn" onClick={() => act(s.locked ? "unlock" : "lock")}>{s.locked ? "Unlock room" : "Lock room"}</button>
             <button className="btn danger" onClick={() => window.confirm("End the game now?") && act("end")}>End game</button>
           </div>

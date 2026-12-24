@@ -132,6 +132,7 @@ function Game({ seat }) {
            : right ? <h1 className="good">Correct!</h1> : <h1 className="bad">Not this time</h1>}
           {!skipped && s.my_points > 0 && <p className="points">+{s.my_points.toLocaleString("en-IN")} points</p>}
           {!skipped && s.correct_option && <p className="muted">Answer: <b>{s.correct_option}</b></p>}
+          {!skipped && s.phase === "reveal" && s.results && s.question && <Results options={s.question.options} counts={s.results} correct={s.correct_option} mine={s.my_answer} />}
           {s.rank && <p className="muted">Rank {s.rank} of {s.players}</p>}
           {s.explanation && <div className="why"><b>Why</b><p>{s.explanation}</p></div>}
           {s.phase === "leaderboard" && s.top && <Board top={s.top} highlight={s.nickname} />}
@@ -157,6 +158,33 @@ function Game({ seat }) {
   }
 
   return <>{header}<div className="spinner" aria-label="Loading" /></>;
+}
+
+/** How everyone answered, after the reveal (host setting "Show results on participants' screens"). */
+function Results({ options, counts, correct, mine }) {
+  const total = options.reduce((sum, o) => sum + (counts[o] ?? 0), 0);
+  return (
+    <section className="results" aria-label="How everyone answered">
+      <h2>How everyone answered</h2>
+      <ul>
+        {options.map((o, i) => {
+          const n = counts[o] ?? 0;
+          const pct = total ? Math.round((n / total) * 100) : 0;
+          return (
+            <li key={o} className={TILE[i].cls + (o === correct ? " right" : "")}>
+              <div className="r-line">
+                <span className="shape" aria-hidden="true">{TILE[i].shape}</span>
+                <span className="r-opt">{o}{o === correct && <b className="r-tick" aria-label="correct answer"> ✓</b>}{o === mine && <span className="r-you">You</span>}</span>
+                <span className="r-num"><b>{pct}%</b> ({n.toLocaleString("en-IN")})</span>
+              </div>
+              <div className="r-track"><div style={{ width: `${pct}%` }} /></div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted small">{total.toLocaleString("en-IN")} {total === 1 ? "answer" : "answers"}</p>
+    </section>
+  );
 }
 
 function ordinal(n) {

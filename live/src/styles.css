@@ -165,6 +165,22 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .why { background: var(--color-sheet-tint); border-radius: var(--radius); padding: 14px 16px; text-align: left; max-width: 520px; color: var(--color-teal-ink); }
 .why p { margin: 6px 0 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }   /* keep the line and paragraph breaks authors put in explanations, as the main quiz does */
 .why.big { max-width: 900px; margin: 20px auto 0; font-size: 1.2rem; }
+.results { width: 100%; max-width: 520px; text-align: left; margin: 8px 0; animation: results-in 0.35s ease-out; }
+.results h2 { font-size: 1.1rem; text-align: center; }
+.results ul { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 12px; }
+.results .r-line { display: flex; align-items: center; gap: 10px; color: var(--color-text-main); }
+.results .shape { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 0.85rem; }
+.results .r-opt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.results .right .r-opt { font-weight: 700; }
+.results .r-tick { color: var(--color-secondary); }
+.results .r-you { margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--color-sheet-tint); color: var(--color-teal-ink); font-size: 0.8rem; font-weight: 700; }
+.results .r-num { flex: none; font-size: 0.95rem; }
+.results .r-track { height: 10px; margin-top: 6px; border-radius: 5px; background: var(--color-border-muted); overflow: hidden; }
+.results .r-track div { height: 100%; border-radius: 5px; background: var(--c); transform-origin: left; animation: results-grow 0.7s ease-out; }
+.results .small { text-align: center; margin: 0; }
+@keyframes results-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes results-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .results, .results .r-track div { animation: none; } }
 .player-foot { text-align: center; padding: 16px; }
 .player.large .q-text-phone { font-size: 1.35rem; }
 

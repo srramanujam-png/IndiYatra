@@ -1,11 +1,11 @@
 // Labels and choices for the Launch sheet. Values match live__defaults() in the migration.
 
-export const QUICK = ["questions", "order", "time_limit", "scoring", "leaderboard", "late_join"];
+export const QUICK = ["questions", "order", "time_limit", "scoring", "leaderboard", "phone_results", "late_join"];
 
 export const DEFAULTS = {
   questions: "all", random_n: 10, order: "quiz", time_limit: 20, ready_countdown: true, end_early: true,
   auto_advance: 0, scoring: "speed", streak: false, allow_change: false, leaderboard: "every", live_bars: false,
-  podium: 3, show_rank: true, show_image: true, show_explanation: "host", late_join: "always", late_join_until: 3,
+  phone_results: false, podium: 3, show_rank: true, show_image: true, show_explanation: "host", late_join: "always", late_join_until: 3,
   large_text: false, sound: true, player_limit: 500,
 };
 
@@ -33,6 +33,7 @@ export const FIELDS = {
   allow_change:     { label: "Change answer before time runs out", group: "Scoring", type: "toggle" },
   leaderboard:      { label: "Leaderboard", group: "Leaderboard and results", type: "select", options: [["every", "After every question"], ["every3", "Every 3 questions"], ["end", "Only at the end"], ["never", "Never"]] },
   live_bars:        { label: "Live answer bars during a question", group: "Leaderboard and results", type: "toggle" },
+  phone_results:    { label: "Show results on participants' screens", group: "Leaderboard and results", type: "toggle" },
   podium:           { label: "Podium", group: "Leaderboard and results", type: "select", options: [[3, "Top 3"], [5, "Top 5"]] },
   show_rank:        { label: "Rank on players' phones", group: "Leaderboard and results", type: "toggle" },
   late_join:        { label: "Late joining", group: "Joining and players", type: "select", options: [["always", "Allowed throughout"], ["until", "Allowed until a question"], ["closed", "Closed at Start"]] },
