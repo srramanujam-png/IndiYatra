@@ -118,8 +118,8 @@
 
 /* about */
 .pl-about { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: #fff; font-size: var(--text-base); line-height: 1.65; }
-.pl-about h2 { margin: var(--space-2) 0 0; font-family: var(--font-heading); font-size: 1.2rem; font-weight: 600; color: var(--color-text-main); }
-.pl-about h2:first-child { margin-top: 0; }
+.pl-about h3 { margin: var(--space-2) 0 0; font-family: var(--font-heading); font-size: 1.2rem; font-weight: 600; color: var(--color-text-main); }
+.pl-about h3:first-child { margin-top: 0; }
 .pl-about p { margin: 0; }
 .pl-about ul { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 4px; }
 .pl-about a { color: var(--color-primary); text-decoration: underline; overflow-wrap: anywhere; }
@@ -151,7 +151,7 @@
 .pl-stat-v { color: var(--color-primary); font-weight: 500; }
 .pl-daypill { color: var(--color-primary); font-family: var(--font-body); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .pl-notice { background: #fff; }
-.pl-about h2 { color: var(--color-primary); font-weight: 500; }
+.pl-about h3 { color: var(--color-primary); font-weight: 500; }
 
 /* Phones: keep the card look but give the text more width (Gopal, 11 Dec) — 10px page margin, 14px card padding. */
 @media (max-width: 600px) {
@@ -226,13 +226,26 @@
 .pl-day1 { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
 .pl-day1 .pl-btn { min-height: 44px; }
 
-/* About: Team Mahabharata (a tile that opens) */
-.pl-team { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 24, 40, .05); }
-.pl-team .pl-tile { box-shadow: none; }
-.pl-team .pl-tile-go { transition: transform .15s ease; }
-.pl-team.open .pl-tile-go { transform: rotate(180deg); }
+/* About: tiles that open (the series, Team Mahabharata). While open, the tile stays at the top of the screen.
+   The page wrapper's overflow-x: hidden (App.jsx) switches sticky off, so it becomes clip here; the page header keeps
+   scrolling away as on the other pages. */
+[class^="page-enter"]:has(.pl-fold) { overflow-x: clip; }
+[class^="page-enter"]:has(.pl-fold) .app-header { position: relative; }
+.pl-fold { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 24, 40, .05); }
+.pl-fold-h { margin: 0; font: inherit; }
+.pl-fold.open > .pl-fold-h { position: sticky; top: 0; z-index: 20; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 1px 0 var(--color-border); }
+.pl-fold .pl-tile { box-shadow: none; background: none; }
+.pl-fold .pl-tile-go { transition: transform .15s ease; }
+.pl-fold.open > .pl-fold-h .pl-tile-go, .pl-team-list li.open .pl-tile-go { transform: rotate(180deg); }
+.pl-fold .pl-about { background: none; box-shadow: none; border-radius: 0; }
 .pl-team-list { list-style: none; margin: 0; padding: 0 16px 8px; font-family: var(--font-body); }
-.pl-team-list li { padding: 14px 0; border-top: 1px solid var(--color-border); }
-.pl-team-list h2 { margin: 0; font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; color: var(--color-primary); }
-.pl-team-list p { margin: 4px 0 0; font-size: var(--text-base); line-height: 1.55; color: var(--color-text-body); overflow-wrap: anywhere; }
-.pl-team-list a { color: var(--color-primary); text-decoration: underline; }
+.pl-team-list li + li { border-top: 1px solid var(--color-border); }
+.pl-team-list h3 { margin: 0; }
+.pl-member { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 48px; padding: 10px 0; border: 0; background: none;
+  text-align: left; font-family: var(--font-body); font-size: var(--text-base); font-weight: 700; color: var(--color-primary); }
+button.pl-member { cursor: pointer; }
+button.pl-member:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+.pl-member-text { padding-bottom: 14px; }
+.pl-member-text p { margin: 0; font-size: var(--text-base); line-height: 1.55; color: var(--color-text-body); overflow-wrap: anywhere; }
+.pl-member-text p + p { margin-top: 8px; }
+.pl-member-text a { color: var(--color-primary); text-decoration: underline; }
