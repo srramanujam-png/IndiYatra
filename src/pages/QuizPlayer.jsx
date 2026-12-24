@@ -9,6 +9,7 @@ import { seriesScoreShareText, quizShareLink } from "../lib/shareLink";
 import styles from "./QuizPlayer.css?raw";
 import Celebration from "../series/Celebration";
 import { t as seriesText } from "../series/strings";
+import LiveQuizButtons from "../components/LiveQuizButtons";
 
 const BLUE = HERITAGE;
 
@@ -901,6 +902,8 @@ export default function QuizPlayer({
                 <div className="qp-score-stat-lbl">Total</div>
               </div>
             </div>
+
+            <LiveQuizButtons quiz={quiz} user={user} isAdmin={isAdmin} />
 
             {whatsapp && (whatsapp.drawUrl || whatsapp.groupUrl) && (
               <div className="qp-wa-box">

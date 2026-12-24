@@ -1,0 +1,60 @@
+# IndiYatra Live (live.indiyatra.in) — IYMenti phase 1
+
+Mentimeter-style live games on the existing IndiYatra quizzes. A separate small React app that uses the
+**same Supabase project** as the main site. Design: the "IYMenti design document" in the IYMenti Claude project.
+
+## What's in phase 1
+
+- **Host live** (admins and listed hosts): any quiz, up to 10,000 players, every setting, four presets.
+- **Play with friends** (any signed-in learner): open quizzes only, up to 20 players, quick settings, 1 game at a time,
+  10 a day, closes after 2 hours or 15 idle minutes, paused while a big admin game is running.
+- Big screen: QR code + 6-digit code, lobby, get-ready countdown, timer, live answer counts, reveal with explanation,
+  leaderboard, podium, CSV export, keyboard shortcuts, phone remote.
+- Players: code + nickname, no account; a reload rejoins the same seat.
+- Security: questions are snapshotted per game; the correct option reaches phones only after the reveal; scores are
+  computed in the database; players carry a secret per seat; friend-game limits are enforced in the database.
+
+Not yet (phase 2/3): presets saved to the account, launch links, scheduled games, teams, festival themes,
+choosing the question language in the Launch sheet (questions are English, falling back as the main app does),
+Hindi screens, polls and word clouds.
+
+## Set up (once)
+
+1. **Database.** In the Supabase SQL Editor run `supabase/migrations/20261224000100_live_quiz.sql`, then
+   `supabase/tests/live_quiz_checks.sql` — every row must say PASS. Then re-run `supabase/tests/rls_policy_tests.sql`
+   as usual. Rollback: `supabase/rollback/20261224000100_live_quiz_rollback.sql`.
+2. **Sign-in redirect.** Supabase → Authentication → URL Configuration → Redirect URLs: add
+   `https://live.indiyatra.in/**` (and `http://localhost:5173/**` for local testing).
+3. **Realtime.** Nothing to do: the app uses public Broadcast channels, on by default. If Realtime is ever
+   switched off the game still works, a little slower (screens fall back to polling).
+4. **Hosting (Cloudflare Pages).** New project from this repo → Root directory `live` → Build command
+   `npm run build` → Output `dist` → Environment variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+   (same values as the main site) and `VITE_MAIN_SITE_URL=https://path.indiyatra.in` → Custom domain
+   `live.indiyatra.in`. (A second Vercel project with Root directory `live` works the same way.)
+5. **Main site.** Deploy the main app as usual; the quiz score screen now shows "Play this quiz live".
+   Optional: `VITE_LIVE_URL` if the live site lives somewhere other than https://live.indiyatra.in.
+
+## Run locally
+
+```
+cd live
+cp .env.example .env      # fill in the Supabase URL and anon key
+npm install
+npm run dev               # http://localhost:5173
+```
+
+## Day to day (SQL Editor)
+
+- Let someone run full games: `insert into live_hosts (profile_id) values ('<their profile id>');`
+  (or `select live_set_host('<profile id>', true);` while signed in as an admin).
+- Friends games on/off: `update live_config set friends_mode = 'off';` (`'signed_in'` = on, `'admins'` = admins only).
+- Monthly clean-up of old players and answers (summaries stay): `select live_cleanup();`
+- Big event over 500 players: lift the Supabase spend cap the day before, restore it after.
+
+## Routes
+
+`#/` join · `#/play` player · `#/signin` · `#/host` quiz picker and games · `#/launch/<quiz id>?mode=admin|friends`
+· `#/present/<game id>` big screen · `#/remote/<game id>` phone remote.
+
+Big-screen keys: Space/→ next · ← back · R reveal · L leaderboard · P pause · + add 10 s · S skip · E explanation ·
+J join info · K lock · M sound · F full screen · Esc end.

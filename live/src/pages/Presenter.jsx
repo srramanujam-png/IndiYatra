@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from "react";
+import { results } from "../lib/api";
+import { errorText } from "../lib/supabase";
+import { useCountdown } from "../lib/hooks";
+import { useHostGame } from "../lib/useHostGame";
+import { go, joinLink } from "../lib/router";
+import { beep, Board, Brand, Message, Podium, QR, TILE, TimerRing } from "../components/ui.jsx";
+
+export default function Presenter({ sessionId }) {
+  const { state: s, error, stamp, reload, act, actionError, busy } = useHostGame(sessionId);
+  const [showJoin, setShowJoin] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [showRemote, setShowRemote] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const ms = useCountdown(s?.remaining_ms ?? null, stamp, s?.paused);
+  const settings = s?.settings || {};
+  const sound = settings.sound && !muted;
+
+  // Re-read when the get-ready countdown ends.
+  useEffect(() => {
+    if (s?.phase !== "ready" || s.ready_ms == null) return undefined;
+    const id = setTimeout(reload, s.ready_ms + 100);
+    return () => clearTimeout(id);
+  }, [s?.phase, s?.ready_ms, stamp, reload]);
+
+  // Reveal automatically when time is up (after the database's 1.5 s grace) or when everyone has answered.
+  // The local time the question closes: taken from the last reading that still had time left,
+  // so later readings of "0 ms left" don't keep pushing it back.
+  const revealing = useRef(-1);
+  const deadline = useRef({ idx: null, at: 0 });
+  if (s?.phase === "question" && s.remaining_ms != null) {
+    const idx = s.question?.idx;
+    if (deadline.current.idx !== idx || s.remaining_ms > 0) deadline.current = { idx, at: stamp + s.remaining_ms };
+  }
+  useEffect(() => {
+    if (!s || s.phase !== "question" || s.paused || busy) return;
+    const idx = s.question?.idx;
+    if (revealing.current === idx) return;
+    const allIn = settings.end_early && s.players > 0 && s.answered >= s.players;
+    const timeUp = ms === 0 && deadline.current.idx === idx && Date.now() > deadline.current.at + 1600;
+    if (allIn || timeUp) { revealing.current = idx; act("reveal"); }
+  }, [s, ms, busy, act, settings.end_early]);
+
+  // Automatic advance after a reveal or leaderboard.
+  useEffect(() => {
+    if (!s || !settings.auto_advance || !["reveal", "leaderboard"].includes(s.status)) return undefined;
+    const id = setTimeout(() => act("next"), settings.auto_advance * 1000);
+    return () => clearTimeout(id);
+  }, [s?.status, s?.question_number, settings.auto_advance, act]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sounds at question start and reveal.
+  const lastPhase = useRef(null);
+  useEffect(() => {
+    if (!s) return;
+    const key = `${s.phase}:${s.question_number}`;
+    if (lastPhase.current !== key) {
+      if (sound && s.phase === "question") beep("start");
+      if (sound && s.phase === "reveal") beep("good");
+      lastPhase.current = key;
+    }
+  }, [s, sound]);
+
+  // Control bar fades after 4 s without the mouse.
+  useEffect(() => {
+    let t = setTimeout(() => setIdle(true), 4000);
+    const wake = () => { setIdle(false); clearTimeout(t); t = setTimeout(() => setIdle(true), 4000); };
+    window.addEventListener("mousemove", wake);
+    window.addEventListener("keydown", wake);
+    return () => { clearTimeout(t); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", wake); };
+  }, []);
+
+  // Keyboard shortcuts.
+  useEffect(() => {
+    function onKey(e) {
+      if (!s || e.target.closest("input, select, textarea")) return;
+      const k = e.key.toLowerCase();
+      if (k === " " || k === "arrowright") { e.preventDefault(); next(); }
+      else if (k === "arrowleft") act("back");
+      else if (k === "r") act("reveal");
+      else if (k === "l") act("leaderboard");
+      else if (k === "p") act(s.paused ? "resume" : "pause");
+      else if (k === "+" || k === "=") act("add_time");
+      else if (k === "s" && s.phase === "question") act("skip");
+      else if (k === "e") act("explain");
+      else if (k === "j") setShowJoin(v => !v);
+      else if (k === "k") act(s.locked ? "unlock" : "lock");
+      else if (k === "m") setMuted(v => !v);
+      else if (k === "f") toggleFullscreen();
+      else if (k === "escape") setConfirmEnd(true);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  function next() { if (s?.status === "lobby" ? s.players > 0 || window.confirm("No one has joined yet. Start anyway?") : true) act(s?.status === "lobby" ? "start" : "next"); }
+
+  if (error && !s) return <><Brand /><Message title="Can't open this game" action={<button className="btn primary" onClick={() => go("/host")}>Back to quizzes</button>}>{errorText(error)}</Message></>;
+  if (!s) return <><Brand /><div className="spinner" /></>;
+
+  const link = joinLink(s.join_code);
+  const codeText = s.join_code.replace(/(\d{3})(\d{3})/, "$1 $2");
+  const q = s.question;
+  const revealed = s.status === "reveal" || s.status === "leaderboard";
+  const showBars = revealed || settings.live_bars;
+  const maxCount = Math.max(1, ...Object.values(s.counts || {}));
+  const showExplain = revealed && q?.explanation && (settings.show_explanation === "always" || (settings.show_explanation === "host" && s.explain_now));
+
+  return (
+    <div className={"present" + (settings.large_text ? " large" : "")}>
+      <div className="present-top">
+        <span>{s.status === "lobby" || s.status === "ended" ? s.title : `Question ${s.question_number} of ${s.question_count}`}</span>
+        <span className="join-strip">Join at <b>{window.location.host}</b> · code <b>{codeText}</b>{s.locked ? " · locked" : ""}</span>
+        <span>{s.players} {s.players === 1 ? "player" : "players"}</span>
+      </div>
+
+      {s.status === "lobby" && (
+        <main className="lobby">
+          <div className="lobby-join">
+            <QR text={link} size={260} />
+            <div>
+              <p className="muted">Scan, or go to <b>{window.location.host}</b> and enter</p>
+              <p className="big-code">{codeText}</p>
+              {s.mode === "friends" && (
+                <a className="btn whatsapp" target="_blank" rel="noopener noreferrer"
+                   href={`https://wa.me/?text=${encodeURIComponent(`Join my IndiYatra live quiz "${s.title}": ${link}`)}`}>Share on WhatsApp</a>
+              )}
+            </div>
+          </div>
+          <h2 className="lobby-count">{s.players} of {s.player_limit.toLocaleString("en-IN")} joined</h2>
+          <ul className="chips">
+            {(s.lobby || []).map(p => (
+              <li key={p.id}>{p.nickname}<button aria-label={`Remove ${p.nickname}`} onClick={() => act("remove_player", { player_id: p.id })}>×</button></li>
+            ))}
+          </ul>
+        </main>
+      )}
+
+      {s.phase === "ready" && (
+        <main className="center"><p className="eyebrow">Question {s.question_number}</p><h1 className="huge">Get ready…</h1></main>
+      )}
+
+      {(s.phase === "question" || revealed) && q && s.status !== "leaderboard" && (
+        <main className="stage">
+          <div className="stage-head">
+            <h1 className="q-text">{q.text}</h1>
+            {s.phase === "question" && <TimerRing ms={ms} total={(settings.time_limit || 0) + 0} size={84} />}
+          </div>
+          {settings.show_image && q.image_url && <img className="q-img" src={q.image_url} alt="" />}
+          <div className="tiles">
+            {q.options.map((o, i) => {
+              const n = s.counts?.[o] ?? 0;
+              const isRight = o === q.correct_option;
+              return (
+                <div key={o} className={"tile " + TILE[i].cls + (revealed ? (isRight ? " right" : " dim") : "")}>
+                  <span className="shape" aria-hidden="true">{TILE[i].shape}</span>
+                  <span className="opt">{o}</span>
+                  {showBars && <span className="count">{n}</span>}
+                  {showBars && <span className="bar" style={{ width: `${(n / maxCount) * 100}%` }} />}
+                  {revealed && isRight && <span className="tick" aria-label="correct">✓</span>}
+                </div>
+              );
+            })}
+          </div>
+          {s.phase === "question" && <p className="answered">{s.answered} of {s.players} have answered{s.paused ? " · paused" : ""}</p>}
+          {s.skipped && revealed && <p className="answered">Question skipped</p>}
+          {showExplain && <div className="why big"><b>Why</b><p>{q.explanation}</p></div>}
+        </main>
+      )}
+
+      {s.status === "leaderboard" && (
+        <main className="center"><h1>Leaderboard</h1><Board top={s.top || []} /></main>
+      )}
+
+      {s.status === "ended" && (
+        <main className="center">
+          <h1>Winners</h1>
+          <Podium top={s.top || []} size={settings.podium || 3} />
+          <Board top={(s.top || []).slice(settings.podium || 3)} />
+          <div className="row center-row">
+            <button className="btn primary" onClick={() => exportCsv(sessionId, s.title)}>Download results (CSV)</button>
+            <button className="btn ghost" onClick={() => go("/host")}>Back to quizzes</button>
+          </div>
+        </main>
+      )}
+
+      {s.status !== "ended" && (
+        <nav className={"controls" + (idle ? " idle" : "")} aria-label="Game controls">
+          <button onClick={() => act("back")} title="Back (←)">Back</button>
+          {s.phase === "question" && <button onClick={() => act("reveal")} title="Reveal (R)">Reveal</button>}
+          {revealed && settings.show_explanation === "host" && q?.explanation && <button onClick={() => act("explain")} title="Explanation (E)">{s.explain_now ? "Hide why" : "Show why"}</button>}
+          {revealed && <button onClick={() => act("leaderboard")} title="Leaderboard (L)">Leaderboard</button>}
+          {s.phase === "question" && <button onClick={() => act(s.paused ? "resume" : "pause")} title="Pause (P)">{s.paused ? "Resume" : "Pause"}</button>}
+          {s.phase === "question" && settings.time_limit && <button onClick={() => act("add_time")} title="+10 seconds (+)">+10 s</button>}
+          {s.phase === "question" && <button onClick={() => act("skip")} title="Skip (S)">Skip</button>}
+          <button onClick={() => setShowJoin(v => !v)} title="Join info (J)">Join info</button>
+          <button onClick={() => act(s.locked ? "unlock" : "lock")} title="Lock room (K)">{s.locked ? "Unlock" : "Lock"}</button>
+          <button onClick={() => setShowRemote(true)} title="Phone remote">Remote</button>
+          <button onClick={() => setMuted(v => !v)} title="Sound (M)">{sound ? "Mute" : "Sound"}</button>
+          <button onClick={toggleFullscreen} title="Full screen (F)">Full screen</button>
+          <button onClick={() => setConfirmEnd(true)} title="End (Esc)">End</button>
+          <button className="next" disabled={busy} onClick={next} title="Next (Space)">{s.status === "lobby" ? "Start" : s.phase === "question" ? "Reveal" : s.is_last && revealed ? "Finish" : "Next"}</button>
+        </nav>
+      )}
+      {actionError && <p className="toast error" role="alert">{actionError}</p>}
+
+      {showJoin && (
+        <div className="overlay" onClick={() => setShowJoin(false)}>
+          <div className="overlay-card"><QR text={link} size={300} /><p className="big-code">{codeText}</p><p className="muted">{window.location.host}</p></div>
+        </div>
+      )}
+      {showRemote && (
+        <div className="overlay" onClick={() => setShowRemote(false)}>
+          <div className="overlay-card">
+            <QR text={`${window.location.origin}/#/remote/${sessionId}`} size={260} />
+            <p>Scan with your phone to use it as a remote.</p>
+            <p className="muted small">Your phone must be signed in with this host account.</p>
+          </div>
+        </div>
+      )}
+      {confirmEnd && (
+        <div className="overlay">
+          <div className="overlay-card">
+            <h2>End the game now?</h2>
+            <p className="muted">Everyone goes to the final results.</p>
+            <div className="row center-row">
+              <button className="btn ghost" onClick={() => setConfirmEnd(false)}>Keep playing</button>
+              <button className="btn danger" onClick={() => { setConfirmEnd(false); act("end"); }}>End game</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.();
+}
+
+async function exportCsv(sessionId, title) {
+  try {
+    const rows = await results(sessionId);
+    const qs = [...new Set(rows.flatMap(r => Object.keys(r.answers || {})))].map(Number).sort((a, b) => a - b);
+    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Rank", "Nickname", "Score", "Correct", ...qs.map(n => `Q${n}`)];
+    const lines = rows.map(r => [r.rank, r.nickname, r.score, r.correct, ...qs.map(n => r.answers?.[n]?.chosen ?? "")]);
+    const csv = [head, ...lines].map(l => l.map(esc).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "results"} - live results.csv`;
+    a.click();
+  } catch (e) {
+    alert(errorText(e));
+  }
+}
