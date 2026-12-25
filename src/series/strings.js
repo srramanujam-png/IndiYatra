@@ -223,7 +223,7 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
 
   // score and answers page (ScorePage.jsx)
   scoreSignIn: "Sign in to keep this score",
-  scoreDrawTitle: "Win the book today",
+  scoreDrawTitle: "Join Lucky Draw for the Book",
   scoreDrawBody: "Send us a WhatsApp message",
   scoreDrawBtn: "Enter",
   scoreHint: "Tap any question to read its story",
