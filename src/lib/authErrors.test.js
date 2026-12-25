@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isRateLimitError, friendlyAuthError, BUSY_MESSAGE } from "./authErrors";
+import { isRateLimitError, friendlyAuthError, BUSY_MESSAGE, emailSignInError, NOT_RECOGNISED_MESSAGE } from "./authErrors";
 
 describe("friendlyAuthError", () => {
   it("spots rate limits by status, code or message", () => {
@@ -13,5 +13,16 @@ describe("friendlyAuthError", () => {
     expect(friendlyAuthError({ status: 429 })).toBe(BUSY_MESSAGE);
     expect(friendlyAuthError({ message: "Anonymous sign-ins are disabled" })).toBe("Anonymous sign-ins are disabled");
     expect(friendlyAuthError({})).toBe("Could not start. Please try again.");
+  });
+});
+
+describe("emailSignInError", () => {
+  it("explains an email or password that is not recognised, by code or message", () => {
+    expect(emailSignInError({ code: "invalid_credentials" })).toBe(NOT_RECOGNISED_MESSAGE);
+    expect(emailSignInError({ message: "Invalid login credentials" })).toBe(NOT_RECOGNISED_MESSAGE);
+  });
+  it("leaves other errors as they were", () => {
+    expect(emailSignInError({ status: 429 })).toBe(BUSY_MESSAGE);
+    expect(emailSignInError({ message: "Failed to fetch" })).toBe("Failed to fetch");
   });
 });

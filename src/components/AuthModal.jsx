@@ -2,7 +2,7 @@ import { useState } from "react";
 import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously } from "../lib/auth";
 import { APP_NAME, AUTH } from "../config/appStrings";
 import styles from "./AuthModal.css?raw";
-import { friendlyAuthError } from "../lib/authErrors";
+import { friendlyAuthError, emailSignInError } from "../lib/authErrors";
 
 
 
@@ -51,7 +51,7 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
     clearMessages();
     if (mode === "signin") {
       const { error: err } = await signInWithEmail(email, password);
-      if (err) { setError(err.message); setLoading(false); }
+      if (err) { setError(emailSignInError(err)); setLoading(false); }
       else { onClose(); }
     } else {
       const { error: err } = await signUpWithEmail(email, password);

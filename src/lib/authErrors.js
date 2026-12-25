@@ -16,3 +16,11 @@ export function friendlyAuthError(err, fallback = "Could not start. Please try a
   if (isRateLimitError(err)) return BUSY_MESSAGE;
   return err?.message || fallback;
 }
+
+// Email sign-in. Supabase gives the same answer for "no such account", "wrong password" and "joined with Google".
+export const NOT_RECOGNISED_MESSAGE = "Email or password not recognised. New here? Create an account. Joined with Google? Use the Google button.";
+
+export function emailSignInError(err) {
+  if (err?.code === "invalid_credentials" || /invalid login credentials/i.test(err?.message || "")) return NOT_RECOGNISED_MESSAGE;
+  return friendlyAuthError(err);
+}
