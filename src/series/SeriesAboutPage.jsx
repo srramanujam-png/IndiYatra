@@ -23,6 +23,17 @@ function AboutPicture({ src, alt, href }) {
   );
 }
 
+function AboutBlocks({ blocks }) {
+  return (
+    <article className="pl-about">
+      {blocks.map((b, i) => b.type === "h" ? <h3 key={i}>{b.text}</h3>
+        : b.type === "img" ? <AboutPicture key={i} {...b} />
+        : b.type === "ul" ? <ul key={i}>{b.items.map((it, j) => <li key={j}><Linkified text={it} /></li>)}</ul>
+        : <p key={i}><Linkified text={b.text} /></p>)}
+    </article>
+  );
+}
+
 // A tile that opens on a tap. While it is open the tile stays fixed at the top of the screen, so it can be closed from
 // anywhere in a long list; closing brings the tile itself back into view.
 function Fold({ id, icon, title, children }) {
@@ -77,6 +88,9 @@ export default function SeriesAboutPage({ settings, aboutText = "", teamText = "
   return (
     <SeriesFrame>
       <h1 className="pl-title">{t(settings, "aboutTitle")}</h1>
+      <Fold id="pl-gratitude" icon="ti-heart" title={t(settings, "gratitudeTitle")}>
+        <AboutBlocks blocks={parseAbout(t(settings, "gratitudeText"))} />
+      </Fold>
       {onHowItWorks && (
         <button type="button" className="pl-tile" onClick={onHowItWorks}>
           <i className="ti ti-help-circle" aria-hidden="true" />
@@ -85,12 +99,7 @@ export default function SeriesAboutPage({ settings, aboutText = "", teamText = "
         </button>
       )}
       <Fold id="pl-about-text" icon="ti-book" title={title}>
-        <article className="pl-about">
-          {blocks.map((b, i) => b.type === "h" ? <h3 key={i}>{b.text}</h3>
-            : b.type === "img" ? <AboutPicture key={i} {...b} />
-            : b.type === "ul" ? <ul key={i}>{b.items.map((it, j) => <li key={j}><Linkified text={it} /></li>)}</ul>
-            : <p key={i}><Linkified text={b.text} /></p>)}
-        </article>
+        <AboutBlocks blocks={blocks} />
       </Fold>
       {team.length > 0 && (
         <Fold id="pl-team-list" icon="ti-users" title={t(settings, "teamTitle")}>
