@@ -19,7 +19,7 @@ export default class AppErrorBoundary extends Component {
           <p style={{ fontSize: 22, fontWeight: 700, color: "#2b2116", margin: "0 0 8px" }}>Something went wrong</p>
           <p style={{ fontSize: 16, lineHeight: 1.5, color: "#4a3d2e", margin: "0 0 20px" }}>Sorry about that. Please reload the page — your answers so far are saved.</p>
           <button type="button" onClick={() => window.location.reload()}
-            style={{ minHeight: 48, padding: "10px 28px", borderRadius: 999, border: 0, background: "#B85C00", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+            style={{ minHeight: 48, padding: "10px 28px", borderRadius: 999, border: 0, background: "#00509E", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
             Reload
           </button>
         </div>

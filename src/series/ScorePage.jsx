@@ -22,9 +22,9 @@ function Answer({ id, n, question, answer, note, open, short, settings, onToggle
       </h3>
       {open && (
         <div id={id} className="sc-body">
-          <p>{kind === "skipped" ? <b className="sc-skipped">{t(settings, "scoreNotAnswered")}</b>
-            : <>{t(settings, "scoreYours")} <b className={`sc-${kind}`}>{answer.chosen_option}</b></>}</p>
-          {kind !== "right" && answer.correct_option != null && <p>{t(settings, "scoreCorrect")} <b className="sc-right">{answer.correct_option}</b></p>}
+          <p>{kind === "skipped" ? <b>{t(settings, "scoreNotAnswered")}</b>
+            : <>{t(settings, "scoreYours")} <b>{answer.chosen_option}</b></>}</p>
+          {kind !== "right" && answer.correct_option != null && <p>{t(settings, "scoreCorrect")} <b>{answer.correct_option}</b></p>}
           {note && <div className={"sc-note" + (short ? " short" : "")}>{note}</div>}
           {note && short && <button type="button" className="sc-more" onClick={onMore}>{t(settings, "scoreReadAll")}</button>}
         </div>
@@ -72,13 +72,13 @@ export default function ScorePage({ settings, scoreData, questions, average, onS
         {guestText && (
           <section className="sc-card sc-strip guest">
             <p>{guestText}</p>
-            <button type="button" className="sc-btn saffron" onClick={onSignIn}>{t(settings, "signIn")}</button>
+            <button type="button" className="sc-btn line" onClick={onSignIn}>{t(settings, "signIn")}</button>
           </section>
         )}
         {whatsapp?.drawUrl && (
           <section className="sc-card sc-strip draw">
             <p><b>🎁 {t(settings, "scoreDrawTitle")}</b>{t(settings, "scoreDrawBody")}</p>
-            <a className="sc-btn green" href={whatsapp.drawUrl} target="_blank" rel="noopener noreferrer" aria-label={t(settings, "luckyDrawBtn")}>{t(settings, "scoreDrawBtn")}</a>
+            <a className="sc-btn line" href={whatsapp.drawUrl} target="_blank" rel="noopener noreferrer" aria-label={t(settings, "luckyDrawBtn")}>{t(settings, "scoreDrawBtn")}</a>
           </section>
         )}
 
@@ -93,7 +93,7 @@ export default function ScorePage({ settings, scoreData, questions, average, onS
             {onMap && <button type="button" className="sc-btn line" onClick={onMap}>{t(settings, "seeMyMap")}</button>}
           </div>
           {next && group && (
-            <a className="sc-btn greenline" href={group} target="_blank" rel="noopener noreferrer"><i className="ti ti-brand-whatsapp" aria-hidden="true" />{whatsapp.text.groupBtn}</a>
+            <a className="sc-btn line" href={group} target="_blank" rel="noopener noreferrer"><i className="ti ti-brand-whatsapp" aria-hidden="true" />{whatsapp.text.groupBtn}</a>
           )}
         </div>
       </main>
