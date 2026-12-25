@@ -65,7 +65,7 @@ export default function HostHome({ auth, after = null, afterMode = null }) {
     <div className="page host-home">
       <Brand right={<div className="row">
         {me?.is_admin && <a className="link" href="#/hosts">QuizHosts</a>}
-        <button className="link" onClick={() => supabase.auth.signOut().then(() => go("/"))}>Sign out</button>
+        <button className="link" onClick={() => supabase.auth.signOut({ scope: "local" }).then(() => go("/"))}>Sign out</button>
       </div>} />
       <main className="wide">
         {after && (

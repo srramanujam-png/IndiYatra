@@ -12,6 +12,7 @@ export default function Join({ code: initialCode = "", auth }) {
   const [nick, setNick] = useState(() => localStorage.getItem(NICK_KEY) || "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState("join");
 
   async function submit(e) {
     e.preventDefault();
@@ -35,9 +36,13 @@ export default function Join({ code: initialCode = "", auth }) {
   return (
     <div className="page join-page">
       <Brand />
-      <main className="join-split">
-        <section className="join-part">
-          <h1>Join a live quiz</h1>
+      <main className="join-card">
+        <div className="tabs join-tabs" role="tablist" aria-label="Join or host">
+          <button type="button" role="tab" id="tab-join" aria-controls="panel-join" aria-selected={tab === "join"} className={tab === "join" ? "on" : ""} onClick={() => setTab("join")}>Join a live quiz</button>
+          <button type="button" role="tab" id="tab-host" aria-controls="panel-host" aria-selected={tab === "host"} className={tab === "host" ? "on" : ""} onClick={() => setTab("host")}>Host a quiz</button>
+        </div>
+
+        <section className="join-part" role="tabpanel" id="panel-join" aria-labelledby="tab-join" hidden={tab !== "join"}>
           <form onSubmit={submit} noValidate>
             <label htmlFor="code">Game code</label>
             <input id="code" className="code-input" inputMode="numeric" autoComplete="off" placeholder="123 456"
@@ -54,8 +59,7 @@ export default function Join({ code: initialCode = "", auth }) {
           <p className="muted small">No app or account needed.</p>
         </section>
 
-        <section className="join-part host-part">
-          <h1>Host your own quiz</h1>
+        <section className="join-part host-part" role="tabpanel" id="panel-host" aria-labelledby="tab-host" hidden={tab !== "host"}>
           <p>
             {signedIn
               ? "You're signed in to IndiYatra, so you can host a quiz."
