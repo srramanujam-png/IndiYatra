@@ -28,6 +28,7 @@ export default function Celebration({ settings, decision, quizTitle, correct, to
 
   const ready = !!decision;
   const isRank = decision?.kind === "rank";
+  const askGuest = !!decision?.guest && !!onSignIn;   // a guest: signing in is the main button (Gopal, 25 Dec)
   const rank = decision?.rank;
   const v = isRank ? "Board" : "Finish";
   const devaLines = t(settings, `verse${v}Deva`).split("\n");
@@ -52,19 +53,22 @@ export default function Celebration({ settings, decision, quizTitle, correct, to
         <button type="button" className="cel-skip" onClick={onContinue}>{t(settings, "celebrateSkip")}</button>
 
         {ready && (
-          <div className="cel-card">
+          <div className={"cel-card" + (askGuest ? " cel-guest" : "")}>
             <p className="cel-eyebrow">{isRank ? t(settings, "celebrateBoardEyebrow") : t(settings, "celebrateQuizDone", { title: quizTitle || "" })}</p>
             {heading && <h2 className="cel-title">{heading}</h2>}
             <p className="cel-score">{t(settings, "celebrateScored")} <b>{correct} / {total}</b></p>
+            {askGuest && <p className="cel-note">{t(settings, "celebrateGuestNote")}</p>}
             <div className="cel-verse">
               <p className="cel-deva" lang="sa">{devaLines.map((l, i) => <span key={i}>{l}{i < devaLines.length - 1 && <br />}</span>)}</p>
               <p className="cel-iast">{t(settings, `verse${v}Iast`)}</p>
               <p className="cel-mean">{t(settings, `verse${v}Meaning`)}</p>
               <p className="cel-ref">{t(settings, `verse${v}Ref`)}</p>
             </div>
-            <button type="button" className="cel-btn" onClick={onContinue}>{t(settings, "celebrateSeeAnswers")}</button>
+            <div className="cel-actions">
+              {askGuest && <button type="button" className="cel-btn" onClick={onSignIn}>{t(settings, "celebrateGuestKeep")}</button>}
+              <button type="button" className={askGuest ? "cel-btn second" : "cel-btn"} onClick={onContinue}>{t(settings, "celebrateSeeAnswers")}</button>
+            </div>
             {isRank && onLeaderboard && <button type="button" className="cel-link" onClick={onLeaderboard}>{t(settings, "celebrateSeeBoard")}</button>}
-            {decision.guest && onSignIn && <button type="button" className="cel-link" onClick={onSignIn}>{t(settings, "celebrateGuestJoin")}</button>}
           </div>
         )}
       </div>

@@ -194,7 +194,8 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   celebrateJoined: "You're on the leaderboard at #{rank}",
   celebrateSeeAnswers: "See my answers",
   celebrateSeeBoard: "See the leaderboard",
-  celebrateGuestJoin: "Sign in to join the leaderboard",
+  celebrateGuestNote: "Playing as a guest: this score is saved only in this browser.",
+  celebrateGuestKeep: "Sign in and keep my score",
   celebrateSkip: "Skip",
   // a series badge just earned (BadgeAward.jsx); the same line shows when an earned badge is tapped on the Me map
   quizLoadFailed: "Couldn't open the quiz. Please check your connection and try again.",
