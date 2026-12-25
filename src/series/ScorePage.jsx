@@ -3,6 +3,7 @@
 // date, tomorrow's link on WhatsApp. The answers follow the score at once: wrong and skipped ones first, one line each;
 // a tap opens the note. The first one starts open, so nobody misses that there are notes. (Gopal, 25 Dec)
 import { useState } from "react";
+import LineIcon from "../components/LineIcon";
 import { t } from "./strings";
 import { answerOrder, isUpToDateText } from "./scorePage";
 import "./scorePage.css";
@@ -77,12 +78,13 @@ export default function ScorePage({ settings, scoreData, questions, average, onS
         )}
         {whatsapp?.drawUrl && (
           <section className="sc-card sc-strip draw">
-            <p><b>🎁 {t(settings, "scoreDrawTitle")}</b>{t(settings, "scoreDrawBody")}</p>
+            <LineIcon name="book" size={38} weight={1.2} />
+            <p><b>{t(settings, "scoreDrawTitle")}</b>{t(settings, "scoreDrawBody")}</p>
             <a className="sc-btn line" href={whatsapp.drawUrl} target="_blank" rel="noopener noreferrer" aria-label={t(settings, "luckyDrawBtn")}>{t(settings, "scoreDrawBtn")}</a>
           </section>
         )}
 
-        <p className="sc-hint"><i className="ti ti-hand-click" aria-hidden="true" />{t(settings, "scoreHint")}</p>
+        <p className="sc-hint"><LineIcon name="diya" size={28} />{t(settings, "scoreHint")}</p>
         {again.length > 0 && <><h2 className="sc-h">{t(settings, again.length === 1 ? "scoreAgainOne" : "scoreAgain", { n: again.length })}</h2>{list(again)}</>}
         {right.length > 0 && <><h2 className="sc-h">{t(settings, again.length ? "scoreRight" : "scoreAllRight", { n: right.length })}</h2>{list(right)}</>}
 

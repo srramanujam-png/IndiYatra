@@ -9,6 +9,7 @@ import { seriesScoreShareText, quizShareLink } from "../lib/shareLink";
 import styles from "./QuizPlayer.css?raw";
 import Celebration from "../series/Celebration";
 import ScorePage from "../series/ScorePage";
+import LineIcon from "../components/LineIcon";
 import { t as seriesText } from "../series/strings";
 import LiveQuizButtons from "../components/LiveQuizButtons";
 
@@ -1460,7 +1461,7 @@ export default function QuizPlayer({
           <div className="qp-overlay" onClick={() => setPhase("quiz")}>
             <div className="qp-confirm-card" role="dialog" aria-modal="true" aria-labelledby="qp-confirm-h" onClick={e => e.stopPropagation()}>
               <button className="qp-confirm-x" aria-label="Close" onClick={() => setPhase("quiz")}><i className="ti ti-x" /></button>
-              <div className="qp-confirm-icon" aria-hidden="true"><i className="ti ti-flag-3" /></div>
+              <div className="qp-confirm-icon" aria-hidden="true"><LineIcon name="flag" size={52} weight={1.1} /></div>
               <h2 id="qp-confirm-h" className="qp-confirm-title">Finish the quiz?</h2>
               <p className="qp-confirm-body">
                 You have {unanswered} unanswered question{unanswered === 1 ? "" : "s"}. They won't count towards your score.
