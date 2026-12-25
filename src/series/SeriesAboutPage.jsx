@@ -9,12 +9,12 @@ import { t } from "./strings";
 import { SeriesFrame } from "./SeriesParts";
 import { parseAbout, parseTeam, splitLinks } from "./about";
 
-function Linkified({ text }) {
+export function Linkified({ text }) {
   return splitLinks(text).map((p, i) =>
     p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text);
 }
 
-function AboutPicture({ src, alt, href }) {
+export function AboutPicture({ src, alt, href }) {
   const img = <img src={src} alt={alt} loading="lazy" />;
   return (
     <figure className="pl-about-pic">

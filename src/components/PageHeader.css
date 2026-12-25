@@ -173,8 +173,11 @@
     font-size: 15px; font-weight: 700; color: #8A4B00; line-height: 1.2; white-space: nowrap;
     transition: color 0.12s; font-family: 'Nunito Sans', system-ui, sans-serif;
   }
-  .btm-tab:first-child:nth-last-child(n+5) .btm-tab-inner, .btm-tab:first-child:nth-last-child(n+5) ~ .btm-tab .btm-tab-inner { min-width: 0; padding-left: 5px; padding-right: 5px; }   /* five buttons (full app): smaller names */
-  .btm-tab:first-child:nth-last-child(n+5) .btm-label, .btm-tab:first-child:nth-last-child(n+5) ~ .btm-tab .btm-label { font-size: 11px; }
+  .btm-nav:not(.btm-nav-series) .btm-tab:first-child:nth-last-child(n+5) .btm-tab-inner, .btm-nav:not(.btm-nav-series) .btm-tab:first-child:nth-last-child(n+5) ~ .btm-tab .btm-tab-inner { min-width: 0; padding-left: 5px; padding-right: 5px; }   /* five buttons (full app): smaller names */
+  .btm-nav:not(.btm-nav-series) .btm-tab:first-child:nth-last-child(n+5) .btm-label, .btm-nav:not(.btm-nav-series) .btm-tab:first-child:nth-last-child(n+5) ~ .btm-tab .btm-label { font-size: 11px; }
+  /* the series: five short names (Today, Journey, Me, Book, About) keep their full size; a little smaller on very narrow phones */
+  .btm-nav-series .btm-tab-inner { min-width: min(68px, 100%); padding-left: 4px; padding-right: 4px; }
+  @media (max-width: 349px) { .btm-nav-series .btm-label { font-size: 13px; } }
   @media (hover: hover) {
     .btm-tab:hover .btm-tab-inner:not(.active) { background: rgba(255, 142, 0, 0.16); }
   }

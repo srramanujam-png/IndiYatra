@@ -31,6 +31,16 @@ export function parseAbout(src) {
   return blocks;
 }
 
+/** The part of the About text under the heading that names the book ("## The book"), without the heading; [] if none. */
+export function bookBlocks(src) {
+  const all = parseAbout(src);
+  const start = all.findIndex((b) => b.type === "h" && /\bbook\b/i.test(b.text));
+  if (start < 0) return [];
+  const rest = all.slice(start + 1);
+  const end = rest.findIndex((b) => b.type === "h");
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
 /** Team text ("## Name", then the profile) → [{ name, profile: [paragraphs] }], alphabetical by name (titles such as
     Dr or Smt don't count). A name without a profile is kept. */
 const TITLE_RE = /^((dr|prof|shri|sri|smt|mr|mrs|ms)\.?\s+)+/i;

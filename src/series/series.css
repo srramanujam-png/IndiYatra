@@ -123,8 +123,10 @@
 .pl-about p { margin: 0; }
 .pl-about ul { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 4px; }
 .pl-about a { color: var(--color-primary); text-decoration: underline; overflow-wrap: anywhere; }
+.pl-about a.pl-btn { margin-top: var(--space-1); text-decoration: none; }   /* Book tab: the buy link as a button */
 .pl-about-pic { margin: var(--space-1) 0; text-align: center; }
 .pl-about-pic img { display: inline-block; max-width: min(100%, 260px); max-height: 360px; height: auto; border-radius: 8px; box-shadow: 0 2px 10px rgba(16, 24, 40, .15); }
+.pl-book .pl-about-pic img { max-height: 270px; }   /* Book tab: leaves room for the buy button on a phone */
 
 /* ── Restyle (11 Dec): match the IndiYatra website (srv2110715.hstgr.cloud) ──
    Soft teal page, white cards with large rounded corners, Oswald headings in blue (saffron for the

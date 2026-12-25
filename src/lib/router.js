@@ -35,6 +35,7 @@ const SIMPLE_PAGES = {
   "journey":     "#/journey",
   "explore":     "#/explore",
   "me":          "#/me",
+  "book":        "#/book",
   "about":       "#/about",
 };
 
@@ -81,6 +82,7 @@ export function parseHash(hash) {
     "journey":  "journey",
     "explore":  "explore",
     "me":       "me",
+    "book":     "book",
     "about":    "about",
   };
   if (head in simple) return { name: simple[head], id: null };
@@ -95,5 +97,5 @@ export function parseHash(hash) {
 export function isDeepHash(hash) {
   const { name } = parseHash(hash);
   // The series's tab pages are starting points, not deep links (a first-time visitor still gets Welcome).
-  return !["home", "gateway", "today", "journey", "explore", "me", "about"].includes(name);
+  return !["home", "gateway", "today", "journey", "explore", "me", "book", "about"].includes(name);
 }

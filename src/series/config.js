@@ -6,7 +6,7 @@ export const IS_SERIES = !!SERIES_COURSE_ID;
 
 // The series's own pages. Everything else that the full app can reach is redirected to one of these.
 // Welcome is the full app's "gateway" page (#/welcome), shown to first-time visitors.
-export const SERIES_PAGES = ["today", "journey", "explore", "me", "about", "gateway"];
+export const SERIES_PAGES = ["today", "journey", "explore", "me", "book", "about", "gateway"];
 export const SERIES_REDIRECT = {
   home: "today", "for-you": "explore", discover: "explore",
   "all-courses": "journey", navigator: "journey", modules: "journey", lessons: "journey", course: "journey",

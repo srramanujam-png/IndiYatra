@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseAbout, splitLinks, parseImageLine } from "./about";
+import { STRINGS } from "./strings";
+import { bookBlocks, parseAbout, splitLinks, parseImageLine } from "./about";
 
 describe("About page text", () => {
   it("reads headings, paragraphs and bullets", () => {
@@ -10,6 +11,13 @@ describe("About page text", () => {
       { type: "ul", items: ["a", "b"] },
       { type: "p", text: "End" },
     ]);
+  });
+  it("finds the book part for the Book tab, up to the next heading", () => {
+    const src = "Intro\n\n## The book\nBased on it.\n[Buy](https://wa.me/1)\n\n## Sources\nMore";
+    expect(bookBlocks(src)).toEqual([{ type: "p", text: "Based on it. [Buy](https://wa.me/1)" }]);
+    expect(bookBlocks("## About\nText")).toEqual([]);
+    expect(bookBlocks("")).toEqual([]);
+    expect(bookBlocks(STRINGS.en.bookDraft).map((b) => b.type)).toEqual(["p", "img", "p"]);
   });
   it("copes with empty text", () => { expect(parseAbout("")).toEqual([]); });
   it("shows [label](link) as the label and bare addresses without https://", () => {

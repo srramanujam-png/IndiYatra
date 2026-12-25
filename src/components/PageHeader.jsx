@@ -497,7 +497,7 @@ export default function PageHeader(props) {
       </header>
 
       {/* ── Bottom tab bar — mobile/tablet only ──────────────── */}
-      <nav className="btm-nav hdr-mobile" aria-label="Main navigation">
+      <nav className={"btm-nav hdr-mobile" + (merged.activeTabKey !== undefined ? " btm-nav-series" : "")} aria-label="Main navigation">
         {navLinks.map((l, i) => {
           const Ic = l.icon || LABEL_IC[l.label];
           if (!Ic) return null;

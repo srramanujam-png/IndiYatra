@@ -15,6 +15,7 @@ const en = {
   tabJourney: "Journey",
   tabExplore: "Explore",
   tabMe: "Me",
+  tabBook: "Book",
   tabAbout: "About",
 
   // about (the page text itself comes from site_settings 'pilot_about'; this draft shows until that is filled in)
@@ -35,6 +36,13 @@ The Mahabharata exists in many versions and retellings, and details differ betwe
 
 ## Further reading
 More quizzes and learning paths: https://indiyatra.in`,
+
+  // Book tab: shows the "The book" part of the About text; this copy shows only while that part can't be found
+  bookTitle: "The Essential Mahabharata for the Young",
+  bookDraft: `## The book
+The quizzes are based on The Essential Mahabharata for the Young by Arjun Bharadwaj and Hari Ravikumar, published by Praharsha Publications. The paintings are by MTV Acharya.
+[![The Essential Mahabharata for the Young: book cover](https://pics.indiyatra.in/q01-04.jpg)](https://wa.me/917483128082?text=I%20would%20like%20to%20buy%20The%20Essential%20Mahabharata%20for%20the%20Young)
+[Buy the book on WhatsApp](https://wa.me/917483128082?text=I%20would%20like%20to%20buy%20The%20Essential%20Mahabharata%20for%20the%20Young)`,
 
   // welcome
   chooseLanguage: "Choose your language",

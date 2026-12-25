@@ -53,6 +53,7 @@ import QuizAverage from "./series/QuizAverage";
 import SeriesExplorePage from "./series/SeriesExplorePage";
 import SeriesMePage from "./series/SeriesMePage";
 import SeriesAboutPage from "./series/SeriesAboutPage";
+import SeriesBookPage from "./series/SeriesBookPage";
 import "./series/series.css";
 import { EntityPreviewProvider } from "./components/EntityPreview";
 const AdminPage  = lazy(() => import("./pages/AdminPage"));
@@ -1123,6 +1124,7 @@ export default function App() {
       case "journey":
       case "explore":
       case "me":
+      case "book":
       case "about":
         if (IS_SERIES) { setPage(name); break; }
         window.history.replaceState(null, "", "#/");   // series-only address in the full app: plain home
@@ -1257,6 +1259,8 @@ export default function App() {
             onOpenSnippet={openSeriesSnippet}
             onSurprise={ids => handleSurpriseMe("explore", ids)} />
         );
+      case "book":
+        return <SeriesBookPage settings={settings} aboutText={seriesSite.aboutText} />;
       case "about":
         return <SeriesAboutPage settings={settings} aboutText={seriesSite.aboutText} teamText={seriesSite.teamText} onHowItWorks={() => goForward("gateway")} />;
       case "me":
