@@ -208,6 +208,7 @@ legend { font: 500 1.1rem var(--font-heading); color: var(--color-text-main); ma
 .lobby { padding: 32px; text-align: center; }
 .lobby-join { display: flex; gap: 40px; justify-content: center; align-items: center; flex-wrap: wrap; text-align: left; }
 .big-code { font: 700 4.5rem var(--font-heading); letter-spacing: 0.06em; color: var(--color-text-main); margin: 0; }
+.host-note { max-width: 760px; margin: 0 auto 28px; font-size: 1.1rem; }
 .lobby-count { margin-top: 28px; }
 .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 1100px; margin: 0 auto; }
 .chips li { background: var(--color-sheet-tint); color: var(--color-teal-ink); padding: 8px 8px 8px 16px; border-radius: var(--radius-pill); font-weight: 700; display: flex; align-items: center; gap: 6px; }

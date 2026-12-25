@@ -128,6 +128,7 @@ export default function Presenter({ sessionId }) {
 
       {s.status === "lobby" && (
         <main className="lobby">
+          <p className="notice host-note"><b>Host: share these joining details with your participants.</b> You don't need to enter the code yourself. Press Start once they have joined.</p>
           <div className="lobby-join">
             <QR text={link} size={260} />
             <div>
