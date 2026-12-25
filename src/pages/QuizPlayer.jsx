@@ -885,7 +885,7 @@ export default function QuizPlayer({
             onShare={handleShareQuiz} renderNote={renderReviewNote} whatsapp={whatsapp} upNext={seriesScore.upNext}
             guestText={user?.is_anonymous && onSignIn ? seriesScore.guestText : ""} onSignIn={onSignIn}
             nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null}
-            live={<LiveQuizButtons quiz={quiz} user={user} isAdmin={isAdmin} />}
+            live={<LiveQuizButtons quiz={quiz} isAdmin={isAdmin} />}
             onRetake={onRetake && !(quiz.max_attempts && attemptCount >= quiz.max_attempts) ? () => { forgetScore(); onRetake(); } : null}
             onMap={onDashboard ? () => { forgetScore(); onDashboard(); } : null} />
         ) : (
@@ -935,7 +935,7 @@ export default function QuizPlayer({
 
             {renderAverage?.(scoreData.totalPoints)}
 
-            <LiveQuizButtons quiz={quiz} user={user} isAdmin={isAdmin} />
+            <LiveQuizButtons quiz={quiz} isAdmin={isAdmin} />
 
             {whatsapp && (whatsapp.drawUrl || whatsapp.groupUrl) && (
               <div className="qp-wa-box">

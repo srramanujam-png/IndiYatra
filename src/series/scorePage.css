@@ -41,7 +41,6 @@
 .sc-foot { display: grid; gap: 10px; margin-top: 8px; }
 .sc-foot .live-quiz { margin: 0; background: #fff; border-radius: 16px; }
 .sc-page .live-quiz-title { margin-bottom: 10px; }
-.sc-page .live-quiz-note { margin-top: 10px; }
 .sc-page .live-quiz .qp-score-btn { background: #fff; color: var(--color-primary); border: 1.5px solid var(--color-primary); font-weight: 700; }
 .sc-foot-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 
