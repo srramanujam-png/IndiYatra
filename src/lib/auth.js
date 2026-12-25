@@ -3,6 +3,7 @@
 // New code can import from the topic file directly.
 export * from "./api/client";
 export * from "./api/account";    // sign-in, profile, share messages
+export * from "./api/passwordReset"; // forgot password
 export * from "./api/progress";   // lesson completions and resume position
 export * from "./api/saved";      // likes, bookmarks and their pairing rules
 export * from "./api/courses";    // course tree

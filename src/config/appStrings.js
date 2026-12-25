@@ -33,6 +33,17 @@ export const AUTH = {
   signIn:          "Sign In",
   createAccountCta:"Create Account",
   pleaseWait:      "Please wait…",
+  forgot:          "Forgot password?",
+  forgotSubtitle:  "Enter your email and we'll send you a code",
+  codeSubtitle:    "Choose a new password",
+  codeSent:        "If this email has an IndiYatra account, a code is on its way. Check the spam folder too.",
+  sendCode:        "Send code",
+  resendCode:      "Send a new code",
+  haveCode:        "I already have a code",
+  codeLabel:       "Code from the email",
+  newPassword:     "New password",
+  savePassword:    "Save and sign in",
+  backToSignIn:    "Back to sign in",
 };
 
 // -- Share message defaults --------------------------------------------------

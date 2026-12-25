@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isRateLimitError, friendlyAuthError, BUSY_MESSAGE, emailSignInError, NOT_RECOGNISED_MESSAGE } from "./authErrors";
+import { isRateLimitError, friendlyAuthError, BUSY_MESSAGE, emailSignInError, NOT_RECOGNISED_MESSAGE, resetPasswordError } from "./authErrors";
 
 describe("friendlyAuthError", () => {
   it("spots rate limits by status, code or message", () => {
@@ -24,5 +24,14 @@ describe("emailSignInError", () => {
   it("leaves other errors as they were", () => {
     expect(emailSignInError({ status: 429 })).toBe(BUSY_MESSAGE);
     expect(emailSignInError({ message: "Failed to fetch" })).toBe("Failed to fetch");
+  });
+});
+
+describe("resetPasswordError", () => {
+  it("has words for each step", () => {
+    expect(resetPasswordError({ status: 429 }, "send")).toMatch(/moment ago/);
+    expect(resetPasswordError({ status: 403, code: "otp_expired" }, "code")).toMatch(/wrong or too old/);
+    expect(resetPasswordError({ message: "Failed to fetch", status: 0 }, "code")).toMatch(/connection/);
+    expect(resetPasswordError({ code: "weak_password", status: 422 }, "password")).toMatch(/longer/);
   });
 });

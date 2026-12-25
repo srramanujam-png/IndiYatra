@@ -76,6 +76,7 @@
     color: var(--color-primary); font-weight: 600; font-size: 14px;
     padding: 0; text-decoration: underline; font-family: 'Nunito Sans', system-ui, sans-serif;
   }
+  .auth-toggle.auth-forgot { margin-top: 8px; text-align: right; }
   .auth-guest-btn {
     width: 100%; padding: 11px 16px; border-radius: 12px;
     border: 1.5px solid var(--color-border); background: transparent; cursor: pointer;

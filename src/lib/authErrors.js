@@ -24,3 +24,16 @@ export function emailSignInError(err) {
   if (err?.code === "invalid_credentials" || /invalid login credentials/i.test(err?.message || "")) return NOT_RECOGNISED_MESSAGE;
   return friendlyAuthError(err);
 }
+
+// Forgot password. step: "send" | "code" | "password" | "signin"
+export function resetPasswordError(err, step) {
+  if (isRateLimitError(err)) return step === "send"
+    ? "A code was asked for a moment ago. Please check your email, or wait a minute and try again."
+    : "Too many tries. Please wait a few minutes and try again.";
+  if (step === "send") return "Couldn't send the code. Please try again, or sign in with Google.";
+  if (step === "code" && (Number(err?.status) >= 400 && Number(err?.status) < 500 || err?.code === "otp_expired")) {
+    return "That code is wrong or too old. Check it, or ask for a new one.";
+  }
+  if (step === "password" && err?.code === "weak_password") return "Please choose a longer or less common password.";
+  return "Couldn't change the password. Please check your connection and try again.";
+}

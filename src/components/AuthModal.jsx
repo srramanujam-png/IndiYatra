@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously } from "../lib/auth";
+import { useRef, useState } from "react";
+import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously, sendResetCode, createPasswordReset } from "../lib/auth";
 import { APP_NAME, AUTH } from "../config/appStrings";
 import styles from "./AuthModal.css?raw";
-import { friendlyAuthError, emailSignInError } from "../lib/authErrors";
+import { friendlyAuthError, emailSignInError, resetPasswordError } from "../lib/authErrors";
 
 
 
@@ -22,6 +22,8 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
   const [mode, setMode]       = useState(initialMode === "signin" ? "signin" : "signup");
   const [email, setEmail]     = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode]       = useState("");
+  const resetRef              = useRef(null);      // one reset in progress (remembers a code already accepted)
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState("");
   const [success, setSuccess] = useState("");
@@ -62,6 +64,40 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
 
   function switchMode(m) { setMode(m); clearMessages(); }
 
+  // Forgot password: "forgot" asks for the email, "code" for the code and a new password
+  async function handleSendCode(e) {
+    e?.preventDefault();
+    if (!email) { setError("Please enter your email."); return; }
+    setLoading(true);
+    clearMessages();
+    let err;
+    try { ({ error: err } = await sendResetCode(email)); } catch (x) { err = x; }
+    setLoading(false);
+    if (err) { setError(resetPasswordError(err, "send")); return; }
+    resetRef.current = null;
+    setCode(""); setPassword(""); setMode("code"); setSuccess(AUTH.codeSent);
+  }
+
+  function goToCode() {
+    if (!email) { setError("Please enter your email."); return; }
+    setPassword(""); switchMode("code");
+  }
+
+  async function handleNewPassword(e) {
+    e.preventDefault();
+    if (!/^\d{6,10}$/.test(code.replace(/\s/g, ""))) { setError("Please enter the code from the email (numbers only)."); return; }
+    if (password.length < 6) { setError("The password needs at least 6 characters."); return; }
+    setLoading(true);
+    clearMessages();
+    resetRef.current ||= createPasswordReset();
+    let res;
+    try { res = await resetRef.current({ email, code, password }); } catch (x) { res = { error: x, step: "password" }; }
+    if (res.error) { setError(resetPasswordError(res.error, res.step)); setLoading(false); }
+    else { onClose(); }
+  }
+
+  const resetting = mode === "forgot" || mode === "code";
+
   return (
     <>
       <style>{styles}</style>
@@ -70,12 +106,50 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
           <button className="auth-close" onClick={onClose} aria-label="Close">&#x2715;</button>
           <div className="auth-title">{APP_NAME}</div>
           <div className="auth-subtitle">
-            {mode === "signin" ? AUTH.signinSubtitle : AUTH.signupSubtitle}
+            {{ signin: AUTH.signinSubtitle, signup: AUTH.signupSubtitle, forgot: AUTH.forgotSubtitle, code: AUTH.codeSubtitle }[mode]}
           </div>
 
           {error   && <div className="auth-error">{error}</div>}
           {success && <div className="auth-success">{success}</div>}
 
+          {resetting && (
+            <>
+              <form onSubmit={mode === "forgot" ? handleSendCode : handleNewPassword}>
+                <div className="auth-input-group">
+                  <label className="auth-input-label" htmlFor="auth-reset-email">Email</label>
+                  <input id="auth-reset-email" className="auth-input" type="email" value={email} readOnly={mode === "code"}
+                    onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="username" />
+                </div>
+                {mode === "code" && (
+                  <>
+                    <div className="auth-input-group">
+                      <label className="auth-input-label" htmlFor="auth-reset-code">{AUTH.codeLabel}</label>
+                      <input id="auth-reset-code" className="auth-input" type="text" inputMode="numeric" value={code}
+                        onChange={e => setCode(e.target.value)} autoComplete="one-time-code" />
+                    </div>
+                    <div className="auth-input-group">
+                      <label className="auth-input-label" htmlFor="auth-reset-password">{AUTH.newPassword}</label>
+                      <input id="auth-reset-password" className="auth-input" type="password" value={password}
+                        onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
+                    </div>
+                  </>
+                )}
+                <button className="auth-submit" type="submit" disabled={loading}>
+                  {loading ? AUTH.pleaseWait : mode === "forgot" ? AUTH.sendCode : AUTH.savePassword}
+                </button>
+              </form>
+              <div className="auth-toggle">
+                {mode === "forgot"
+                  ? <button type="button" onClick={goToCode} disabled={loading}>{AUTH.haveCode}</button>
+                  : <button type="button" onClick={handleSendCode} disabled={loading}>{AUTH.resendCode}</button>}
+              </div>
+              <div className="auth-toggle">
+                <button type="button" onClick={() => { setPassword(""); switchMode("signin"); }} disabled={loading}>{AUTH.backToSignIn}</button>
+              </div>
+            </>
+          )}
+
+          {!resetting && (<>
           <button className="auth-social-btn" onClick={() => handleSocial("google")} disabled={loading}>
             <GoogleIcon /> {AUTH.continueGoogle}
           </button>
@@ -105,6 +179,11 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
                 placeholder="&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;&#x2022;"
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
               />
+              {mode === "signin" && (
+                <div className="auth-toggle auth-forgot">
+                  <button type="button" onClick={() => switchMode("forgot")} disabled={loading}>{AUTH.forgot}</button>
+                </div>
+              )}
             </div>
             <button className="auth-submit" type="submit" disabled={loading}>
               {loading ? AUTH.pleaseWait : mode === "signin" ? AUTH.signIn : AUTH.createAccountCta}
@@ -126,6 +205,7 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
           <button className="auth-guest-btn" onClick={handleGuest} disabled={loading}>
             &#x1F465; {AUTH.continueGuest}
           </button>
+          </>)}
         </div>
       </div>
     </>
