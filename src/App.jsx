@@ -54,6 +54,7 @@ import SeriesExplorePage from "./series/SeriesExplorePage";
 import SeriesMePage from "./series/SeriesMePage";
 import SeriesAboutPage from "./series/SeriesAboutPage";
 import SeriesBookPage from "./series/SeriesBookPage";
+import LeaveGuest from "./series/LeaveGuest";
 import "./series/series.css";
 import { EntityPreviewProvider } from "./components/EntityPreview";
 const AdminPage  = lazy(() => import("./pages/AdminPage"));
@@ -554,7 +555,7 @@ export default function App() {
   };
 
   function toggleSaved(kind, contentType, contentId, label) {
-    if (!user || user.is_anonymous) { setShowAuthModal("signup"); return; }
+    if (!user || user.is_anonymous) { setShowAuthModal("signin"); return; }
     const k = SAVED_KINDS[kind];
     const wasOn = k.has(contentType + ":" + contentId);
     const flip = (type, id) => {
@@ -683,10 +684,10 @@ export default function App() {
   // session on the spot when guests may play, otherwise the sign-in box opens.
   async function ensureQuizSession() {
     if (user) return true;
-    if (!guestsCanPlay) { setShowAuthModal("signup"); return false; }
+    if (!guestsCanPlay) { setShowAuthModal("signin"); return false; }
     const { error } = await signInAnonymously();
     if (error?.code === SAVED_SIGN_IN_UNREACHABLE) { showToast(error.message, 4000); return false; }
-    if (error) { showToast(friendlyAuthError(error), isRateLimitError(error) ? 6000 : 3000); setShowAuthModal("signup"); return false; }
+    if (error) { showToast(friendlyAuthError(error), isRateLimitError(error) ? 6000 : 3000); setShowAuthModal("signin"); return false; }
     return true;
   }
 
@@ -1083,6 +1084,12 @@ export default function App() {
     }
   }
 
+  const [leavingGuest, setLeavingGuest] = useState(false);   // a guest tapped "Leave Guest Session": ask first
+  const closeLeaveGuest = useCallback(() => setLeavingGuest(false), []);
+  function requestSignOut() {
+    if (IS_SERIES && user?.is_anonymous) setLeavingGuest(true);
+    else handleSignOut();
+  }
   async function handleSignOut() {
     try { await signOut(); } catch (e) { console.warn("signOut:", e); }
     setPage("home");
@@ -1147,8 +1154,8 @@ export default function App() {
   const authContextValue = {
     user,
     profile,
-    onSignIn:  () => setShowAuthModal("signup"),
-    onSignOut: handleSignOut,
+    onSignIn:  () => setShowAuthModal("signin"),
+    onSignOut: requestSignOut,
     onProfile: () => setShowProfileModal(true),
   };
 
@@ -1193,7 +1200,7 @@ export default function App() {
   const seriesGo = (p) => { if (shownPage !== p) goForward(p); };
   const navContextValue = !IS_SERIES ? baseNavContext : {
     ...baseNavContext,
-    navLinks: seriesNavLinks(settings, seriesGo, { quizOnly: allQuizOnly(series.days) }),
+    navLinks: seriesNavLinks(settings, seriesGo, { quizOnly: !series.days.length || allQuizOnly(series.days) }),
     activeTabKey: seriesActiveTab(shownPage, shownPage === "quiz" ? quizReturnPage : playerReturnPage),
     onHome: () => seriesGo("today"), onAllCourses: () => seriesGo("journey"), onForYou: () => seriesGo("explore"),
     onDiscover: () => seriesGo("explore"), onDashboard: () => seriesGo("me"), onResume: () => seriesGo("today"),
@@ -1245,7 +1252,7 @@ export default function App() {
           <SeriesTodayPage {...seriesPageProps} mapPercent={seriesMapPct}
             onOpenDay={(d, o) => openSeriesDay(d, { returnPage: "today", ...o })}
             onOpenQuiz={d => openSeriesQuiz(d, "today")}
-            onSignIn={() => setShowAuthModal("signup")}
+            onSignIn={() => setShowAuthModal("signin")}
             onGoMe={() => goForward("me")} onGoJourney={() => goForward("journey")} />
         );
       case "journey":
@@ -1253,7 +1260,7 @@ export default function App() {
           <SeriesJourneyPage {...seriesPageProps}
             onOpenDay={d => openSeriesDay(d, { returnPage: "journey" })}
             onOpenQuiz={d => openSeriesQuiz(d, "journey")}
-            onSignIn={() => setShowAuthModal("signup")}
+            onSignIn={() => setShowAuthModal("signin")}
             staffPreview={seriesStaff} user={user} refreshKey={seriesRefresh} />
         );
       case "explore":
@@ -1270,7 +1277,7 @@ export default function App() {
         return (
           <SeriesMePage settings={settings} user={user} courseId={SERIES_COURSE_ID} days={series.days} now={series.now}
             refreshKey={seriesRefresh}
-            onSignIn={() => setShowAuthModal("signup")}
+            onSignIn={() => setShowAuthModal("signin")}
             onOpenQuiz={d => openSeriesQuiz(d, "me")}
             onLikes={() => goForward("likes")} onBookmarks={() => goForward("bookmarks")} onSettings={() => goForward("settings")}
             onAdmin={isAdmin ? () => goForward("admin") : null} />
@@ -1409,7 +1416,7 @@ export default function App() {
             onBack={() => goBack(quizReturnPage)}
             onDashboard={() => goForward(IS_SERIES ? "me" : "dashboard")}
             onRetake={() => openQuiz(selectedQuiz)}
-            onSignIn={() => setShowAuthModal("signup")}
+            onSignIn={() => setShowAuthModal("signin")}
             onSubmitted={IS_SERIES ? handleSeriesQuizSubmitted : undefined}
             celebrate={IS_SERIES ? seriesCelebration : null}
             onLeaderboard={IS_SERIES ? () => goForward("me") : null}
@@ -1530,7 +1537,7 @@ export default function App() {
           <SeriesWelcomePage {...seriesPageProps} languages={shownLanguages} onSaveSettings={handleSaveSettings}
             whatsappUrl={seriesSite.whatsappUrl}
             onStart={() => goForward("today")}
-            onSignIn={() => setShowAuthModal("signup")} />
+            onSignIn={() => setShowAuthModal("signin")} />
         );
         return (
           <GatewayPage
@@ -1577,7 +1584,13 @@ export default function App() {
 
         {mapInvite > 0 && (
           <MapInvite settings={settings} count={mapInvite} onClose={closeMapInvite}
-            onSignIn={() => { rememberGoToMap(sessionStorage); setMapInvite(0); setShowAuthModal("signup"); }} />
+            onSignIn={() => { rememberGoToMap(sessionStorage); setMapInvite(0); setShowAuthModal("signin"); }} />
+        )}
+
+        {leavingGuest && (
+          <LeaveGuest settings={settings} onClose={closeLeaveGuest}
+            onSignIn={() => { setLeavingGuest(false); setShowAuthModal("signin"); }}
+            onLeave={() => { setLeavingGuest(false); handleSignOut(); }} />
         )}
 
         {showAuthModal && (

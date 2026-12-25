@@ -31,6 +31,8 @@ export const AUTH = {
   alreadyHave:     "Already have an account?",
   newHere:         "New here?",
   signIn:          "Sign In",
+  tabSignIn:       "Sign in",
+  tabCreate:       "Create account",
   createAccountCta:"Create Account",
   pleaseWait:      "Please wait…",
   forgot:          "Forgot password?",

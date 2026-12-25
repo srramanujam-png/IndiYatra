@@ -17,10 +17,10 @@ function GoogleIcon() {
   );
 }
 
-// Opens on "Create account" (most visitors are new); "I already have an account" buttons pass initialMode="signin".
+// Two tabs, Sign in and Create account; opens on Sign in (Gopal, 25 Dec).
 // initialMode="code": a password code was asked for before the page reloaded.
-export default function AuthModal({ onClose: closeBox, initialMode = "signup" }) {
-  const [mode, setMode]       = useState(["signin", "code"].includes(initialMode) ? initialMode : "signup");
+export default function AuthModal({ onClose: closeBox, initialMode = "signin" }) {
+  const [mode, setMode]       = useState(["signup", "code"].includes(initialMode) ? initialMode : "signin");
   const [email, setEmail]     = useState(() => (initialMode === "code" ? pendingResetEmail(resetStorage()) : ""));
   const [password, setPassword] = useState("");
   const [code, setCode]       = useState("");
@@ -115,6 +115,15 @@ export default function AuthModal({ onClose: closeBox, initialMode = "signup" })
             {{ signin: AUTH.signinSubtitle, signup: AUTH.signupSubtitle, forgot: AUTH.forgotSubtitle, code: AUTH.codeSubtitle }[mode]}
           </div>
 
+          {!resetting && (
+            <div className="auth-tabs" role="group" aria-label="Sign in or create an account">
+              {[["signin", AUTH.tabSignIn], ["signup", AUTH.tabCreate]].map(([m, label]) => (
+                <button key={m} type="button" className={"auth-tab" + (mode === m ? " active" : "")} aria-pressed={mode === m}
+                  disabled={loading} onClick={() => { if (mode !== m) switchMode(m); }}>{label}</button>
+              ))}
+            </div>
+          )}
+
           {error   && <div className="auth-error">{error}</div>}
           {success && <div className="auth-success">{success}</div>}
 
@@ -195,18 +204,6 @@ export default function AuthModal({ onClose: closeBox, initialMode = "signup" })
               {loading ? AUTH.pleaseWait : mode === "signin" ? AUTH.signIn : AUTH.createAccountCta}
             </button>
           </form>
-
-          <div className="auth-toggle">
-            {mode === "signin" ? (
-              <>{AUTH.newHere}{" "}
-                <button type="button" onClick={() => switchMode("signup")}>{AUTH.createAccount}</button>
-              </>
-            ) : (
-              <>{AUTH.alreadyHave}{" "}
-                <button type="button" onClick={() => switchMode("signin")}>{AUTH.signIn}</button>
-              </>
-            )}
-          </div>
 
           <button className="auth-guest-btn" onClick={handleGuest} disabled={loading}>
             &#x1F465; {AUTH.continueGuest}

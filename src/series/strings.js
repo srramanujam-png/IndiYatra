@@ -261,6 +261,13 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   inviteSignIn: "Sign in to see my map",
   inviteLater: "Not now",
 
+  // before "Leave Guest Session" (LeaveGuest.jsx)
+  leaveGuestTitle: "Leave and lose your scores?",
+  leaveGuestBody: "Your guest quiz scores and map progress can't be brought back after you leave. Sign in to keep them.",
+  leaveGuestSignIn: "Sign in and keep my scores",
+  leaveGuestStay: "Stay as guest",
+  leaveGuestLeave: "Leave anyway",
+
   // countdowns
   lessThanMinute: "less than a minute",
   minutes: "{m} min",
