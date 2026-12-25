@@ -45,7 +45,7 @@ import { useSeriesSettings } from "./series/useSeriesSettings";
 import { seriesNavLinks, seriesActiveTab } from "./series/tabs";
 import { t as pt, formatDay } from "./series/strings";
 import { LUCKY_DRAW_NUMBER, whatsappMessageUrl, luckyDrawText } from "./series/whatsapp";
-import { isReleased, canOpenDay, allQuizOnly, nextQuizDay } from "./series/schedule";
+import { isReleased, canOpenDay, allQuizOnly, nextQuizDay, nextLockedDay } from "./series/schedule";
 import SeriesWelcomePage from "./series/SeriesWelcomePage";
 import SeriesTodayPage from "./series/SeriesTodayPage";
 import SeriesJourneyPage from "./series/SeriesJourneyPage";
@@ -1434,6 +1434,7 @@ export default function App() {
             onSignIn={() => setShowAuthModal("signin")}
             onSubmitted={IS_SERIES ? () => handleSeriesQuizSubmitted(quizKey) : undefined}
             nextLabel={seriesNext ? pt(settings, "celebrateNext", { n: seriesNext.day, name: seriesNext.name || "" }) : ""}
+            seriesScore={IS_SERIES ? { upNext: nextLockedDay(series.days, series.now), guestText: guestsCanPlay ? (seriesSite.guestNudge || pt(settings, "scoreSignIn")) : "" } : null}
             onNext={seriesNext ? handleNextQuiz : null} nextBusy={!!openingDayId}
             celebrate={IS_SERIES ? seriesCelebration : null}
             onLeaderboard={IS_SERIES ? () => goForward("me") : null}

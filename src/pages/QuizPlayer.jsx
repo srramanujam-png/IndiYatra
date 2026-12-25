@@ -8,6 +8,7 @@ import { globalStyles } from "../styles/global";
 import { seriesScoreShareText, quizShareLink } from "../lib/shareLink";
 import styles from "./QuizPlayer.css?raw";
 import Celebration from "../series/Celebration";
+import ScorePage from "../series/ScorePage";
 import { t as seriesText } from "../series/strings";
 import LiveQuizButtons from "../components/LiveQuizButtons";
 
@@ -34,6 +35,20 @@ const INTRO_DELAY        = 700;      // laptop, or an intro without a picture
 const INTRO_DELAY_PICTURE = 2700;    // phones: time to see the picture before the text covers it
 const isPhoneWidth = () => window.matchMedia("(max-width: 899px)").matches;
 
+// The note under one answer on the score page; null when the question has none.
+function renderReviewNote(qItem) {
+  if (!(qItem.explanation || qItem.key_term || qItem.life_connection || qItem.quiz_recap || qItem.source_citation)) return null;
+  return (
+    <>
+      {qItem.explanation && <p style={{margin:"0 0 8px"}}>{qItem.explanation}</p>}
+      {qItem.key_term && <p style={{margin:"0 0 4px",fontSize:"0.8125rem"}}><strong>Key Term:</strong> {qItem.key_term}{qItem.key_term_meaning ? ` — ${qItem.key_term_meaning}` : ""}</p>}
+      {qItem.life_connection && <p style={{margin:"0 0 4px",fontSize:"0.8125rem"}}><strong>Life Connection:</strong> {qItem.life_connection}</p>}
+      {qItem.quiz_recap && <p style={{margin:"0 0 4px",fontSize:"0.8125rem"}}><strong>Refresher:</strong> {qItem.quiz_recap}</p>}
+      {qItem.source_citation && <p style={{margin:"0",fontSize:"0.75rem",color:"var(--color-text-muted)"}}>{qItem.source_citation}</p>}
+    </>
+  );
+}
+
 export default function QuizPlayer({
   quiz,
   questions: rawQuestions = [],
@@ -59,6 +74,7 @@ export default function QuizPlayer({
   isRetake = false,                  // finished before: open at the first question never answered in any attempt
   celebrate = null,                  // series: async () => decision for the after-quiz moment (see Celebration.jsx); null = straight to the score
   onLeaderboard = null,              // series: open the leaderboard (from the after-quiz moment)
+  seriesScore = null,                // series: { upNext, guestText } shows the series' own score and answers page
   nextLabel = "", onNext = null, nextBusy = false,   // series: another quiz is waiting ("Next: Quiz 5 · …")
   onCelebrationEnd,                  // series: the after-quiz moment has closed
   renderAverage = null,              // series: (points in the quiz) => the "average score" line under the numbers
@@ -863,6 +879,15 @@ export default function QuizPlayer({
             onSignIn={onSignIn ? () => { setPhase("score"); onCelebrationEnd?.(); onSignIn(); } : null}
             nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null} onShare={handleShareQuiz} />
         )}
+        {seriesScore ? (
+          <ScorePage settings={settings} scoreData={{ ...scoreData, total }} questions={questions} average={renderAverage?.(scoreData.totalPoints)}
+            onShare={handleShareQuiz} renderNote={renderReviewNote} whatsapp={whatsapp} upNext={seriesScore.upNext}
+            guestText={user?.is_anonymous && onSignIn ? seriesScore.guestText : ""} onSignIn={onSignIn}
+            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null}
+            live={<LiveQuizButtons quiz={quiz} user={user} isAdmin={isAdmin} />}
+            onRetake={onRetake && !(quiz.max_attempts && attemptCount >= quiz.max_attempts) ? () => { forgetScore(); onRetake(); } : null}
+            onMap={onDashboard ? () => { forgetScore(); onDashboard(); } : null} />
+        ) : (
         <div className="qp-score-wrap">
         {signinToast && <div className="signin-toast">{signinToast}</div>}
           <div className="qp-score-card">
@@ -1029,19 +1054,12 @@ export default function QuizPlayer({
                     </>
                   )}
                 </div>
-                {(qItem.explanation || qItem.key_term || qItem.life_connection || qItem.quiz_recap || qItem.source_citation) && (
-                  <div className="qp-review-explanation">
-                    {qItem.explanation && <p style={{margin:"0 0 8px"}}>{qItem.explanation}</p>}
-                    {qItem.key_term && <p style={{margin:"0 0 4px",fontSize:"0.8125rem"}}><strong>Key Term:</strong> {qItem.key_term}{qItem.key_term_meaning ? ` — ${qItem.key_term_meaning}` : ""}</p>}
-                    {qItem.life_connection && <p style={{margin:"0 0 4px",fontSize:"0.8125rem"}}><strong>Life Connection:</strong> {qItem.life_connection}</p>}
-                    {qItem.quiz_recap && <p style={{margin:"0 0 4px",fontSize:"0.8125rem"}}><strong>Refresher:</strong> {qItem.quiz_recap}</p>}
-                    {qItem.source_citation && <p style={{margin:"0",fontSize:"0.75rem",color:"var(--color-text-muted)"}}>{qItem.source_citation}</p>}
-                  </div>
-                )}
+                {renderReviewNote(qItem) && <div className="qp-review-explanation">{renderReviewNote(qItem)}</div>}
               </div>
             );
           })}
         </div>
+        )}
       </div>
     );
   }

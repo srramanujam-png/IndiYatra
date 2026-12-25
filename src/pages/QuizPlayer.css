@@ -296,6 +296,7 @@
   a.qp-wa-btn.outline { background: #fff; border-color: #0B7A3E; color: #0B7A3E; }
   a.qp-wa-btn:focus-visible { outline: 3px solid #FF8E00; outline-offset: 2px; }
   .qp-score-btn {
+    font-family: 'Nunito Sans', system-ui, sans-serif;
     border-radius: 999px; padding: 13px; font-size: 1rem; font-weight: 600;
     cursor: pointer; border: 2px solid transparent;
   }

@@ -221,6 +221,27 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   quiz: "Quiz",
   notOpenYet: "This day opens {date}",
 
+  // score and answers page (ScorePage.jsx)
+  scoreSignIn: "Sign in to keep this score",
+  scoreDrawTitle: "Win the book today",
+  scoreDrawBody: "Send us a WhatsApp message",
+  scoreDrawBtn: "Enter",
+  scoreHint: "Tap any question to read its story",
+  scoreAgain: "{n} answers to look at again",
+  scoreAgainOne: "1 answer to look at again",
+  scoreRight: "{n} you got right",
+  scoreAllRight: "All {n} right!",
+  scoreNote: "Note",
+  scoreReadAll: "Read the full note",
+  scoreYours: "Your answer:",
+  scoreCorrect: "Correct answer:",
+  scoreNotAnswered: "Not answered",
+  score_right: "Right",
+  score_wrong: "Wrong",
+  score_skipped: "Not answered",
+  scoreUpToDate: "You're up to date! Quiz {n} opens {date}, {time}",
+  scoreGetLink: "Get the link on WhatsApp",
+
   // explore
   searchPlaceholder: "Search stories in this course",
   noResults: "No stories match “{q}” yet. More open every day.",
