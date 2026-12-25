@@ -541,7 +541,8 @@ export default function QuizPlayer({
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setSigninToast(""), 2200);
   }
-  function goNext() { forgetScore(); onNext(); }
+  // Not "goNext": that is the next QUESTION. A second function of that name silently replaced it (25 Dec).
+  function goNextQuiz() { forgetScore(); onNext(); }
   function forgetScore() { try { sessionStorage.removeItem(scoreStoreKey); } catch { /* ignore */ } }
 
   // 1. Ask only when something is unanswered; with every question answered, go straight to the score.
@@ -878,13 +879,13 @@ export default function QuizPlayer({
             onContinue={() => { setPhase("score"); window.scrollTo(0, 0); onCelebrationEnd?.(); }}
             onLeaderboard={onLeaderboard ? () => { forgetScore(); onCelebrationEnd?.(); onLeaderboard(); } : null}
             onSignIn={onSignIn ? () => { setPhase("score"); onCelebrationEnd?.(); onSignIn(); } : null}
-            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null} onShare={handleShareQuiz} />
+            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNextQuiz : null} onShare={handleShareQuiz} />
         )}
         {seriesScore ? (
           <ScorePage settings={settings} scoreData={{ ...scoreData, total }} questions={questions} average={renderAverage?.(scoreData.totalPoints)}
             onShare={handleShareQuiz} renderNote={renderReviewNote} whatsapp={whatsapp} upNext={seriesScore.upNext}
             guestText={user?.is_anonymous && onSignIn ? seriesScore.guestText : ""} onSignIn={onSignIn}
-            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null}
+            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNextQuiz : null}
             live={<LiveQuizButtons quiz={quiz} isAdmin={isAdmin} />}
             onRetake={onRetake && !(quiz.max_attempts && attemptCount >= quiz.max_attempts) ? () => { forgetScore(); onRetake(); } : null}
             onMap={onDashboard ? () => { forgetScore(); onDashboard(); } : null} />
@@ -1003,7 +1004,7 @@ export default function QuizPlayer({
 
             <div className="qp-score-actions">
               {nextLabel && onNext && (
-                <button className="qp-score-btn primary" onClick={goNext} disabled={nextBusy}>{nextLabel}</button>
+                <button className="qp-score-btn primary" onClick={goNextQuiz} disabled={nextBusy}>{nextLabel}</button>
               )}
               {onRetake && !(quiz.max_attempts && attemptCount >= quiz.max_attempts) && (
                 <button className={"qp-score-btn " + (nextLabel && onNext ? "secondary" : "primary")} onClick={() => { forgetScore(); onRetake(); }}>
