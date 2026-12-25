@@ -85,6 +85,15 @@ export function missedDays(days, nowMs) {
   return (days || []).filter((d) => isReleased(d, nowMs) && !isDone(d) && t && d.day < t.day);
 }
 
+/** The quiz to offer after finishing `quizId`: the next open one not finished yet, else the oldest one missed; null when
+ *  there is none. Only quizzes open to everyone (no staff previews). */
+export function nextQuizDay(days, nowMs, quizId) {
+  const list = days || [];
+  const cur = list.find((d) => String(d.quizId) === String(quizId));
+  const open = list.filter((d) => d !== cur && hasQuiz(d) && isReleased(d, nowMs) && !isDone(d));
+  return (cur && open.find((d) => d.day > cur.day)) || open[0] || null;
+}
+
 /** "3 h 20 min", "45 min", "less than a minute" — time left until `targetMs`. */
 export function formatCountdown(targetMs, nowMs) {
   const ms = Math.max(0, targetMs - nowMs);

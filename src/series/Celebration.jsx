@@ -19,7 +19,7 @@ function useDevanagariFont() {
   }, []);
 }
 
-export default function Celebration({ settings, decision, quizTitle, correct, total, onContinue, onLeaderboard, onSignIn }) {
+export default function Celebration({ settings, decision, quizTitle, correct, total, onContinue, onLeaderboard, onSignIn, nextLabel = "", onNext, nextBusy = false }) {
   useDevanagariFont();
   const [done, setDone] = useState(() => {
     try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
@@ -28,6 +28,7 @@ export default function Celebration({ settings, decision, quizTitle, correct, to
 
   const ready = !!decision;
   const isRank = decision?.kind === "rank";
+  const more = !!nextLabel && !!onNext;               // another quiz is waiting
   const askGuest = !!decision?.guest && !!onSignIn;   // a guest: signing in is the main button (Gopal, 25 Dec)
   const rank = decision?.rank;
   const v = isRank ? "Board" : "Finish";
@@ -53,7 +54,7 @@ export default function Celebration({ settings, decision, quizTitle, correct, to
         <button type="button" className="cel-skip" onClick={onContinue}>{t(settings, "celebrateSkip")}</button>
 
         {ready && (
-          <div className={"cel-card" + (askGuest ? " cel-guest" : "")}>
+          <div className={"cel-card" + (askGuest || more ? " cel-more" : "")}>
             <p className="cel-eyebrow">{isRank ? t(settings, "celebrateBoardEyebrow") : t(settings, "celebrateQuizDone", { title: quizTitle || "" })}</p>
             {heading && <h2 className="cel-title">{heading}</h2>}
             <p className="cel-score">{t(settings, "celebrateScored")} <b>{correct} / {total}</b></p>
@@ -66,9 +67,12 @@ export default function Celebration({ settings, decision, quizTitle, correct, to
             </div>
             <div className="cel-actions">
               {askGuest && <button type="button" className="cel-btn" onClick={onSignIn}>{t(settings, "celebrateGuestKeep")}</button>}
-              <button type="button" className={askGuest ? "cel-btn second" : "cel-btn"} onClick={onContinue}>{t(settings, "celebrateSeeAnswers")}</button>
+              {more && <button type="button" className={askGuest ? "cel-btn second" : "cel-btn"} onClick={onNext} disabled={nextBusy} aria-busy={nextBusy || undefined}>{nextBusy ? t(settings, "opening") : nextLabel}</button>}
+              {askGuest && more
+                ? <button type="button" className="cel-link" onClick={onContinue}>{t(settings, "celebrateSeeAnswers")}</button>
+                : <button type="button" className={askGuest || more ? "cel-btn second" : "cel-btn"} onClick={onContinue}>{t(settings, "celebrateSeeAnswers")}</button>}
+              {isRank && onLeaderboard && <button type="button" className="cel-link" onClick={onLeaderboard}>{t(settings, "celebrateSeeBoard")}</button>}
             </div>
-            {isRank && onLeaderboard && <button type="button" className="cel-link" onClick={onLeaderboard}>{t(settings, "celebrateSeeBoard")}</button>}
           </div>
         )}
       </div>

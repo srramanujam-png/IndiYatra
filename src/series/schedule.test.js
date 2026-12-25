@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { enduranceUpToDate, meStats, allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay } from "./schedule";
+import { enduranceUpToDate, meStats, allTried, journeyStats, journeyTone, withLocalProgress, todayDay, nextLockedDay, dayState, todayStep, streak, doneCount, missedDays, formatCountdown, minutesFor, isQuizOnly, allQuizOnly, canOpenDay, nextQuizDay } from "./schedule";
 
 const NOW = Date.parse("2026-12-07T10:00:00Z");
 const DAY = 86400000;
@@ -14,6 +14,14 @@ describe("series schedule", () => {
     expect(nextLockedDay(days, NOW).day).toBe(8);
     expect(todayDay(days, NOW - 30 * DAY)).toBe(null);           // before the course starts
     expect(nextLockedDay(days, NOW + 30 * DAY)).toBe(null);      // after the last day
+  });
+
+  it("after a quiz: the next open one not done, else the oldest missed, else none", () => {
+    expect(nextQuizDay(course([1]), NOW, "Q1").day).toBe(2);
+    expect(nextQuizDay(course([2, 3]), NOW, "Q1").day).toBe(4);      // skips the ones already done
+    expect(nextQuizDay(course([]), NOW, "Q7").day).toBe(1);          // started with today's: back to the first
+    expect(nextQuizDay(course([1, 2, 3, 4, 5, 6]), NOW, "Q7")).toBe(null);   // up to date; day 8 is locked
+    expect(nextQuizDay(course([]), NOW, "other").day).toBe(1);
   });
 
   it("labels each day done / today / missed / locked", () => {

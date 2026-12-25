@@ -45,7 +45,7 @@ import { useSeriesSettings } from "./series/useSeriesSettings";
 import { seriesNavLinks, seriesActiveTab } from "./series/tabs";
 import { t as pt, formatDay } from "./series/strings";
 import { LUCKY_DRAW_NUMBER, whatsappMessageUrl, luckyDrawText } from "./series/whatsapp";
-import { isReleased, canOpenDay, allQuizOnly } from "./series/schedule";
+import { isReleased, canOpenDay, allQuizOnly, nextQuizDay } from "./series/schedule";
 import SeriesWelcomePage from "./series/SeriesWelcomePage";
 import SeriesTodayPage from "./series/SeriesTodayPage";
 import SeriesJourneyPage from "./series/SeriesJourneyPage";
@@ -820,8 +820,22 @@ export default function App() {
     if (cur.then) setMapPopup(cur.then);
   }
 
-  function handleSeriesQuizSubmitted() {
+  // "Next: Quiz n" after a quiz (Gopal, 25 Dec). A badge just earned is still shown; the map pop-up is skipped, so
+  // nothing but the badge comes between the learner and the next quiz.
+  const movedOnRef = useRef(-1);              // the quizKey of the run the learner left with "Next"
+  const seriesNext = IS_SERIES && shownPage === "quiz" ? nextQuizDay(series.days, series.now, selectedQuiz?.quiz_id) : null;
+  async function handleNextQuiz() {
+    if (!seriesNext) return;
+    movedOnRef.current = quizKey;
+    const badges = heldMapPopupRef.current?.badges || [];
+    await openSeriesQuiz(seriesNext, quizReturnPage);
+    window.scrollTo(0, 0);
+    if (badges.length) setBadgeAward({ list: badges, then: null });
+  }
+
+  function handleSeriesQuizSubmitted(run) {
     setSeriesRefresh(k => k + 1);
+    if (movedOnRef.current === run) return;   // saved late, and the next quiz is already open
     const beforeP = seriesQuizBeforeRef.current;
     seriesQuizBeforeRef.current = null;
     if (!beforeP) return;
@@ -829,6 +843,7 @@ export default function App() {
       const before = await beforeP;
       const after = await fetchMapState(SERIES_COURSE_ID).catch(() => null);
       const next = { badges: newSeriesBadges(before, after), map: shouldShowMapPopup(before, after) ? { before, after } : null };
+      if (movedOnRef.current === run) next.map = null;
       if (!next.badges.length && !next.map) return;
       if (celebratingRef.current) heldMapPopupRef.current = next;   // shown when the after-quiz moment closes
       else showAfterQuiz(next);
@@ -1417,7 +1432,9 @@ export default function App() {
             onDashboard={() => goForward(IS_SERIES ? "me" : "dashboard")}
             onRetake={() => openQuiz(selectedQuiz)}
             onSignIn={() => setShowAuthModal("signin")}
-            onSubmitted={IS_SERIES ? handleSeriesQuizSubmitted : undefined}
+            onSubmitted={IS_SERIES ? () => handleSeriesQuizSubmitted(quizKey) : undefined}
+            nextLabel={seriesNext ? pt(settings, "celebrateNext", { n: seriesNext.day, name: seriesNext.name || "" }) : ""}
+            onNext={seriesNext ? handleNextQuiz : null} nextBusy={!!openingDayId}
             celebrate={IS_SERIES ? seriesCelebration : null}
             onLeaderboard={IS_SERIES ? () => goForward("me") : null}
             onCelebrationEnd={IS_SERIES ? handleCelebrationEnd : undefined}
