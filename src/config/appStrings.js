@@ -36,7 +36,7 @@ export const AUTH = {
   forgot:          "Forgot password?",
   forgotSubtitle:  "Enter your email and we'll send you a code",
   codeSubtitle:    "Choose a new password",
-  codeSent:        "If this email has an IndiYatra account, a code is on its way. Check the spam folder too.",
+  codeSent:        "If this email has an IndiYatra account, a code is on its way. No code? Look in spam, check the email address, or go back and use the Google button.",
   sendCode:        "Send code",
   resendCode:      "Send a new code",
   haveCode:        "I already have a code",

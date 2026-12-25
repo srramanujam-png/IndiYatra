@@ -52,10 +52,15 @@ export function claimGuestQuizzes(userId) {
   return claimHandoff(supabaseClient, phoneStorage(), userId);
 }
 
+export const SAVED_SIGN_IN_UNREACHABLE = "saved_sign_in_unreachable";
+
 export async function signInAnonymously() {
   // already a guest: keep that session (a new one would leave the quizzes played so far behind)
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session?.user?.is_anonymous) return { data: { user: session.user, session }, error: null };
+  // signed in: keep that too. And if a saved sign-in could not be checked (weak network), never replace it with a
+  // guest session: the learner would be signed out without knowing.
+  const { data: { session }, error } = await supabaseClient.auth.getSession();
+  if (session?.user) return { data: { user: session.user, session }, error: null };
+  if (error) return { data: { user: null, session: null }, error: { code: SAVED_SIGN_IN_UNREACHABLE, message: "Can't connect right now. Please try again." } };
   return supabaseClient.auth.signInAnonymously();
 }
 

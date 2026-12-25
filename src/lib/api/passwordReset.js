@@ -38,3 +38,20 @@ export function createPasswordReset({ makeClient = makeTempClient, signIn = sign
     return { error: res.error || null, step: "signin" };
   };
 }
+
+// A code was asked for: remembered for an hour, because a phone may reload the page while the learner is in their
+// email app. The box then opens again at the code step. Forgotten once the reset is done or the box is closed.
+const PENDING_KEY = "indiyatra_reset_pending";
+const PENDING_MS = 60 * 60 * 1000;
+export function rememberReset(storage, email, now = Date.now()) {
+  try { storage.setItem(PENDING_KEY, JSON.stringify({ email, at: now })); } catch { /* ignore */ }
+}
+export function pendingResetEmail(storage, now = Date.now()) {
+  try {
+    const v = JSON.parse(storage.getItem(PENDING_KEY) || "null");
+    return v?.email && now - v.at < PENDING_MS ? v.email : "";
+  } catch { return ""; }
+}
+export function forgetReset(storage) { try { storage.removeItem(PENDING_KEY); } catch { /* ignore */ } }
+/** null where the browser refuses storage */
+export function resetStorage() { try { return window.localStorage; } catch { return null; } }

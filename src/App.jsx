@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { friendlyAuthError, isRateLimitError } from "./lib/authErrors";
-import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously, signInWithProviderPlain, claimGuestQuizzes, AUTH_CALLBACK_ERROR } from "./lib/auth";
+import { supabaseClient, signOut, loadCompletions, saveCompletion, updateLastVisited, loadLessonProgress, upsertLessonProgress, deleteLessonProgress, loadUserBookmarks, insertBookmark, deleteBookmark, loadUserGenericLikes, insertGenericLike, deleteGenericLike, insertLike, deleteLike, getPairedContent, getEditorialRole, getWorkspaceAccess, getQuizQuestions, attachOpenAnswers, attachQuizHistory, getQuizForLesson, signInAnonymously, signInWithProviderPlain, claimGuestQuizzes, pendingResetEmail, resetStorage, SAVED_SIGN_IN_UNREACHABLE, AUTH_CALLBACK_ERROR } from "./lib/auth";
 import { AuthContext } from "./contexts/AuthContext";
 import { NavContext } from "./contexts/NavContext";
 import AuthModal     from "./components/AuthModal";
@@ -103,7 +103,7 @@ export default function App() {
   const [userEditorialRole, setUserEditorialRole] = useState(null);
 
   const { user, profile, authLoading, refreshProfile } = useAuth();
-  const [showAuthModal,    setShowAuthModal]    = useState(false);   // false | "signup" | "signin" (which tab the box opens on)
+  const [showAuthModal,    setShowAuthModal]    = useState(() => (pendingResetEmail(resetStorage()) ? "code" : false));   // false | "signup" | "signin" | "code" (where the box opens)
   const [showProfileModal, setShowProfileModal] = useState(false);
 
   const [page, setPage]                         = useState(IS_SERIES ? "today" : "home");
@@ -216,10 +216,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [page]);
 
-  // Auto-close AuthModal when sign-in succeeds (any provider)
+  // Auto-close AuthModal when sign-in succeeds (any provider). By id, and not for guests: Supabase announces the same
+  // session again each time the learner comes back to the page, which closed the box while they fetched their code.
   useEffect(() => {
-    if (user) setShowAuthModal(false);
-  }, [user]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (user?.id && !user.is_anonymous) setShowAuthModal(false);
+  }, [user?.id, user?.is_anonymous]);
 
   // Load saved completions from Supabase when a real (non-anonymous) user signs in.
   // Clears local state on sign-out so a new user starts fresh.
@@ -683,6 +685,7 @@ export default function App() {
     if (user) return true;
     if (!guestsCanPlay) { setShowAuthModal("signup"); return false; }
     const { error } = await signInAnonymously();
+    if (error?.code === SAVED_SIGN_IN_UNREACHABLE) { showToast(error.message, 4000); return false; }
     if (error) { showToast(friendlyAuthError(error), isRateLimitError(error) ? 6000 : 3000); setShowAuthModal("signup"); return false; }
     return true;
   }

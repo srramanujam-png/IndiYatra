@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("./client", () => ({ supabaseClient: {} }));
 vi.mock("./account", () => ({ signInWithEmail: vi.fn() }));
 vi.mock("../supabase", () => ({ SUPABASE_URL: "https://x.supabase.co", SUPABASE_KEY: "k" }));
-import { createPasswordReset } from "./passwordReset";
+import { createPasswordReset, rememberReset, pendingResetEmail, forgetReset } from "./passwordReset";
 
 function setup({ verify = {}, update = [{}] } = {}) {
   const auth = { verifyOtp: vi.fn(async () => ({ error: null, ...verify })), updateUser: vi.fn(async () => ({ error: null, ...(update.shift() || {}) })) };
@@ -35,5 +35,18 @@ describe("password reset", () => {
     const { signIn, reset } = setup({ update: [{ error: { code: "same_password" } }] });
     expect((await reset(input)).error).toBeNull();
     expect(signIn).toHaveBeenCalled();
+  });
+});
+
+describe("a code asked for", () => {
+  it("is remembered for an hour, then forgotten", () => {
+    const m = new Map();
+    const st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+    rememberReset(st, "a@b.in", 1000);
+    expect(pendingResetEmail(st, 1000 + 59 * 60000)).toBe("a@b.in");
+    expect(pendingResetEmail(st, 1000 + 61 * 60000)).toBe("");
+    forgetReset(st);
+    expect(pendingResetEmail(st, 1000)).toBe("");
+    expect(pendingResetEmail(null)).toBe("");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isRateLimitError, friendlyAuthError, BUSY_MESSAGE, emailSignInError, NOT_RECOGNISED_MESSAGE, resetPasswordError } from "./authErrors";
+import { isRateLimitError, friendlyAuthError, BUSY_MESSAGE, emailSignInError, NOT_RECOGNISED_MESSAGE, resetPasswordError, isAlreadyRegistered } from "./authErrors";
 
 describe("friendlyAuthError", () => {
   it("spots rate limits by status, code or message", () => {
@@ -33,5 +33,13 @@ describe("resetPasswordError", () => {
     expect(resetPasswordError({ status: 403, code: "otp_expired" }, "code")).toMatch(/wrong or too old/);
     expect(resetPasswordError({ message: "Failed to fetch", status: 0 }, "code")).toMatch(/connection/);
     expect(resetPasswordError({ code: "weak_password", status: 422 }, "password")).toMatch(/longer/);
+  });
+});
+
+describe("isAlreadyRegistered", () => {
+  it("spots a sign-up with an email that has an account", () => {
+    expect(isAlreadyRegistered({ code: "user_already_exists" })).toBe(true);
+    expect(isAlreadyRegistered({ message: "User already registered" })).toBe(true);
+    expect(isAlreadyRegistered({ message: "Failed to fetch" })).toBe(false);
   });
 });

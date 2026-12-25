@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously, sendResetCode, createPasswordReset } from "../lib/auth";
+import { signInWithProvider, signInWithEmail, signUpWithEmail, signInAnonymously, sendResetCode, createPasswordReset, rememberReset, pendingResetEmail, forgetReset, resetStorage } from "../lib/auth";
 import { APP_NAME, AUTH } from "../config/appStrings";
 import styles from "./AuthModal.css?raw";
-import { friendlyAuthError, emailSignInError, resetPasswordError } from "../lib/authErrors";
+import { friendlyAuthError, emailSignInError, resetPasswordError, isAlreadyRegistered, ALREADY_REGISTERED_MESSAGE } from "../lib/authErrors";
 
 
 
@@ -18,15 +18,18 @@ function GoogleIcon() {
 }
 
 // Opens on "Create account" (most visitors are new); "I already have an account" buttons pass initialMode="signin".
-export default function AuthModal({ onClose, initialMode = "signup" }) {
-  const [mode, setMode]       = useState(initialMode === "signin" ? "signin" : "signup");
-  const [email, setEmail]     = useState("");
+// initialMode="code": a password code was asked for before the page reloaded.
+export default function AuthModal({ onClose: closeBox, initialMode = "signup" }) {
+  const [mode, setMode]       = useState(["signin", "code"].includes(initialMode) ? initialMode : "signup");
+  const [email, setEmail]     = useState(() => (initialMode === "code" ? pendingResetEmail(resetStorage()) : ""));
   const [password, setPassword] = useState("");
   const [code, setCode]       = useState("");
   const resetRef              = useRef(null);      // one reset in progress (remembers a code already accepted)
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState("");
   const [success, setSuccess] = useState("");
+
+  function onClose() { forgetReset(resetStorage()); closeBox(); }
 
   function clearMessages() { setError(""); setSuccess(""); }
 
@@ -56,8 +59,10 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
       if (err) { setError(emailSignInError(err)); setLoading(false); }
       else { onClose(); }
     } else {
-      const { error: err } = await signUpWithEmail(email, password);
-      if (err) { setError(err.message); setLoading(false); }
+      const { data, error: err } = await signUpWithEmail(email, password);
+      if (isAlreadyRegistered(err)) { setMode("signin"); setError(ALREADY_REGISTERED_MESSAGE); setLoading(false); }
+      else if (err) { setError(friendlyAuthError(err)); setLoading(false); }
+      else if (data?.session) { onClose(); }     // no confirmation email is asked for: already signed in
       else { setSuccess("Check your email for a confirmation link!"); setLoading(false); }
     }
   }
@@ -75,6 +80,7 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
     setLoading(false);
     if (err) { setError(resetPasswordError(err, "send")); return; }
     resetRef.current = null;
+    rememberReset(resetStorage(), email.trim());
     setCode(""); setPassword(""); setMode("code"); setSuccess(AUTH.codeSent);
   }
 
@@ -101,7 +107,7 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
   return (
     <>
       <style>{styles}</style>
-      <div className="auth-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="auth-overlay" onClick={e => { if (e.target === e.currentTarget && !resetting) onClose(); }}>
         <div className="auth-modal">
           <button className="auth-close" onClick={onClose} aria-label="Close">&#x2715;</button>
           <div className="auth-title">{APP_NAME}</div>
@@ -144,7 +150,7 @@ export default function AuthModal({ onClose, initialMode = "signup" }) {
                   : <button type="button" onClick={handleSendCode} disabled={loading}>{AUTH.resendCode}</button>}
               </div>
               <div className="auth-toggle">
-                <button type="button" onClick={() => { setPassword(""); switchMode("signin"); }} disabled={loading}>{AUTH.backToSignIn}</button>
+                <button type="button" onClick={() => { forgetReset(resetStorage()); setPassword(""); switchMode("signin"); }} disabled={loading}>{AUTH.backToSignIn}</button>
               </div>
             </>
           )}

@@ -37,3 +37,8 @@ export function resetPasswordError(err, step) {
   if (step === "password" && err?.code === "weak_password") return "Please choose a longer or less common password.";
   return "Couldn't change the password. Please check your connection and try again.";
 }
+
+export const ALREADY_REGISTERED_MESSAGE = "This email already has an account. Please sign in.";
+export function isAlreadyRegistered(err) {
+  return err?.code === "user_already_exists" || err?.code === "email_exists" || /already registered/i.test(err?.message || "");
+}
