@@ -1,5 +1,5 @@
   .sp-overlay {
-    position: fixed; inset: 0; z-index: 260;
+    position: fixed; inset: 0; z-index: 1200;
     background: rgba(0,0,0,0.35); backdrop-filter: blur(2px);
     display: flex; align-items: flex-end; justify-content: center;
     animation: fadeIn 0.15s ease;

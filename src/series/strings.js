@@ -195,6 +195,7 @@ Picture Credit: MTV Acharya, The Essential Mahabharata for the Young, Praharsha 
   celebrateSeeAnswers: "See my answers",
   celebrateSeeBoard: "See the leaderboard",
   celebrateGuestNote: "Playing as a guest: this score is saved only in this browser.",
+  celebrateShare: "Share",
   celebrateNext: "Next: Quiz {n} · {name}",
   celebrateGuestKeep: "Sign in and keep my score",
   celebrateSkip: "Skip",

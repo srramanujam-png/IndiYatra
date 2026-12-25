@@ -19,7 +19,7 @@ function useDevanagariFont() {
   }, []);
 }
 
-export default function Celebration({ settings, decision, quizTitle, correct, total, onContinue, onLeaderboard, onSignIn, nextLabel = "", onNext, nextBusy = false }) {
+export default function Celebration({ settings, decision, quizTitle, correct, total, onContinue, onLeaderboard, onSignIn, nextLabel = "", onNext, nextBusy = false, onShare }) {
   useDevanagariFont();
   const [done, setDone] = useState(() => {
     try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
@@ -57,7 +57,10 @@ export default function Celebration({ settings, decision, quizTitle, correct, to
           <div className={"cel-card" + (askGuest || more ? " cel-more" : "")}>
             <p className="cel-eyebrow">{isRank ? t(settings, "celebrateBoardEyebrow") : t(settings, "celebrateQuizDone", { title: quizTitle || "" })}</p>
             {heading && <h2 className="cel-title">{heading}</h2>}
-            <p className="cel-score">{t(settings, "celebrateScored")} <b>{correct} / {total}</b></p>
+            <div className="cel-score">
+              <span>{t(settings, "celebrateScored")} <b>{correct} / {total}</b></span>
+              {onShare && <button type="button" className="cel-share" onClick={onShare}><i className="ti ti-share" aria-hidden="true" />{t(settings, "celebrateShare")}</button>}
+            </div>
             {askGuest && <p className="cel-note">{t(settings, "celebrateGuestNote")}</p>}
             <div className="cel-verse">
               <p className="cel-deva" lang="sa">{devaLines.map((l, i) => <span key={i}>{l}{i < devaLines.length - 1 && <br />}</span>)}</p>

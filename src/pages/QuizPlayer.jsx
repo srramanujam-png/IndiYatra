@@ -861,7 +861,7 @@ export default function QuizPlayer({
             onContinue={() => { setPhase("score"); window.scrollTo(0, 0); onCelebrationEnd?.(); }}
             onLeaderboard={onLeaderboard ? () => { forgetScore(); onCelebrationEnd?.(); onLeaderboard(); } : null}
             onSignIn={onSignIn ? () => { setPhase("score"); onCelebrationEnd?.(); onSignIn(); } : null}
-            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null} />
+            nextLabel={nextLabel} nextBusy={nextBusy} onNext={onNext ? goNext : null} onShare={handleShareQuiz} />
         )}
         <div className="qp-score-wrap">
         {signinToast && <div className="signin-toast">{signinToast}</div>}

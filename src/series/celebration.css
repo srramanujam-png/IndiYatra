@@ -45,6 +45,10 @@
 .cel-eyebrow { margin: 0 0 4px; font: 700 12px var(--font-ui, 'Nunito Sans', sans-serif); letter-spacing: .14em; text-transform: uppercase; color: #B5651D; }
 .cel-title { margin: 0 0 8px; font: 700 25px/1.15 var(--font-heading, 'Oswald', sans-serif); color: #1d2440; }
 .cel-score { margin: 0 0 14px; font: 500 14px var(--font-ui, 'Nunito Sans', sans-serif); color: #55606c; }
+.cel-score { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; }
+.cel-share { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 16px; border: 1px solid #B85C00; border-radius: 999px; background: #fff; color: #8A4500;
+  font: 700 14px var(--font-ui, 'Nunito Sans', sans-serif); cursor: pointer; }
+.cel-share .ti { font-size: 18px; }
 .cel-score b { font: 700 20px var(--font-heading, 'Oswald', sans-serif); color: #00924A; }
 .cel-verse { margin: 4px auto 20px; max-width: 360px; }
 .cel-verse > * { opacity: 0; animation: celFade .6s ease forwards; }
