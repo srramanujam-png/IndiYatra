@@ -84,7 +84,7 @@ More quizzes and learning paths: https://indiyatra.in`,
   obLookAround: "Take a look around",
   obGoToday: "Go to today's quiz",
   gratitudeTitle: "Gratitude",
-  gratitudeText: `Arjun Bharadwaj ji for permission to use his book contents and pictures, quizzes from his Mahabharata course and for reviewing the quiz drafts.
+  gratitudeText: `We thank Arjun Bharadwaj ji for permission to use his book contents, pictures and quizzes from his Mahabharata course, as well as for reviewing the quiz drafts.
 
 Arjun Bharadwaj ji and Arathi Bhagini of Vibhu Academy (https://vibhuacademy.com/) nurtured and encouraged IndiYatra quizzes. We are forever grateful to them.`,
   howItWorks: "How it works",
