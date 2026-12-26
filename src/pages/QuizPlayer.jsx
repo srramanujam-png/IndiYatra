@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { HERITAGE, DEFAULT_LANG_ID, logoUrl } from "../lib/supabase";
 import { supabaseClient, saveQuizAttempt, getAttemptCount, saveSnippetQuestion, saveStandaloneQuestion, gradeQuizAnswer, getFullQuestionRow } from "../lib/auth";
+import { applyEdit, draftFromRow, draftProblem } from "../lib/questionEdit";
 import { track } from "../lib/track";
 import SharePopover from "../components/SharePopover";
 import usePhonePicture from "../hooks/usePhonePicture";
@@ -71,6 +72,7 @@ export default function QuizPlayer({
   onToggleLike,
   isAdmin = false,
   isCreator = false,
+  languages = [],                    // for the edit box: names the language being edited
   intro = null,                      // { image, text }: the quiz's intro card before question 1 (null = no card)
   isRetake = false,                  // finished before: open at the first question never answered in any attempt
   celebrate = null,                  // series: async () => decision for the after-quiz moment (see Celebration.jsx); null = straight to the score
@@ -192,6 +194,7 @@ export default function QuizPlayer({
   // Edit panel state
   const [showEditPanel, setShowEditPanel] = useState(false);
   const [editDraft,     setEditDraft]     = useState({});
+  const [editRow,       setEditRow]       = useState(null);   // the row being edited, as the database has it
   const [editSaving,    setEditSaving]    = useState(false);
   const [editMsg,       setEditMsg]       = useState("");
 
@@ -624,47 +627,38 @@ export default function QuizPlayer({
   }
 
   // ── Edit panel ────────────────────────────────────────────────────────────
+  // Always from the database: the question on screen never carries its wrong options, so a box filled from it
+  // would save them as empty (this emptied 5 live questions before 26 Dec).
   async function openEditPanel() {
-    if (!q) return;
-    // 2.4: learner payloads no longer carry answer fields — staff fetch the
-    // full row directly (RLS grants editorial staff read on question tables).
-    if (q.correct_option == null && q.question_id) {
-      const { data } = await getFullQuestionRow(q.question_type, q.question_id);
-      if (data) Object.assign(q, data);
+    if (!q?.question_id) return;
+    const { data, error } = await getFullQuestionRow(q.question_type, q.question_id);
+    if (error || !data) {
+      showSigninToast(error ? "Couldn't open the question — please tap Edit again" : "Your account can't edit questions. Ask an admin for the Creator role.");
+      return;
     }
-    setEditDraft({
-      // Snippet translation fields (populated for Type 1 from question obj)
-      hook:             q.hook             || "",
-      explanation:      q.explanation      || "",
-      key_term:         q.key_term         || "",
-      key_term_meaning: q.key_term_meaning || "",
-      life_connection:  q.life_connection  || "",
-      quiz_recap:       q.quiz_recap       || "",
-      source_citation:  q.source_citation  || "",
-      // Question fields
-      question:         q.question         || "",
-      correct_option:   q.correct_option   || "",
-      wrong_option_1:   q.wrong_option_1   || "",
-      wrong_option_2:   q.wrong_option_2   || "",
-      wrong_option_3:   q.wrong_option_3   || "",
-    });
+    const row = { ...q, ...data };   // q: the notes of a snippet question, which are kept in another table
+    setEditRow({ row, index: current });
+    setEditDraft(draftFromRow(row));
     setEditMsg("");
     setShowEditPanel(true);
   }
 
   async function saveEdit() {
-    if (editSaving || !q) return;
+    if (editSaving || !editRow) return;
+    const { row, index } = editRow;
+    const problem = draftProblem(editDraft);
+    if (problem) { setEditMsg(problem); return; }
     setEditSaving(true);
     setEditMsg("");
-    const langId = q.language || settings?.languageId || DEFAULT_LANG_ID;
+    const langId = row.language || settings?.languageId || DEFAULT_LANG_ID;
     let failed = false;
 
-    if (q.question_type === "snippet" && q.snippet_id) {
+    if (row.question_type === "snippet" && row.snippet_id) {
       // Save snippet translation
       const { error: tErr } = await supabaseClient
         .from("snippet_translations")
         .upsert({
-          snippet_id:       q.snippet_id,
+          snippet_id:       row.snippet_id,
           language:         langId,
           hook:             editDraft.hook,
           explanation:      editDraft.explanation,
@@ -678,7 +672,7 @@ export default function QuizPlayer({
 
       // Save question row
       if (!failed) {
-        const { error: qErr } = await saveSnippetQuestion(q.snippet_id, langId, {
+        const { error: qErr } = await saveSnippetQuestion(row.snippet_id, langId, {
           question:       editDraft.question,
           correct_option: editDraft.correct_option,
           wrong_option_1: editDraft.wrong_option_1,
@@ -687,8 +681,8 @@ export default function QuizPlayer({
         });
         if (qErr) { setEditMsg("Question save failed: " + qErr.message); failed = true; }
       }
-    } else if (q.question_type === "standalone" && q.question_id) {
-      const { error: stErr } = await saveStandaloneQuestion(q.question_id, {
+    } else if (row.question_type === "standalone" && row.question_id) {
+      const { error: stErr } = await saveStandaloneQuestion(row.question_id, {
         question:         editDraft.question,
         correct_option:   editDraft.correct_option,
         wrong_option_1:   editDraft.wrong_option_1,
@@ -700,11 +694,18 @@ export default function QuizPlayer({
         life_connection:  editDraft.life_connection,
         source_citation:  editDraft.source_citation,
       });
-      if (stErr) { setEditMsg("Save failed: " + stErr.message); failed = true; }
+      if (stErr) { setEditMsg(stErr.code === "PGRST116" ? "Not saved: your account can't edit questions." : "Save failed: " + stErr.message); failed = true; }
     }
 
     setEditSaving(false);
     if (!failed) {
+      const newLabel = applyEdit(questions[index], row, editDraft);   // show the new text at once
+      setAnswers(m => {
+        const next = new Map(m);
+        const a = next.get(index);
+        if (a) next.set(index, { ...a, chosen: newLabel(a.chosen) });
+        return next;
+      });
       setEditMsg("Saved!");
       setTimeout(() => { setShowEditPanel(false); setEditMsg(""); }, 800);
     }
@@ -720,6 +721,8 @@ export default function QuizPlayer({
     if (a.chosen === opt.label) return a.isCorrect ? "correct locked" : "wrong locked";
     return "locked";
   }
+
+  const langName = (id) => languages.find(l => l.language_id === id)?.language || id;
 
   function formatTime(s) {
     const m = Math.floor(s / 60);
@@ -1376,7 +1379,7 @@ export default function QuizPlayer({
       </div>
 
       {/* Edit panel (admin/creator) */}
-      {showEditPanel && canEdit && q && (
+      {showEditPanel && canEdit && editRow && (
         <>
           <div className="qp-edit-overlay" onClick={() => setShowEditPanel(false)} />
           <div className="qp-edit-panel">
@@ -1384,9 +1387,13 @@ export default function QuizPlayer({
               <div>
                 <div className="qp-edit-header-title">Edit Question</div>
                 <div className="qp-edit-header-sub">
-                  {q.question_type === "snippet" ? "Type 1 — snippet-linked" : "Type 2 — standalone"}
-                  {q.snippet_id ? ` · ${q.snippet_id}` : ""}
+                  Language: {langName(editRow.row.language)}
                 </div>
+                {settings?.languageId && editRow.row.language !== settings.languageId && (
+                  <div className="qp-edit-msg err" role="alert">
+                    There is no {langName(settings.languageId)} version of this question yet. You are changing the {langName(editRow.row.language)} one.
+                  </div>
+                )}
               </div>
               <button className="qp-edit-close" onClick={() => setShowEditPanel(false)}>✕</button>
             </div>
@@ -1414,17 +1421,17 @@ export default function QuizPlayer({
               {/* Snippet translation fields — Type 1 or Type 2 with explanation */}
               <hr className="qp-edit-divider" />
               <div className="qp-edit-section-label">
-                {q.question_type === "snippet" ? "Snippet Content" : "Explanation & Context"}
+                {editRow.row.question_type === "snippet" ? "Snippet Content" : "Explanation & Context"}
               </div>
               {[
-                ...(q.question_type === "snippet" ? [
+                ...(editRow.row.question_type === "snippet" ? [
                   { key: "hook",             label: "Hook (headline)",     rows: 2 },
                 ] : []),
                 { key: "explanation",      label: "Explanation",         rows: 5 },
                 { key: "key_term",         label: "Key Term",            rows: 1 },
                 { key: "key_term_meaning", label: "Key Term Meaning",    rows: 2 },
                 { key: "life_connection",  label: "Life Connection",     rows: 3 },
-                ...(q.question_type === "snippet" ? [
+                ...(editRow.row.question_type === "snippet" ? [
                   { key: "quiz_recap",     label: "Refresher Questions", rows: 2 },
                 ] : []),
                 { key: "source_citation",  label: "Source / Citation",   rows: 1 },
